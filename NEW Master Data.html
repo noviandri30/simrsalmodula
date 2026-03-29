@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - Pusat Master Data</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F3F4F6',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 10px rgba(0, 0, 0, 0.03)',
+                        'hover': '0 10px 30px rgba(35, 95, 148, 0.10)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden; 
+        }
+
+        /* Menyembunyikan scrollbar tapi tetap bisa di-scroll */
+        .custom-scroll {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+        .custom-scroll::-webkit-scrollbar {
+            display: none; /* Chrome, Safari and Opera */
+        }
+        
+        .table-row-hover:hover { background-color: #F0F9FF; }
+
+        /* Loader */
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; width: 1rem; height: 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-satu-surface font-body text-gray-700 flex flex-col">
+
+    <!-- 1. HEADER (Fixed Height) -->
+    <header class="bg-satu-dark text-white shadow-md z-50 shrink-0 h-16 flex items-center px-6 justify-between border-b border-white/10">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
+                <i data-lucide="database" class="w-5 h-5 text-satu-gold"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-display font-bold text-lg tracking-wider leading-none text-white">SATUMATA</span>
+                <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Pusat Data Referensi</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-full border border-white/10">
+                <i data-lucide="building" class="w-4 h-4 text-satu-gold"></i>
+                <span class="text-xs font-medium">RS Mata Sehat Sentosa</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold text-xs cursor-pointer" onclick="handleLogout()">AD</div>
+        </div>
+    </header>
+
+    <!-- 2. MAIN LAYOUT (Fills remaining height) -->
+    <div class="flex flex-1 overflow-hidden h-full">
+        
+        <!-- SIDEBAR: CATEGORY LIST (Fixed Width) -->
+        <aside class="w-80 bg-white border-r border-gray-200 flex flex-col z-20 shadow-lg shrink-0 h-full">
+            <div class="p-5 border-b border-gray-100 shrink-0 bg-gray-50/50">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-display font-bold text-lg text-satu-dark">Kategori Master</h2>
+                </div>
+                
+                <!-- NEW: GLOBAL STATS WIDGET -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div class="bg-white border border-gray-200 p-3 rounded-xl shadow-sm">
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Total Kategori</p>
+                        <div class="flex items-end gap-2">
+                            <i data-lucide="folders" class="w-4 h-4 text-satu-primary mb-0.5"></i>
+                            <p class="text-xl font-display font-bold text-satu-dark leading-none" id="global-stat-category">0</p>
+                        </div>
+                    </div>
+                    <div class="bg-white border border-gray-200 p-3 rounded-xl shadow-sm">
+                        <p class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mb-1">Total Data</p>
+                        <div class="flex items-end gap-2">
+                            <i data-lucide="database" class="w-4 h-4 text-satu-gold mb-0.5"></i>
+                            <p class="text-xl font-display font-bold text-satu-dark leading-none" id="global-stat-data">0</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    <input type="text" id="categorySearchInput" onkeyup="filterCategories()" placeholder="Cari kategori data..." class="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all shadow-sm">
+                </div>
+            </div>
+            
+            <!-- Scrollable Category List -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-4" id="category-list-container">
+                <!-- Injected via JS -->
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT: DATA TABLE & INFO GRAPHIC -->
+        <main class="flex-1 flex flex-col relative bg-gray-50/50 h-full min-w-0">
+            
+            <!-- Context Header (Infographic Stats) -->
+            <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                <!-- Left Side: Title & Description -->
+                <div>
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wide" id="target-cat-group">Group</span>
+                    <h1 class="font-display font-bold text-3xl text-satu-dark mt-1" id="target-cat-name">...</h1>
+                    <p class="text-sm text-gray-500 mt-1 line-clamp-1" id="target-cat-desc">...</p>
+                </div>
+                
+                <!-- Right Side: Info Graphic Stats -->
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-4">
+                        <div class="flex gap-2">
+                            <!-- Aktif -->
+                            <div class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium border border-blue-100">
+                                <i data-lucide="check-circle" class="w-3 h-3"></i> 
+                                <span id="stat-active" class="font-bold text-sm">0</span> Aktif
+                            </div>
+                            <!-- Non-Aktif -->
+                            <div class="flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-md text-xs font-medium border border-gray-200">
+                                <i data-lucide="minus-circle" class="w-3 h-3"></i> 
+                                <span id="stat-inactive" class="font-bold text-sm">0</span> Non-Aktif
+                            </div>
+                        </div>
+                        <div class="h-8 w-px bg-gray-200"></div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-500">Total Data</p>
+                            <p class="text-2xl font-bold text-satu-primary leading-none" id="stat-total">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar: Table Search, Filter, Actions -->
+            <div class="px-8 py-4 bg-white border-b border-gray-200 shrink-0 flex flex-wrap justify-between items-center gap-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+                <div class="flex items-center gap-3 w-full md:w-auto">
+                    <div class="relative w-full md:w-72">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        <input type="text" id="dataSearchInput" onkeyup="applyDataFilters()" placeholder="Cari Nama / Kode Data..." class="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all">
+                    </div>
+                    <div class="relative min-w-[140px]">
+                        <select id="statusFilter" onchange="applyDataFilters()" class="w-full bg-gray-50 border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary appearance-none font-medium text-gray-600 cursor-pointer">
+                            <option value="all">Semua Status</option>
+                            <option value="active" selected>Status Aktif</option>
+                            <option value="inactive">Non-Aktif</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"></i>
+                    </div>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button onclick="exportData()" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-bold text-xs px-4 py-2 rounded-lg transition-all shadow-sm">
+                        <i data-lucide="download" class="w-4 h-4"></i> Export
+                    </button>
+                    <button onclick="openMasterModal()" id="add-data-btn" class="flex items-center gap-2 px-4 py-2 bg-satu-primary text-white text-xs font-bold rounded-lg hover:bg-satu-dark transition-all shadow-md hover:shadow-lg transform active:scale-95">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Tambah Data
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scrollable Data Table -->
+            <div class="flex-1 overflow-auto custom-scroll p-8 pb-12">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+                    <div class="overflow-x-auto w-full flex-1 min-h-[300px]">
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-6 py-4 font-bold text-satu-dark w-24">Kode</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark w-64">Nama Data</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark" id="colRelational">Atribut / Relasi</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Deskripsi Singkat</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center w-32">Status</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-right w-32">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="masterTableBody">
+                                <!-- Injected via JS -->
+                            </tbody>
+                        </table>
+
+                        <!-- Empty State -->
+                        <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
+                            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center text-gray-400 mb-4">
+                                <i data-lucide="database" class="w-8 h-8"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-700">Data Tidak Ditemukan</h3>
+                            <p class="text-sm text-gray-500 mt-1">Coba ubah filter pencarian atau tambahkan data baru.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALS                                                    -->
+    <!-- ========================================================= -->
+
+    <!-- MODAL: ADD/EDIT MASTER DATA -->
+    <div id="masterFormModal" class="hidden relative z-[60]" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 w-full max-w-2xl border border-gray-100 flex flex-col">
+                    
+                    <div class="px-6 py-5 border-b border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
+                        <div>
+                            <h3 class="text-lg font-display font-bold text-satu-dark" id="masterModalTitle">Tambah Data Baru</h3>
+                            <p class="text-xs text-gray-500 mt-1">Pastikan kode yang diinput bersifat unik.</p>
+                        </div>
+                        <button onclick="closeModal('masterFormModal')" class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200 transition-colors">
+                            <i data-lucide="x" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                    
+                    <form id="masterForm" onsubmit="saveMasterData(event)" class="p-6">
+                        <input type="hidden" id="mId" value="">
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            
+                            <!-- Kode -->
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Kode <span class="text-red-500">*</span></label>
+                                <input type="text" id="mCode" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all font-mono uppercase">
+                            </div>
+
+                            <!-- Status -->
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Status</label>
+                                <select id="mStatus" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all font-medium">
+                                    <option value="active">Aktif</option>
+                                    <option value="inactive">Non-Aktif</option>
+                                </select>
+                            </div>
+
+                            <!-- Nama -->
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Nama Referensi <span class="text-red-500">*</span></label>
+                                <input type="text" id="mName" required class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all font-bold text-gray-800" placeholder="Contoh: Poli Umum">
+                            </div>
+
+                            <!-- Relational Field (Dynamic) -->
+                            <div class="md:col-span-2 p-4 border border-blue-100 bg-blue-50/50 rounded-xl hidden" id="relationalFieldDiv">
+                                <label class="block text-xs font-bold text-satu-dark uppercase tracking-wide mb-2" id="relationalLabel">Relasi: Kategori Induk</label>
+                                <select id="mRelationalId" class="w-full bg-white border border-blue-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all">
+                                    <option value="">-- Pilih Relasi --</option>
+                                </select>
+                            </div>
+
+                            <!-- Deskripsi -->
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Deskripsi Lengkap (Opsional)</label>
+                                <textarea id="mDesc" rows="3" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all" placeholder="Catatan tambahan..."></textarea>
+                            </div>
+
+                            <!-- Audit Stamp -->
+                            <div class="md:col-span-2 text-[10px] text-gray-400 gap-4 hidden" id="auditStamp"></div>
+
+                        </div>
+                    </form>
+
+                    <div class="bg-gray-50 px-6 py-4 border-t border-gray-100 flex flex-row-reverse gap-3 shrink-0">
+                        <button type="submit" form="masterForm" id="btnSaveMaster" class="w-full sm:w-auto px-6 py-2.5 bg-satu-primary text-white font-bold text-sm rounded-xl hover:bg-satu-dark transition-all flex items-center justify-center gap-2 shadow-md disabled:opacity-50">
+                            <i data-lucide="save" class="w-4 h-4"></i> Simpan Data
+                        </button>
+                        <button type="button" onclick="closeModal('masterFormModal')" class="w-full sm:w-auto px-6 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold text-sm rounded-xl hover:bg-gray-50 transition-all">Batal</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: STATUS TOGGLE / SOFT DELETE -->
+    <div id="statusToggleModal" class="hidden relative z-[60]" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white text-center shadow-xl transition-all sm:my-8 w-full max-w-sm border border-gray-100 p-6">
+                    
+                    <div id="statusIconBg" class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4 text-orange-600">
+                        <i data-lucide="power-off" class="w-8 h-8" id="statusIcon"></i>
+                    </div>
+                    <h3 class="text-lg font-display font-bold text-gray-900 mb-2" id="statusModalTitle">Nonaktifkan Data?</h3>
+                    <p class="text-sm text-gray-500 mb-4">Ubah status operasional untuk <b id="statusItemName" class="text-gray-800"></b>.</p>
+                    
+                    <div id="statusWarningAlert" class="text-xs text-orange-700 bg-orange-50 p-3 rounded-lg mb-6 text-left leading-relaxed border border-orange-200">
+                        <i data-lucide="info" class="w-4 h-4 inline-block mb-0.5 mr-1"></i>
+                        <b>Soft Delete:</b> Data tidak dihapus dari database untuk menjaga relasi historis. Data ini akan disembunyikan dari dropdown pilihan.
+                    </div>
+
+                    <input type="hidden" id="statusTargetId">
+                    <input type="hidden" id="statusTargetVal">
+
+                    <div class="flex flex-col-reverse sm:flex-row gap-3 justify-center w-full">
+                        <button onclick="closeModal('statusToggleModal')" class="w-full px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50 transition-colors">Batal</button>
+                        <button id="btnConfirmStatus" onclick="executeStatusToggle()" class="w-full px-5 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-orange-600 transition-colors">Ya, Nonaktifkan</button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-10 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl bg-satu-dark text-white border-l-4 border-satu-gold max-w-sm">
+        <i id="toast-icon" data-lucide="check-circle" class="text-satu-gold w-5 h-5 shrink-0"></i>
+        <div>
+            <h4 class="font-bold text-sm">Berhasil</h4>
+            <p id="toast-message" class="text-xs text-white/80 mt-0.5">Operasi selesai.</p>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- 1. DATA STRUCTURE (CATEGORIES & DATABASE) ---
+        const categoryGroups = [
+            { id: 'umum', label: 'Master Umum', icon: 'globe' },
+            { id: 'klinis', label: 'Master Klinis', icon: 'stethoscope' },
+            { id: 'farmasi', label: 'Master Farmasi', icon: 'pill' },
+            { id: 'admin', label: 'Administrasi', icon: 'building-2' }
+        ];
+
+        const categoryMeta = {
+            'agama': { group: 'umum', label: 'Agama', codePrefix: 'AGM', hasRelational: false, desc: 'Daftar agama yang diakui negara.' },
+            'jenis_kelamin': { group: 'umum', label: 'Jenis Kelamin', codePrefix: 'JK', hasRelational: false, desc: 'Klasifikasi gender pasien/pegawai.' },
+            'pendidikan': { group: 'umum', label: 'Pendidikan', codePrefix: 'EDU', hasRelational: false, desc: 'Tingkat pendidikan terakhir.' },
+            'spesialisasi': { group: 'klinis', label: 'Spesialisasi Dokter', codePrefix: 'SP', hasRelational: false, desc: 'Kategori spesialisasi keahlian medis.' },
+            'poli': { 
+                group: 'klinis', 
+                label: 'Poli & Unit Klinik', 
+                codePrefix: 'POL', 
+                hasRelational: true, 
+                relationalLabel: 'Relasi Spesialisasi (Opsional)',
+                relationalSource: 'spesialisasi',
+                desc: 'Unit pelayanan rawat jalan dan medis.'
+            },
+            'diagnosis': { group: 'klinis', label: 'Diagnosis (ICD-10)', codePrefix: 'ICD', hasRelational: false, desc: 'Klasifikasi internasional penyakit.' },
+            'kategori_obat': { group: 'farmasi', label: 'Kategori Obat', codePrefix: 'KOB', hasRelational: false, desc: 'Pengelompokan jenis sediaan/golongan.' },
+            'satuan_obat': { group: 'farmasi', label: 'Satuan Obat', codePrefix: 'SAT', hasRelational: false, desc: 'Satuan ukuran obat (Tablet, Botol, dll).' },
+            'asuransi': { group: 'admin', label: 'Perusahaan Asuransi', codePrefix: 'ASR', hasRelational: false, desc: 'Daftar asuransi rekanan faskes.' }
+        };
+
+        // In-Memory Database Simulation
+        let database = {
+            agama: [
+                { id: 1, code: 'AGM-ISL', name: 'Islam', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' },
+                { id: 2, code: 'AGM-KRP', name: 'Kristen Protestan', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' },
+                { id: 3, code: 'AGM-KAT', name: 'Katolik', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' },
+                { id: 4, code: 'AGM-HND', name: 'Hindu', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' },
+                { id: 5, code: 'AGM-BDH', name: 'Buddha', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' }
+            ],
+            jenis_kelamin: [
+                { id: 6, code: 'JK-L', name: 'Laki-laki', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' },
+                { id: 7, code: 'JK-P', name: 'Perempuan', desc: '', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' }
+            ],
+            spesialisasi: [
+                { id: 11, code: 'SP-MTA', name: 'Mata (Ophthalmology)', desc: 'Spesialisasi organ mata', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' },
+                { id: 12, code: 'SP-GIG', name: 'Gigi (Dentistry)', desc: 'Spesialisasi kesehatan mulut', status: 'active', created_at: '2025-01-01 08:00', updated_at: '2025-01-01 08:00' }
+            ],
+            poli: [
+                { id: 14, code: 'POL-MTA', name: 'Poli Mata Terpadu', relationalId: 11, desc: 'Pemeriksaan mata komprehensif', status: 'active', created_at: '2025-01-02 09:00', updated_at: '2025-01-10 10:00' },
+                { id: 15, code: 'POL-GIG', name: 'Poli Gigi & Mulut', relationalId: 12, desc: 'Pemeriksaan dasar estetik', status: 'active', created_at: '2025-01-02 09:00', updated_at: '2025-01-02 09:00' },
+                { id: 16, code: 'POL-UMM', name: 'Poli Umum Lama', relationalId: '', desc: 'Digantikan poli terpadu', status: 'inactive', created_at: '2024-01-01 08:00', updated_at: '2025-01-15 11:00' }
+            ],
+            asuransi: [
+                { id: 30, code: 'ASR-BPJS', name: 'BPJS Kesehatan', desc: 'Jaminan kesehatan nasional', status: 'active', created_at: '2025-01-01', updated_at: '2025-01-01' },
+                { id: 31, code: 'ASR-MND', name: 'Mandiri Inhealth', desc: 'Asuransi swasta', status: 'active', created_at: '2025-01-01', updated_at: '2025-01-01' }
+            ]
+        };
+
+        // Initialize missing arrays
+        Object.keys(categoryMeta).forEach(key => { if(!database[key]) database[key] = []; });
+
+        let currentCategory = 'poli';
+        let filteredData = [];
+
+        // --- NEW: GLOBAL STATS LOGIC ---
+        function updateGlobalStats() {
+            const totalCategories = Object.keys(categoryMeta).length;
+            let totalData = 0;
+            
+            // Hitung total seluruh baris data dari semua array di database
+            Object.values(database).forEach(categoryData => {
+                totalData += categoryData.length;
+            });
+
+            const catEl = document.getElementById('global-stat-category');
+            const dataEl = document.getElementById('global-stat-data');
+            
+            if(catEl) catEl.innerText = totalCategories;
+            if(dataEl) dataEl.innerText = totalData;
+        }
+
+        // --- 2. RENDER LEFT SIDEBAR (CATEGORIES) ---
+        function renderCategorySidebar(searchTerm = '') {
+            const container = document.getElementById('category-list-container');
+            container.innerHTML = '';
+            
+            categoryGroups.forEach(group => {
+                // Find matching categories in this group
+                const relevantCats = Object.entries(categoryMeta)
+                    .filter(([key, meta]) => meta.group === group.id && (meta.label.toLowerCase().includes(searchTerm) || searchTerm === ''));
+
+                if (relevantCats.length > 0) {
+                    const groupDiv = document.createElement('div');
+                    
+                    let linksHtml = relevantCats.map(([key, meta]) => {
+                        const isActive = currentCategory === key;
+                        const activeCount = database[key].filter(i => i.status === 'active').length;
+                        
+                        const badgeClass = isActive 
+                            ? "bg-blue-100 text-satu-primary font-bold border border-blue-200" 
+                            : "bg-gray-100 text-gray-500";
+
+                        const linkClass = isActive
+                            ? "bg-blue-50 border-l-4 border-l-satu-primary text-satu-primary shadow-sm"
+                            : "border-l-4 border-l-transparent text-gray-600 hover:bg-gray-50";
+
+                        return `
+                            <button onclick="selectCategory('${key}')" class="flex items-center justify-between w-full p-3 rounded-r-lg rounded-l-sm transition-all group ${linkClass}">
+                                <div class="flex flex-col items-start text-left">
+                                    <span class="text-sm font-bold ${isActive ? 'text-satu-primary' : 'group-hover:text-satu-dark'}">${meta.label}</span>
+                                </div>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full ${badgeClass}">${activeCount} Aktif</span>
+                            </button>
+                        `;
+                    }).join('');
+
+                    groupDiv.innerHTML = `
+                        <div class="mb-5">
+                            <h3 class="flex items-center gap-2 text-xs font-bold text-gray-400 uppercase tracking-widest mb-2 px-2">
+                                <i data-lucide="${group.icon}" class="w-3.5 h-3.5"></i> ${group.label}
+                            </h3>
+                            <div class="space-y-1 pr-2">
+                                ${linksHtml}
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(groupDiv);
+                }
+            });
+            lucide.createIcons();
+        }
+
+        function filterCategories() {
+            const val = document.getElementById('categorySearchInput').value.toLowerCase();
+            renderCategorySidebar(val);
+        }
+
+        // --- 3. SELECT CATEGORY & UPDATE RIGHT PANEL ---
+        function selectCategory(key) {
+            currentCategory = key;
+            const meta = categoryMeta[key];
+            const groupName = categoryGroups.find(g => g.id === meta.group).label;
+
+            // Update UI Sidebar
+            renderCategorySidebar(document.getElementById('categorySearchInput').value);
+
+            // Update Header Right Panel
+            document.getElementById('target-cat-group').innerText = groupName;
+            document.getElementById('target-cat-name').innerText = meta.label;
+            document.getElementById('target-cat-desc').innerText = meta.desc;
+            document.getElementById('add-data-btn').innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i> Tambah Data`;
+
+            // Reset Right Filters
+            document.getElementById('dataSearchInput').value = '';
+            document.getElementById('statusFilter').value = 'active';
+
+            // Configure Table Column Header
+            const colRel = document.getElementById('colRelational');
+            if (meta.hasRelational) {
+                colRel.innerText = meta.relationalLabel;
+                colRel.style.display = 'table-cell';
+            } else {
+                colRel.style.display = 'none';
+            }
+
+            applyDataFilters();
+        }
+
+        function updateInfoGraphic() {
+            const raw = database[currentCategory];
+            const active = raw.filter(i => i.status === 'active').length;
+            const inactive = raw.length - active;
+
+            document.getElementById('stat-total').innerText = raw.length;
+            document.getElementById('stat-active').innerText = active;
+            document.getElementById('stat-inactive').innerText = inactive;
+        }
+
+        // --- 4. DATA TABLE LOGIC ---
+        function applyDataFilters() {
+            const searchTxt = document.getElementById('dataSearchInput').value.toLowerCase();
+            const statusVal = document.getElementById('statusFilter').value;
+            
+            let rawData = database[currentCategory];
+            
+            filteredData = rawData.filter(item => {
+                const matchSearch = item.code.toLowerCase().includes(searchTxt) || item.name.toLowerCase().includes(searchTxt);
+                const matchStatus = statusVal === 'all' ? true : item.status === statusVal;
+                return matchSearch && matchStatus;
+            });
+            
+            updateInfoGraphic();
+            renderTable();
+        }
+
+        function getRelationalName(fkId, sourceCategory) {
+            if (!fkId) return '-';
+            const sourceDb = database[sourceCategory];
+            if (!sourceDb) return fkId;
+            const relItem = sourceDb.find(i => i.id == fkId);
+            return relItem ? relItem.name : '-';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('masterTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const table = tbody.parentElement;
+            
+            if (filteredData.length === 0) {
+                tbody.innerHTML = '';
+                table.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            }
+
+            table.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            const meta = categoryMeta[currentCategory];
+            let rowsHtml = '';
+
+            filteredData.forEach(item => {
+                const isActive = item.status === 'active';
+                const statusClass = isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500";
+                const statusText = isActive ? "Aktif" : "Non-Aktif";
+                
+                const actionBtnStatus = isActive
+                    ? `<button onclick="confirmStatusToggle(${item.id}, 'inactive')" class="p-1.5 text-gray-400 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors" title="Nonaktifkan"><i data-lucide="power-off" class="w-4 h-4"></i></button>`
+                    : `<button onclick="confirmStatusToggle(${item.id}, 'active')" class="p-1.5 text-gray-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors" title="Aktifkan"><i data-lucide="power" class="w-4 h-4"></i></button>`;
+
+                // Resolve Relational
+                let relationalColHtml = '';
+                if (meta.hasRelational) {
+                    const relName = getRelationalName(item.relationalId, meta.relationalSource);
+                    relationalColHtml = `<td class="px-6 py-4 text-xs font-medium ${isActive ? 'text-blue-600' : 'text-gray-500'}">${relName !== '-' ? `<span class="${isActive ? 'bg-blue-50 border border-blue-100' : 'bg-gray-100'} px-2 py-1 rounded inline-block">${relName}</span>` : '-'}</td>`;
+                }
+
+                rowsHtml += `
+                    <tr class="table-row-hover transition-colors ${!isActive ? 'bg-gray-50/50 opacity-70' : ''}">
+                        <td class="px-6 py-4 font-mono text-xs font-bold ${isActive ? 'text-satu-primary' : 'text-gray-400'}">${item.code}</td>
+                        <td class="px-6 py-4">
+                            <span class="font-bold text-sm ${isActive ? 'text-gray-800' : 'text-gray-500 line-through'}">${item.name}</span>
+                        </td>
+                        ${relationalColHtml}
+                        <td class="px-6 py-4 text-xs ${isActive ? 'text-gray-500' : 'text-gray-400'}">${item.desc || '-'}</td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${statusClass}">${statusText}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex justify-end gap-2">
+                                <button onclick="openMasterModal(${item.id})" class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Edit"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                ${actionBtnStatus}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = rowsHtml;
+            lucide.createIcons();
+        }
+
+        // --- 5. MODAL FORM (CRUD) ---
+        function populateRelationalDropdown(meta) {
+            const select = document.getElementById('mRelationalId');
+            select.innerHTML = '<option value="">-- Tidak Ada --</option>';
+            if (meta.hasRelational && database[meta.relationalSource]) {
+                const sourceData = database[meta.relationalSource].filter(i => i.status === 'active');
+                sourceData.forEach(opt => {
+                    select.innerHTML += `<option value="${opt.id}">${opt.name} (${opt.code})</option>`;
+                });
+            }
+        }
+
+        function openMasterModal(editId = null) {
+            const meta = categoryMeta[currentCategory];
+            document.getElementById('masterForm').reset();
+            document.getElementById('mId').value = '';
+            
+            // Random code template
+            const rando = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('mCode').value = `${meta.codePrefix}-${rando}`;
+
+            const relDiv = document.getElementById('relationalFieldDiv');
+            if (meta.hasRelational) {
+                relDiv.classList.remove('hidden');
+                document.getElementById('relationalLabel').innerText = meta.relationalLabel;
+                populateRelationalDropdown(meta);
+            } else {
+                relDiv.classList.add('hidden');
+            }
+
+            const auditEl = document.getElementById('auditStamp');
+
+            if (editId) {
+                const item = database[currentCategory].find(i => i.id === editId);
+                if(item) {
+                    document.getElementById('masterModalTitle').innerText = `Edit ${meta.label}`;
+                    document.getElementById('mId').value = item.id;
+                    document.getElementById('mCode').value = item.code;
+                    document.getElementById('mName').value = item.name;
+                    document.getElementById('mStatus').value = item.status;
+                    document.getElementById('mDesc').value = item.desc;
+                    if(meta.hasRelational) document.getElementById('mRelationalId').value = item.relationalId;
+
+                    auditEl.innerHTML = `<span class="border-t pt-2 mt-2 inline-block w-full">Diupdate: <b>${item.updated_at}</b></span>`;
+                    auditEl.classList.remove('hidden');
+                }
+            } else {
+                document.getElementById('masterModalTitle').innerText = `Tambah ${meta.label}`;
+                auditEl.classList.add('hidden');
+            }
+
+            openModal('masterFormModal');
+        }
+
+        function saveMasterData(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveMaster');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Menyimpan...`;
+            btn.disabled = true;
+
+            setTimeout(() => {
+                const id = document.getElementById('mId').value;
+                const code = document.getElementById('mCode').value.toUpperCase();
+                const name = document.getElementById('mName').value;
+                const status = document.getElementById('mStatus').value;
+                const desc = document.getElementById('mDesc').value;
+                const relationalId = document.getElementById('mRelationalId').value;
+                const timestamp = getCurrentTimestamp();
+
+                const exists = database[currentCategory].some(i => i.code === code && i.id != id);
+                if (exists) {
+                    btn.innerHTML = originalText; btn.disabled = false;
+                    showToast('Gagal: Kode sudah terpakai!', 'error');
+                    return;
+                }
+
+                if (id) {
+                    const index = database[currentCategory].findIndex(i => i.id == id);
+                    if(index !== -1) {
+                        database[currentCategory][index] = { ...database[currentCategory][index], code, name, status, desc, relationalId, updated_at: timestamp };
+                        showToast('Perubahan data berhasil disimpan.', 'success');
+                    }
+                } else {
+                    database[currentCategory].unshift({ id: Date.now(), code, name, status, desc, relationalId, created_at: timestamp, updated_at: timestamp });
+                    showToast('Data baru berhasil ditambahkan.', 'success');
+                }
+
+                closeModal('masterFormModal');
+                applyDataFilters(); // Re-render right panel
+                renderCategorySidebar(document.getElementById('categorySearchInput').value); // Re-render left sidebar to update badges
+                updateGlobalStats(); // Update global stats (jika ada penambahan data baru)
+                
+                btn.innerHTML = originalText; btn.disabled = false;
+                lucide.createIcons();
+            }, 500);
+        }
+
+        // --- 6. SOFT DELETE LOGIC ---
+        function confirmStatusToggle(id, targetStatus) {
+            const item = database[currentCategory].find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('statusTargetId').value = id;
+            document.getElementById('statusTargetVal').value = targetStatus;
+            document.getElementById('statusItemName').innerText = item.name;
+
+            const modalTitle = document.getElementById('statusModalTitle');
+            const alertBox = document.getElementById('statusWarningAlert');
+            const btnConfirm = document.getElementById('btnConfirmStatus');
+            const iconBg = document.getElementById('statusIconBg');
+            const icon = document.getElementById('statusIcon');
+
+            if (targetStatus === 'inactive') {
+                modalTitle.innerText = "Nonaktifkan Data?";
+                alertBox.classList.remove('hidden');
+                btnConfirm.className = "w-full px-5 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-orange-600 transition-colors";
+                btnConfirm.innerText = "Ya, Nonaktifkan";
+                iconBg.className = "w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4 text-orange-600";
+                icon.setAttribute('data-lucide', 'power-off');
+            } else {
+                modalTitle.innerText = "Aktifkan Kembali?";
+                alertBox.classList.add('hidden');
+                btnConfirm.className = "w-full px-5 py-2.5 bg-green-600 text-white rounded-xl text-sm font-bold shadow-md hover:bg-green-700 transition-colors";
+                btnConfirm.innerText = "Ya, Aktifkan";
+                iconBg.className = "w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 text-green-600";
+                icon.setAttribute('data-lucide', 'power');
+            }
+
+            openModal('statusToggleModal');
+            lucide.createIcons();
+        }
+
+        function executeStatusToggle() {
+            const id = document.getElementById('statusTargetId').value;
+            const targetStatus = document.getElementById('statusTargetVal').value;
+            
+            const index = database[currentCategory].findIndex(i => i.id == id);
+            if (index !== -1) {
+                database[currentCategory][index].status = targetStatus;
+                database[currentCategory][index].updated_at = getCurrentTimestamp();
+                
+                closeModal('statusToggleModal');
+                applyDataFilters();
+                renderCategorySidebar(document.getElementById('categorySearchInput').value);
+                
+                showToast(targetStatus === 'inactive' ? 'Data dinonaktifkan (Soft Delete).' : 'Data diaktifkan kembali.', 'success');
+            }
+        }
+
+        // --- 7. UTILS ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-message').innerText = msg;
+            
+            t.classList.remove('border-satu-success', 'border-satu-error');
+            icon.setAttribute('data-lucide', type === 'success' ? 'check-circle' : 'x-circle');
+            
+            if(type === 'success') { t.classList.add('border-satu-success'); icon.classList.replace('text-satu-error', 'text-satu-gold'); }
+            else { t.classList.add('border-satu-error'); icon.classList.replace('text-satu-gold', 'text-satu-error'); }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        function exportData() {
+            showToast('Menyiapkan file Excel...', 'success');
+        }
+
+        function handleLogout() {
+            showToast('Sesi diakhiri.', 'success');
+        }
+
+        function getCurrentTimestamp() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+        }
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            updateGlobalStats(); // Load global stats at startup
+            selectCategory('poli'); // Initial load
+        });
+    </script>
+</body>
+</html>

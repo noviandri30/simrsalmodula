@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Satumata - Konfigurasi Komponen Tagihan</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        P: '#1A5FA8', 
+                        D: '#0A2E52', 
+                        G: '#D4A54A', 
+                        L: '#E8F2FF', 
+                        S: '#16A34A',
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F8F9FA',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        },
+                        banner: {
+                            bg: '#587b8d',
+                            dark: '#435e6c',
+                            avatar: '#fdf26e'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                        mono: ['ui-monospace', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { transform: 'translateY(10px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; overflow: hidden; background: #F4F8FC; font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        
+        .custom-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px;}
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        
+        /* ── Interactions ── */
+        .tap { transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease; cursor: pointer; }
+        .tap:active:not(:disabled) { transform: scale(.97); opacity: 0.9; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+        
+        /* Forms & Inputs */
+        .inp-satu {
+            background-color: #F8FAFC; border: 1.5px solid #E2E8F0; transition: all 0.3s ease; border-radius: 0.75rem;
+            width: 100%; padding: 0.6rem 0.875rem; font-size: 0.875rem; font-weight: 600; color: #334155;
+        }
+        .inp-satu:focus { background-color: #FFFFFF; border-color: #1A5FA8; outline: none; box-shadow: 0 4px 10px rgba(26, 95, 168, 0.08); }
+
+        /* Section Frames */
+        .section-frame {
+            background-color: white; border-radius: 1.5rem; border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 15px -5px rgba(0, 0, 0, 0.05); margin-bottom: 1.5rem; overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .section-header { 
+            padding: 1.25rem 1.5rem; 
+            border-bottom: 1px solid #E2E8F0; 
+            background-color: #F1F5F9; /* Abu-abu tipis sebagai pembeda */
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed; inset: 0; background-color: rgba(10, 46, 82, 0.85); backdrop-filter: blur(4px);
+            z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; padding: 1rem;
+        }
+        .modal-backdrop.visible { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background-color: white; border-radius: 2rem; width: 100%; max-width: 28rem;
+            transform: scale(0.95); transition: transform 0.3s ease; display: flex; flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); overflow: hidden;
+        }
+        .modal-backdrop.visible .modal-content { transform: scale(1); }
+
+        /* Animation */
+        .view-section { animation: fadeUp .4s ease forwards; }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(15px);}to{opacity:1;transform:translateY(0);}}
+        
+        /* Toggle Switch Custom */
+        .toggle-checkbox:checked { right: 0; border-color: #16A34A; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #16A34A; }
+        .toggle-checkbox:checked + .toggle-label:after { transform: translateX(100%); }
+    </style>
+</head>
+<body class="text-gray-700 flex flex-col h-screen overflow-hidden bg-[#F4F8FC]">
+
+    <!-- HEADER GLOBAL -->
+    <header class="bg-D px-4 md:px-6 py-3 flex items-center justify-between shrink-0 shadow-xl z-[60] relative">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-G rounded-xl flex items-center justify-center shrink-0 shadow-lg">
+                <i data-lucide="settings-2" class="w-5 h-5 text-D"></i>
+            </div>
+            <div>
+                <h1 class="font-black text-lg text-white leading-tight tracking-tight font-display">SATUMATA</h1>
+                <p class="text-white/50 text-[9px] uppercase tracking-[.22em] leading-none mt-0.5">Sistem Billing</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex flex-col text-right">
+                <span class="text-[11px] font-bold text-white leading-none font-display">Admin Keuangan</span>
+                <span class="text-[9px] text-G font-black uppercase mt-1 tracking-widest">Manajemen Klinik</span>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-P border-2 border-G flex items-center justify-center text-white font-black text-xs cursor-pointer shadow-md tap">AK</div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="flex-1 overflow-y-auto custom-scroll w-full px-4 py-6 sm:px-8 sm:py-8 relative z-50" id="main-scroll">
+        <div class="max-w-[1400px] mx-auto space-y-6 view-section">
+            
+            <!-- Judul Halaman -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-2 gap-4">
+                <div>
+                    <h2 class="font-black text-2xl md:text-3xl text-D font-display">Konfigurasi Komponen Tagihan</h2>
+                    <p class="text-sm font-bold text-gray-500 mt-1.5">Kelola item, harga, diskon, dan pemicu penagihan otomatis untuk invoice pasien.</p>
+                </div>
+                <button id="saveAllBtnTop" class="tap bg-S text-white px-6 py-3 rounded-xl font-black shadow-md hover:bg-green-700 transition-colors flex items-center justify-center gap-2 text-xs uppercase tracking-widest">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Semua Konfigurasi
+                </button>
+            </div>
+
+            <!-- Daftar Komponen Tagihan -->
+            <div class="section-frame">
+                <div class="section-header flex justify-between items-center">
+                    <h2 class="font-black text-base text-D font-display flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5 text-P"></i> Daftar Komponen Tagihan Aktif
+                    </h2>
+                    <span id="active-count" class="bg-white border border-gray-200 text-P text-[10px] font-black px-3 py-1 rounded-lg uppercase tracking-widest shadow-sm">0 Item</span>
+                </div>
+                <div class="p-6 bg-white">
+                    <!-- Grid Kartu Komponen -->
+                    <div id="billing-components-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <!-- Konten akan dirender oleh JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Area Tambah Komponen -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Dari Referensi (Draf) -->
+                <div class="section-frame mb-0">
+                    <div class="section-header">
+                        <h2 class="font-black text-base text-D font-display flex items-center gap-2">
+                            <i data-lucide="inbox" class="w-5 h-5 text-orange-500"></i> Draf dari Referensi Master
+                        </h2>
+                    </div>
+                    <div class="p-6 flex-1 bg-white h-full">
+                        <p class="text-xs font-bold text-gray-500 mb-4">Komponen ini otomatis terdeteksi dari data master baru. Klik "Atur" untuk mengonfigurasi dan mengaktifkannya.</p>
+                        <div id="suggested-components-container" class="space-y-3">
+                            <!-- Konten akan dirender oleh JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Secara Manual -->
+                <div class="section-frame mb-0">
+                    <div class="section-header">
+                        <h2 class="font-black text-base text-D font-display flex items-center gap-2">
+                            <i data-lucide="plus-square" class="w-5 h-5 text-P"></i> Tambah Komponen Manual
+                        </h2>
+                    </div>
+                    <div class="p-6 flex-1 bg-white h-full">
+                        <div class="space-y-5">
+                            <div>
+                                <label for="manualName" class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Nama Komponen</label>
+                                <input id="manualName" type="text" placeholder="Contoh: Biaya Surat Keterangan Sehat" class="inp-satu py-2.5 text-sm"/>
+                            </div>
+                            <div>
+                                <label for="manualPrice" class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Harga Standar (Rp)</label>
+                                <input id="manualPrice" type="number" placeholder="Contoh: 50000" class="inp-satu py-2.5 text-sm font-mono font-bold"/>
+                            </div>
+                            <div>
+                                <label for="manualTarget" class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Target Penagihan (Pemicu Otomatis)</label>
+                                <select id="manualTarget" class="inp-satu py-2.5 text-sm">
+                                    <!-- Opsi akan dirender oleh JavaScript -->
+                                </select>
+                            </div>
+                            <button id="manualAddBtn" class="tap w-full mt-2 bg-P hover:bg-D text-white py-3.5 rounded-xl font-black shadow-md transition-colors flex items-center justify-center gap-2 text-xs uppercase tracking-widest">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah & Konfigurasi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="pb-8"></div>
+        </div>
+    </main>
+
+    <!-- ================= MODALS & TOAST ================= -->
+
+    <!-- Modal Konfirmasi -->
+    <div id="confirmationModal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="px-6 py-5 border-b bg-red-50 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0 border border-red-200">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 id="modalTitle" class="font-black text-lg text-red-900 font-display leading-tight">Konfirmasi</h3>
+                </div>
+            </div>
+            <div class="p-6">
+                <p id="modalMessage" class="text-sm font-medium text-gray-600 leading-relaxed mb-6"></p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-end">
+                    <button id="modalCancelBtn" class="tap px-6 py-2.5 bg-white border border-gray-300 text-gray-700 font-bold rounded-xl hover:bg-gray-50 text-sm">
+                        Batal
+                    </button>
+                    <button id="modalConfirmBtn" class="tap px-6 py-2.5 bg-red-600 text-white font-bold rounded-xl shadow-md hover:bg-red-700 text-sm">
+                        Ya, Lanjutkan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 transform transition-all duration-300 translate-y-32 opacity-0 z-[100] flex items-center gap-3 px-6 py-3.5 rounded-2xl shadow-2xl bg-D text-white border-l-[6px] border-S max-w-sm pointer-events-none text-left">
+        <i data-lucide="check-circle" class="text-S w-6 h-6 shrink-0" id="toast-icon"></i>
+        <div class="flex flex-col text-left">
+            <p id="toast-text" class="text-xs font-black leading-none text-left"></p>
+            <p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1 text-left">Sistem Billing</p>
+        </div>
+    </div>
+
+    <!-- ================= CORE SCRIPTS ================= -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // --- TOAST UTILITY ---
+            window.showToast = function(msg, type = 'success') {
+                const t = document.getElementById('toast');
+                const txt = document.getElementById('toast-text');
+                const icon = document.getElementById('toast-icon');
+                if(!t || !txt || !icon) return;
+                
+                txt.innerText = msg;
+                t.classList.remove('border-S', 'border-red-500', 'border-amber-500');
+                
+                if(type === 'success') { 
+                    icon.setAttribute('data-lucide', 'check-circle'); 
+                    t.classList.add('border-S'); 
+                    icon.className = 'text-S w-6 h-6 shrink-0'; 
+                }
+                else if(type === 'info') { 
+                    icon.setAttribute('data-lucide', 'info'); 
+                    t.classList.add('border-amber-500'); 
+                    icon.className = 'text-amber-500 w-6 h-6 shrink-0'; 
+                }
+                else { 
+                    icon.setAttribute('data-lucide', 'alert-triangle'); 
+                    t.classList.add('border-red-500'); 
+                    icon.className = 'text-red-500 w-6 h-6 shrink-0'; 
+                }
+                
+                if (window.lucide) window.lucide.createIcons();
+                t.classList.remove('translate-y-32', 'opacity-0');
+                setTimeout(() => { t.classList.add('translate-y-32', 'opacity-0'); }, 3000);
+            };
+
+            // --- DATA & STATE ---
+            let state = {
+                billingComponents: [
+                    { id: 1, name: 'Biaya Pendaftaran', price: 50000, isActive: true, isRemovable: false, discountType: 'percent', discountValue: 0, billingTarget: 'first_registration', doctorId: null },
+                    { id: 3, name: 'Jasa Konsultasi Dokter', price: 250000, isActive: true, isRemovable: true, discountType: 'percent', discountValue: 10, billingTarget: 'by_doctor', doctorId: 'doc1' },
+                    { id: 4, name: 'Biaya Kebersihan & APD', price: 30000, isActive: true, isRemovable: true, discountType: 'flat', discountValue: 5000, billingTarget: 'every_visit', doctorId: null },
+                    { id: 7, name: 'Operasi Katarak', price: 8000000, isActive: false, isRemovable: true, discountType: 'flat', discountValue: 500000, billingTarget: 'by_service_type', doctorId: null },
+                ],
+                suggestedComponents: [
+                    { id: 'draft_1', name: 'Alat USG Mata', type: 'Alat Pemeriksaan' },
+                    { id: 'draft_2', name: 'Operasi Lasik', type: 'Jenis Operasi' },
+                    { id: 'draft_3', name: 'Jasa Konsultasi Dokter Baru', type: 'Dokter Baru', doctorId: 'doc2' },
+                ],
+                editingId: null,
+                editFormData: {},
+            };
+
+            const doctors = [
+                { id: 'doc1', name: 'Dr. Rina Hartati, Sp.M' },
+                { id: 'doc2', name: 'Dr. Budi Santoso, Sp.M' },
+                { id: 'doc3', name: 'Dr. Aisyah Putri, Sp.M' },
+            ];
+
+            const billingTargetOptions = {
+                by_doctor: { text: "Per Dokter Dipilih", color: "bg-teal-50 text-teal-700 border-teal-200" },
+                first_registration: { text: "Awal Pendaftaran", color: "bg-purple-50 text-purple-700 border-purple-200" },
+                every_visit: { text: "Setiap Kunjungan", color: "bg-blue-50 text-blue-700 border-blue-200" },
+                second_visit_onwards: { text: "Kunjungan Ke-2 dst.", color: "bg-indigo-50 text-indigo-700 border-indigo-200" },
+                by_service_type: { text: "Per Jenis Layanan", color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                by_item_usage: { text: "Per Pemakaian", color: "bg-amber-50 text-amber-700 border-amber-200" },
+                manual_optional: { text: "Manual (Opsional)", color: "bg-slate-100 text-slate-700 border-slate-200" },
+            };
+
+            // --- DOM ELEMENTS ---
+            const billingContainer = document.getElementById('billing-components-container');
+            const suggestedContainer = document.getElementById('suggested-components-container');
+            const manualTargetSelect = document.getElementById('manualTarget');
+            const manualAddBtn = document.getElementById('manualAddBtn');
+            const saveAllBtnTop = document.getElementById('saveAllBtnTop');
+            const activeCount = document.getElementById('active-count');
+            
+            const modal = document.getElementById('confirmationModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalMessage = document.getElementById('modalMessage');
+            const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+            const modalCancelBtn = document.getElementById('modalCancelBtn');
+
+            // --- HELPERS ---
+            const formatCurrency = (amount) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount || 0);
+            
+            let confirmAction = () => {}; 
+
+            const showConfirmModal = (title, message, onConfirm) => {
+                modalTitle.textContent = title;
+                modalMessage.textContent = message;
+                confirmAction = onConfirm; 
+                modal.classList.add('visible');
+            };
+
+            const hideModal = () => {
+                modal.classList.remove('visible');
+            };
+            
+            modalConfirmBtn.addEventListener('click', () => {
+                if(typeof confirmAction === 'function') confirmAction();
+                hideModal();
+            });
+            modalCancelBtn.addEventListener('click', hideModal);
+
+            // --- RENDER FUNCTIONS ---
+            const renderBillingComponents = () => {
+                billingContainer.innerHTML = '';
+                const isAnyEditing = state.editingId !== null;
+                
+                let countActive = 0;
+
+                state.billingComponents.forEach(item => {
+                    if(item.isActive) countActive++;
+                    
+                    const isEditing = state.editingId === item.id;
+                    const isDisabled = isAnyEditing && !isEditing;
+                    const data = isEditing ? state.editFormData : item;
+                    
+                    const finalPrice = data.discountType === 'percent' 
+                        ? data.price * (1 - data.discountValue / 100) 
+                        : data.price - data.discountValue;
+                        
+                    const doctorName = data.billingTarget === 'by_doctor' ? doctors.find(d => d.id === data.doctorId)?.name : null;
+                    const badgeStyle = billingTargetOptions[data.billingTarget]?.color || 'bg-gray-100 text-gray-700 border-gray-200';
+
+                    const row = document.createElement('div');
+                    row.className = `flex flex-col relative border transition-all duration-300 rounded-2xl overflow-hidden ${
+                        isEditing 
+                            ? 'border-P shadow-lg bg-blue-50/30' 
+                            : (data.isActive ? 'border-gray-200 bg-white shadow-sm hover:shadow-md hover:border-gray-300' : 'border-gray-200 bg-gray-50 opacity-75')
+                    }`;
+                    row.dataset.id = item.id;
+                    
+                    // Card Content
+                    if (!isEditing) {
+                        row.innerHTML = `
+                            <div class="p-5 flex-1 flex flex-col">
+                                <div class="flex justify-between items-start gap-4 mb-4">
+                                    <div>
+                                        <h3 class="font-bold text-D text-sm leading-tight">${data.name}</h3>
+                                        ${doctorName ? `<p class="text-[10px] font-bold text-P mt-1 flex items-center gap-1"><i data-lucide="user-check" class="w-3 h-3"></i> ${doctorName}</p>` : ''}
+                                    </div>
+                                    <!-- Custom Toggle Switch -->
+                                    <label class="relative inline-flex items-center cursor-pointer shrink-0 ${isDisabled ? 'pointer-events-none opacity-50' : ''}" title="${data.isActive ? 'Nonaktifkan' : 'Aktifkan'}">
+                                        <input type="checkbox" class="sr-only peer status-toggle" ${data.isActive ? 'checked' : ''} ${isDisabled ? 'disabled' : ''}>
+                                        <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-S"></div>
+                                    </label>
+                                </div>
+                                
+                                <div class="mb-4 flex-1">
+                                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Harga Final</p>
+                                    ${data.discountValue > 0 
+                                        ? `<div class="flex items-end gap-2 flex-wrap">
+                                             <span class="font-black text-S text-xl">${formatCurrency(finalPrice)}</span>
+                                             <span class="text-xs font-bold text-gray-400 line-through mb-1">${formatCurrency(data.price)}</span>
+                                             <span class="text-[9px] font-black bg-red-100 text-red-600 px-1.5 py-0.5 rounded mb-1.5 ml-1">-${data.discountType === 'percent' ? data.discountValue + '%' : formatCurrency(data.discountValue)}</span>
+                                           </div>` 
+                                        : `<div class="font-black text-D text-xl">${formatCurrency(data.price)}</div>`
+                                    }
+                                </div>
+                                
+                                <div class="mt-auto pt-4 border-t border-gray-100 flex items-center justify-between">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-widest border ${badgeStyle}">
+                                        ${billingTargetOptions[data.billingTarget]?.text || 'Tidak Diketahui'}
+                                    </span>
+                                    
+                                    <div class="flex items-center gap-1">
+                                        <button class="edit-btn tap p-2 text-gray-400 hover:text-P hover:bg-blue-50 rounded-lg transition-colors" title="Edit" ${isDisabled ? 'disabled' : ''}>
+                                            <i data-lucide="edit-3" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>
+                                        ${item.isRemovable ? `
+                                        <button class="remove-btn tap p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" title="Hapus" ${isDisabled ? 'disabled' : ''}>
+                                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        // Editing Mode
+                        row.innerHTML = `
+                            <div class="p-5 flex-1 flex flex-col gap-4">
+                                <div class="flex items-center gap-2 mb-2 pb-2 border-b border-blue-200">
+                                    <i data-lucide="edit" class="w-4 h-4 text-P"></i>
+                                    <h3 class="font-black text-P text-sm">Mode Edit Komponen</h3>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Nama Komponen</label>
+                                    ${data.billingTarget === 'by_doctor' ? `
+                                        <input type="text" name="name" value="Jasa Konsultasi Dokter" class="inp-satu py-2 text-xs bg-gray-100" readonly>
+                                        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 mt-3">Pilih Dokter</label>
+                                        <select name="doctorId" class="inp-satu py-2 text-xs border-P bg-white">
+                                            <option value="">-- Pilih Dokter --</option>
+                                            ${doctors.map(doc => `<option value="${doc.id}" ${data.doctorId === doc.id ? 'selected' : ''}>${doc.name}</option>`).join('')}
+                                        </select>
+                                    ` : `
+                                        <input type="text" name="name" value="${data.name}" class="inp-satu py-2 text-xs border-P bg-white">
+                                    `}
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="col-span-2 sm:col-span-1">
+                                        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Harga Dasar (Rp)</label>
+                                        <input type="number" name="price" value="${data.price}" class="inp-satu py-2 text-xs border-P bg-white font-mono font-bold">
+                                    </div>
+                                    <div class="col-span-2 sm:col-span-1">
+                                        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Diskon</label>
+                                        <div class="flex gap-2">
+                                            <input type="number" name="discountValue" value="${data.discountValue}" class="inp-satu py-2 text-xs border-P bg-white font-mono font-bold w-2/3">
+                                            <select name="discountType" class="inp-satu py-2 px-1 text-xs border-P bg-white w-1/3 text-center">
+                                                <option value="percent" ${data.discountType === 'percent' ? 'selected' : ''}>%</option>
+                                                <option value="flat" ${data.discountType === 'flat' ? 'selected' : ''}>Rp</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                ${data.billingTarget !== 'by_doctor' ? `
+                                <div>
+                                    <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Target Penagihan</label>
+                                    <select name="billingTarget" class="inp-satu py-2 text-xs border-P bg-white">
+                                        ${Object.entries(billingTargetOptions)
+                                            .filter(([k]) => k !== 'by_doctor')
+                                            .map(([key, { text }]) => `<option value="${key}" ${data.billingTarget === key ? 'selected' : ''}>${text}</option>`).join('')}
+                                    </select>
+                                </div>
+                                ` : ''}
+                                
+                                <div class="mt-2 pt-4 border-t border-blue-100 flex gap-2 justify-end">
+                                    <button class="cancel-btn tap px-4 py-2 bg-white border border-gray-300 text-gray-600 font-bold rounded-lg hover:bg-gray-50 text-xs">Batal</button>
+                                    <button class="save-btn tap px-4 py-2 bg-S text-white font-bold rounded-lg shadow-md hover:bg-green-700 text-xs flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 pointer-events-none"></i> Simpan</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    billingContainer.appendChild(row);
+                });
+                
+                activeCount.innerText = `${countActive} Aktif`;
+            };
+
+            const renderSuggestedComponents = () => {
+                suggestedContainer.innerHTML = '';
+                const isAnyEditing = state.editingId !== null;
+
+                if (state.suggestedComponents.length === 0) {
+                    suggestedContainer.innerHTML = `
+                        <div class="flex flex-col items-center justify-center py-10 bg-white rounded-xl border-2 border-dashed border-gray-200">
+                            <i data-lucide="check-circle-2" class="w-8 h-8 text-gray-300 mb-2"></i>
+                            <p class="text-xs font-bold text-gray-400">Tidak ada draf referensi baru.</p>
+                        </div>`;
+                    return;
+                }
+                
+                state.suggestedComponents.forEach(sugg => {
+                    const doctorName = sugg.type === 'Dokter Baru' ? doctors.find(d => d.id === sugg.doctorId)?.name : null;
+                    const item = document.createElement('div');
+                    item.className = 'bg-white p-4 rounded-xl shadow-sm border border-orange-200 border-l-4 border-l-orange-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in hover:shadow-md transition-shadow';
+                    item.innerHTML = `
+                        <div>
+                            <p class="font-bold text-D text-sm">${doctorName ? 'Jasa Konsultasi' : sugg.name}</p>
+                            <p class="text-[10px] font-bold text-orange-600 bg-orange-50 px-2 py-0.5 rounded inline-block mt-1 uppercase tracking-widest">${doctorName || sugg.type}</p>
+                        </div>
+                        <button data-id="${sugg.id}" class="configure-suggestion-btn tap flex-shrink-0 flex items-center justify-center gap-2 px-4 py-2 bg-white border-2 border-P text-P font-black text-[10px] uppercase tracking-widest rounded-lg hover:bg-blue-50 transition-colors w-full sm:w-auto" ${isAnyEditing ? 'disabled' : ''}>
+                            <i data-lucide="settings" class="w-3.5 h-3.5"></i> Atur
+                        </button>
+                    `;
+                    suggestedContainer.appendChild(item);
+                });
+            };
+
+            const renderManualTargetOptions = () => {
+                if(!manualTargetSelect) return;
+                manualTargetSelect.innerHTML = Object.entries(billingTargetOptions)
+                    .filter(([key]) => key !== 'by_doctor')
+                    .map(([key, { text }]) => `<option value="${key}">${text}</option>`)
+                    .join('');
+            };
+
+            const toggleAddButtons = () => {
+                const isAnyEditing = state.editingId !== null;
+                if(manualAddBtn) manualAddBtn.disabled = isAnyEditing;
+                if(saveAllBtnTop) saveAllBtnTop.disabled = isAnyEditing;
+            };
+
+            // --- EVENT LISTENERS ---
+            billingContainer.addEventListener('click', e => {
+                // Handle Checkbox/Toggle first
+                if (e.target.classList.contains('status-toggle') || e.target.closest('.status-toggle')) {
+                    const row = e.target.closest('[data-id]');
+                    const id = Number(row.dataset.id);
+                    if (state.editingId !== null && state.editingId !== id) return; // Prevent toggle if editing something else
+                    
+                    state.billingComponents = state.billingComponents.map(i => 
+                        i.id === id ? { ...i, isActive: !i.isActive } : i
+                    );
+                    rerender();
+                    const item = state.billingComponents.find(i => i.id === id);
+                    window.showToast(`Komponen ${item.isActive ? 'Diaktifkan' : 'Dinonaktifkan'}`, item.isActive ? 'success' : 'info');
+                    return;
+                }
+
+                // Handle Buttons
+                const target = e.target.closest('button');
+                if (!target) return;
+
+                const row = target.closest('[data-id]');
+                const id = Number(row.dataset.id);
+                
+                if (target.matches('.edit-btn')) {
+                    const item = state.billingComponents.find(i => i.id === id);
+                    state.editingId = id;
+                    state.editFormData = { ...item };
+                    rerender();
+                } else if (target.matches('.remove-btn')) {
+                    showConfirmModal('Hapus Komponen', 'Yakin ingin menghapus komponen penagihan ini? Aksi ini permanen.', () => {
+                        state.billingComponents = state.billingComponents.filter(i => i.id !== id);
+                        rerender();
+                        window.showToast('Komponen berhasil dihapus', 'success');
+                    });
+                } else if (target.matches('.save-btn')) {
+                    // Validasi internal
+                    if (!state.editFormData.name || state.editFormData.price < 0) {
+                        window.showToast("Nama dan Harga harus valid!", "error");
+                        return;
+                    }
+                    
+                    showConfirmModal('Simpan Perubahan', 'Terapkan perubahan harga/aturan ini ke sistem billing?', () => {
+                        state.billingComponents = state.billingComponents.map(i => i.id === id ? { ...state.editFormData } : i);
+                        state.editingId = null;
+                        state.editFormData = {};
+                        rerender();
+                        window.showToast('Perubahan disimpan', 'success');
+                    });
+                } else if (target.matches('.cancel-btn')) {
+                    state.editingId = null;
+                    state.editFormData = {};
+                    rerender();
+                }
+            });
+
+            billingContainer.addEventListener('change', e => {
+                if(state.editingId === null) return;
+                // Exclude toggle checkbox logic from form logic
+                if(e.target.classList.contains('status-toggle')) return;
+
+                const { name, value, type } = e.target;
+                const val = (name === 'price' || name === 'discountValue') ? Number(value) : value;
+                state.editFormData = { ...state.editFormData, [name]: val };
+            });
+
+            suggestedContainer.addEventListener('click', e => {
+                const button = e.target.closest('.configure-suggestion-btn');
+                if (!button || button.disabled) return;
+                const id = button.dataset.id;
+                const suggestion = state.suggestedComponents.find(s => s.id === id);
+                if (suggestion) {
+                    const newComponent = {
+                        id: Date.now(), 
+                        name: suggestion.type === 'Dokter Baru' ? 'Jasa Konsultasi Dokter' : suggestion.name, 
+                        price: 0, 
+                        isActive: true, 
+                        isRemovable: true,
+                        discountType: 'percent', 
+                        discountValue: 0,
+                        billingTarget: suggestion.type === 'Dokter Baru' ? 'by_doctor' : (suggestion.type === 'Jenis Operasi' ? 'by_service_type' : 'by_item_usage'),
+                        doctorId: suggestion.doctorId || null,
+                    };
+                    state.billingComponents = [newComponent, ...state.billingComponents]; // Add to top
+                    state.suggestedComponents = state.suggestedComponents.filter(s => s.id !== id);
+                    state.editingId = newComponent.id;
+                    state.editFormData = { ...newComponent };
+                    rerender();
+                    
+                    // Scroll to top to see the newly editing component
+                    document.getElementById('main-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+            
+            if(manualAddBtn) {
+                manualAddBtn.addEventListener('click', () => {
+                    if (manualAddBtn.disabled) return;
+                    const name = document.getElementById('manualName').value.trim();
+                    const price = Number(document.getElementById('manualPrice').value);
+                    const target = document.getElementById('manualTarget').value;
+                    
+                    if (!name || price <= 0) {
+                        window.showToast("Nama komponen dan harga tidak valid!", "error");
+                        return;
+                    }
+                    
+                    const newComponent = {
+                        id: Date.now(), name, price, isActive: true, isRemovable: true,
+                        discountType: 'percent', discountValue: 0, billingTarget: target, doctorId: null,
+                    };
+                    
+                    state.billingComponents = [newComponent, ...state.billingComponents]; // Add to top
+                    
+                    document.getElementById('manualName').value = '';
+                    document.getElementById('manualPrice').value = '';
+                    
+                    state.editingId = newComponent.id;
+                    state.editFormData = { ...newComponent };
+                    rerender();
+                    
+                    document.getElementById('main-scroll').scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            }
+
+            if(saveAllBtnTop) {
+                saveAllBtnTop.addEventListener('click', () => {
+                    if (saveAllBtnTop.disabled) return;
+                    showConfirmModal('Simpan Semua Konfigurasi', 'Setujui dan terapkan seluruh komponen billing ini secara live ke database klinik?', () => {
+                        console.log("Payload Tersimpan:", state.billingComponents);
+                        window.showToast("Seluruh konfigurasi berhasil di-deploy ke sistem!", "success");
+                    });
+                });
+            }
+
+            // --- INITIAL RENDER ---
+            function rerender() {
+                renderBillingComponents();
+                renderSuggestedComponents();
+                toggleAddButtons();
+                if(window.lucide) window.lucide.createIcons();
+            }
+            
+            renderManualTargetOptions();
+            rerender();
+        });
+    </script>
+</body>
+</html>

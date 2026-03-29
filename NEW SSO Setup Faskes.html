@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - SSO Identity Provider</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',  // Primary Blue
+                            dark: '#01315F',     // Dark Blue
+                            gold: '#CFA766',     // Secondary Gold
+                            surface: '#F8F9FA',  // Surface Off-White
+                            error: '#B00020',    // Error Red
+                            success: '#10B981',  // Success Green
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        h1, h2, h3, h4, h5, h6, .font-display { font-family: 'Poppins', sans-serif; }
+
+        /* Transitions */
+        .hidden-form { display: none; opacity: 0; transform: translateX(20px); }
+        .visible-form { display: block; opacity: 1; transform: translateX(0); animation: fadeSlideIn 0.4s forwards; }
+        @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        /* Utility */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Layout Transitions */
+        #auth-left, #auth-right { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        /* Stepper Styles */
+        .wizard-step { display: none; animation: fadeSlideIn 0.4s forwards; }
+        .wizard-step.active { display: block; }
+
+        /* Pricing Card Selection */
+        .pricing-radio:checked + div { border-color: #235F94; background-color: #eff6ff; box-shadow: 0 4px 6px -1px rgba(35, 95, 148, 0.1), 0 2px 4px -1px rgba(35, 95, 148, 0.06); }
+        .pricing-radio:checked + div .check-icon { display: flex; }
+        
+        /* Custom Toggle Switch */
+        .toggle-checkbox:checked { right: 0; border-color: #10B981; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #10B981; }
+
+        /* Animation utilities */
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Signature Canvas */
+        .signature-wrapper {
+            position: relative;
+            width: 100%;
+            height: 160px;
+            border: 2px dashed #d1d5db;
+            border-radius: 0.75rem;
+            background-color: #ffffff;
+            background-image: radial-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+            overflow: hidden;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body class="bg-satu-surface min-h-screen flex items-center justify-center p-4 transition-all duration-500">
+
+    <!-- === LOADING OVERLAY === -->
+    <div id="auth-loader" class="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center hidden">
+        <div class="mb-8 relative">
+            <img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="h-20 w-auto object-contain animate-pulse">
+        </div>
+        <div class="w-64 h-1.5 bg-gray-100 rounded-full overflow-hidden mb-4">
+            <div id="loader-progress" class="h-full bg-gradient-to-r from-satu-primary to-satu-gold rounded-full w-0"></div>
+        </div>
+        <h3 class="text-satu-dark font-bold text-sm tracking-wide" id="loader-text">Memproses...</h3>
+        <p class="text-xs text-gray-400 mt-1" id="loader-subtext">SATUMATA Identity Provider</p>
+    </div>
+
+    <!-- === LOGOUT CONFIRMATION MODAL === -->
+    <div id="logout-modal" class="fixed inset-0 z-[300] bg-black/50 backdrop-blur-sm hidden flex items-center justify-center transition-opacity duration-300 opacity-0">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-sm w-full mx-4 transform scale-95 transition-transform duration-300" id="logout-modal-content">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100">
+                    <svg class="w-8 h-8 text-satu-error" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                </div>
+                <h3 class="text-xl font-display font-bold text-satu-dark mb-2">Konfirmasi Batal</h3>
+                <p class="text-sm text-gray-500 mb-6 leading-relaxed">Apakah Anda yakin ingin membatalkan proses pendaftaran ini? Data yang belum disimpan akan hilang.</p>
+                <div class="flex gap-3">
+                    <button onclick="cancelLogout()" class="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 font-bold rounded-xl hover:bg-gray-50 transition-colors text-sm">Kembali</button>
+                    <button onclick="confirmLogout()" class="flex-1 px-4 py-2.5 bg-satu-error hover:bg-red-700 text-white font-bold rounded-xl transition-colors text-sm shadow-lg shadow-red-500/20">Ya, Batal</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === MAIN CARD CONTAINER === -->
+    <div id="main-card" class="relative bg-white w-full max-w-5xl rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[500px] md:min-h-[600px] transition-all duration-500 ease-in-out">
+        
+        <!-- Global Wizard Logout Button -->
+        <button id="wizard-logout" onclick="handleLogout()" class="hidden absolute top-6 right-6 z-50 flex items-center text-satu-error/80 hover:text-satu-error text-xs font-bold uppercase tracking-wide transition-colors px-3 py-2 rounded-lg hover:bg-red-50 bg-white/90 backdrop-blur-sm border border-red-100 shadow-sm cursor-pointer">
+            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg> Batal Daftar
+        </button>
+
+        <!-- LEFT COLUMN (Branding) -->
+        <div id="auth-left" class="w-full md:w-1/2 bg-gradient-to-br from-satu-dark to-satu-primary p-12 text-white flex flex-col justify-between relative overflow-hidden hidden md:flex">
+            <div class="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+            <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-satu-gold rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse"></div>
+            <div class="relative z-10">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="bg-white rounded-lg p-2 shadow-md"><img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="w-10 h-auto object-contain"></div>
+                    <span class="font-display font-bold text-2xl tracking-widest">SATUMATA</span>
+                </div>
+                
+                <!-- Tagline Badge -->
+                <div class="inline-flex items-center gap-4 px-6 py-3 mb-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md shadow-2xl hover:bg-white/10 hover:border-satu-gold/30 transition-all duration-300 group cursor-default">
+                    <span class="text-4xl font-bold font-display text-transparent bg-clip-text bg-gradient-to-br from-satu-gold to-yellow-300 group-hover:scale-110 transition-transform duration-300 drop-shadow-sm">No.1</span>
+                    <div class="h-10 w-px bg-white/10"></div>
+                    <span class="text-[10px] font-medium tracking-widest text-white/80 uppercase leading-relaxed">
+                        Platform Kesehatan<br>
+                        <span class="text-white font-bold text-xs">Mata Tercanggih</span>
+                    </span>
+                </div>
+
+                <h2 class="text-4xl font-display font-bold mb-6 leading-tight">Terhubung Lebih Cepat, <span class="text-satu-gold">Melayani Lebih Baik.</span></h2>
+                <div class="space-y-6">
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center shrink-0 border border-white/20"><svg class="w-5 h-5 text-satu-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                        <div><h4 class="font-bold text-lg">Ekosistem Terintegrasi</h4><p class="text-blue-100/80 text-sm">Akses Dashboard, E-Resep, dan Modul Klinis dengan satu identitas <span class="text-satu-gold font-medium">SSO Terpusat</span>.</p></div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center shrink-0 border border-white/20"><svg class="w-5 h-5 text-satu-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg></div>
+                        <div><h4 class="font-bold text-lg">Keamanan Prioritas</h4><p class="text-blue-100/80 text-sm">Validasi legalitas otomatis (NIB & STR) menjamin <span class="text-satu-gold font-medium">Kredibilitas</span> layanan kesehatan Anda.</p></div>
+                    </div>
+                </div>
+            </div>
+            <div class="relative z-10 flex justify-between items-center text-xs font-medium text-blue-200 border-t border-white/10 pt-6 mt-8"><span>&copy; 2026 PT Satu Mata</span><div class="flex gap-4"><button class="hover:text-white transition-colors">Bantuan</button><button class="hover:text-white transition-colors">Privasi</button></div></div>
+        </div>
+
+        <!-- RIGHT COLUMN (Forms) -->
+        <div id="auth-right" class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center bg-white relative overflow-y-auto no-scrollbar transition-all duration-500">
+            
+            <!-- Headers -->
+            <div class="md:hidden mb-8 text-center flex flex-col items-center"><img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="h-12 w-auto object-contain mb-3"><span class="font-display font-bold text-2xl text-satu-primary tracking-widest">SATUMATA</span></div>
+            <div id="wizard-header" class="hidden mb-8 text-center flex-col items-center animate-fade-in"><img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="h-12 w-auto object-contain mb-3"><span class="font-display font-bold text-2xl text-satu-primary tracking-widest">SATUMATA</span></div>
+
+            <!-- 1. LOGIN -->
+            <div id="login-container" class="visible-form w-full max-w-md mx-auto">
+                <div class="mb-8"><span class="text-[10px] font-bold text-satu-primary bg-blue-50 px-2 py-1 rounded uppercase tracking-wider">SSO Access</span><h3 class="text-3xl font-display font-bold text-satu-dark mt-2 mb-2">Masuk Akun</h3><p class="text-gray-500 text-sm">Gerbang akses tunggal untuk seluruh layanan Satumata.</p></div>
+                <form onsubmit="event.preventDefault(); handleLogin();" class="space-y-5">
+                    <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Email</label><input type="text" id="login-email" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none transition-all bg-gray-50 focus:bg-white" placeholder="nama@rumahsakit.com" required></div>
+                    <div><div class="flex justify-between items-center mb-1.5"><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide">Kata Sandi</label><button type="button" onclick="alert('Simulasi: Email reset dikirim')" class="text-xs text-satu-primary font-medium hover:underline">Lupa sandi?</button></div>
+                    <div class="relative"><input type="password" id="login-password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none transition-all bg-gray-50 focus:bg-white pr-10" placeholder="••••••••" required><button type="button" onclick="togglePassword('login-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-satu-primary transition-colors"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button></div></div>
+                    <button type="submit" class="w-full bg-satu-primary hover:bg-satu-dark text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 transform hover:-translate-y-0.5">Masuk Dashboard</button>
+                </form>
+                <div class="relative flex py-6 items-center"><div class="flex-grow border-t border-gray-200"></div><span class="flex-shrink-0 mx-4 text-gray-400 text-[10px] uppercase font-bold tracking-wider">Atau masuk dengan</span><div class="flex-grow border-t border-gray-200"></div></div>
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <button onclick="simulateSocialLogin('Google')" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 text-sm font-medium text-gray-600"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23.766 12.2764C23.766 11.4607 23.6999 10.6406 23.5588 9.83807H12.24V14.4591H18.7217C18.4528 15.9494 17.5885 17.2678 16.323 18.1056V21.1039H20.19C22.4608 19.0139 23.766 15.9274 23.766 12.2764Z" fill="#4285F4"/><path d="M12.2401 24.0008C15.4766 24.0008 18.2059 22.9382 20.1945 21.1039L16.3276 18.1055C15.2517 18.8375 13.8627 19.252 12.2445 19.252C9.11388 19.252 6.45946 17.1399 5.50705 14.3003H1.5166V17.3912C3.55371 21.4434 7.7029 24.0008 12.2401 24.0008Z" fill="#34A853"/><path d="M5.50253 14.3003C5.00236 12.8099 5.00236 11.1961 5.50253 9.70575V6.61481H1.51649C-0.18551 10.0056 -0.18551 14.0004 1.51649 17.3912L5.50253 14.3003Z" fill="#FBBC05"/><path d="M12.2401 4.74966C13.9509 4.7232 15.6044 5.36697 16.8434 6.54867L20.2695 3.12262C18.1001 1.0855 15.2208 -0.034466 12.2401 0.000808666C7.7029 0.000808666 3.55371 2.55822 1.5166 6.61481L5.50264 9.70575C6.45064 6.86173 9.10947 4.74966 12.2401 4.74966Z" fill="#EA4335"/></svg>Google</button>
+                    <button onclick="simulateSocialLogin('Microsoft')" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 text-sm font-medium text-gray-600"><svg class="w-5 h-5" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#F35325" d="M1 1h10v10H1z"/><path fill="#81BC06" d="M12 1h10v10H12z"/><path fill="#05A6F0" d="M1 12h10v10H1z"/><path fill="#FFBA08" d="M12 12h10v10H12z"/></svg>Microsoft</button>
+                </div>
+                <div class="text-center"><p class="text-sm text-gray-600">Faskes Anda belum terdaftar? <a href="javascript:void(0)" onclick="switchView('register')" class="font-bold text-satu-primary hover:text-satu-dark transition-colors">Daftar Sekarang</a></p></div>
+            </div>
+
+            <!-- 2. REGISTER -->
+            <div id="register-container" class="hidden-form w-full max-w-md mx-auto">
+                <div class="mb-8"><button onclick="switchView('login')" class="flex items-center text-gray-400 hover:text-satu-primary text-xs font-bold uppercase tracking-wide mb-4 transition-colors"><svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>Kembali ke Login</button><span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded uppercase tracking-wider">Tahap 1 dari 4</span><h3 class="text-3xl font-display font-bold text-satu-dark mt-2 mb-2">Buat Akun</h3><p class="text-gray-500 text-sm">Identitas dasar untuk akses pendaftaran platform.</p></div>
+                <form onsubmit="event.preventDefault(); handleRegistration();" class="space-y-5">
+                    <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Nama Lengkap PIC</label><input type="text" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Contoh: Budi Santoso" required></div>
+                    <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Email PIC</label><input type="email" id="reg-email" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="budi@klinikmata.id" required></div>
+                    <div class="bg-blue-50 border border-blue-100 rounded-lg p-3 flex gap-3 items-start"><svg class="w-5 h-5 text-blue-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg><p class="text-xs text-blue-800 leading-relaxed">Link verifikasi dan pembuatan kata sandi akan dikirim ke email ini. Pastikan email aktif.</p></div>
+                    <button type="submit" class="w-full bg-satu-gold hover:bg-yellow-600 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-yellow-500/20 transform hover:-translate-y-0.5">Daftar & Verifikasi Email</button>
+                </form>
+            </div>
+
+            <!-- 3. EMAIL SENT -->
+            <div id="email-sent-container" class="hidden-form w-full max-w-md mx-auto text-center">
+                <div class="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-6"><svg class="w-10 h-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 19v-8.93a2 2 0 01.89-1.664l7.195-4.501a2 2 0 012.078 0l7.195 4.501a2 2 0 01.89 1.664V19a2 2 0 01-2 2h-14a2 2 0 01-2-2z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10l9.813 5.65a1 1 0 00.774 0L23.25 10"></path></svg></div>
+                <span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-1 rounded uppercase tracking-wider">Tahap 2 dari 4</span><h3 class="text-2xl font-display font-bold text-satu-dark mt-4 mb-2">Cek Email Anda</h3><p class="text-gray-500 text-sm mb-8">Link verifikasi dikirim ke <span id="display-email" class="font-bold text-gray-800">email@example.com</span>. Klik untuk lanjut.</p>
+                <div class="bg-gray-50 border border-gray-200 rounded-xl p-4 mb-6 text-left"><p class="text-xs text-gray-400 font-bold uppercase mb-2">Simulasi (Demo)</p><button onclick="simulateLinkClick()" class="w-full bg-white border border-gray-300 hover:border-satu-primary hover:text-satu-primary text-gray-600 font-bold py-2.5 rounded-lg transition-colors text-sm flex items-center justify-center gap-2">Simulasi: Klik Link Verifikasi</button></div>
+            </div>
+
+            <!-- 4. CREATE PASSWORD -->
+            <div id="create-password-container" class="hidden-form w-full max-w-md mx-auto">
+                <div class="mb-8"><span class="text-[10px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded uppercase tracking-wider">Email Terverifikasi</span><h3 class="text-3xl font-display font-bold text-satu-dark mt-2 mb-2">Amankan Akun</h3><p class="text-gray-500 text-sm">Buat kata sandi untuk melindungi data Anda.</p></div>
+                <form onsubmit="event.preventDefault(); handlePasswordCreation();" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Kata Sandi Baru</label>
+                        <div class="relative">
+                            <input type="password" id="new-password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none transition-all bg-gray-50 focus:bg-white pr-10" placeholder="Minimal 8 karakter, 1 Huruf Besar & Angka" required oninput="validatePassword(this)">
+                            <button type="button" onclick="togglePassword('new-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-satu-primary transition-colors"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button>
+                        </div>
+                         <!-- Password Strength Indicator -->
+                        <div class="mt-2 h-1 w-full bg-gray-200 rounded-full overflow-hidden">
+                            <div id="password-strength-bar" class="h-full bg-red-500 w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Konfirmasi Kata Sandi</label>
+                        <div class="relative">
+                            <input type="password" id="confirm-password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none transition-all bg-gray-50 focus:bg-white pr-10" placeholder="Ulangi kata sandi" required>
+                            <button type="button" onclick="togglePassword('confirm-password', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-satu-primary transition-colors"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-satu-primary hover:bg-satu-dark text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 transform hover:-translate-y-0.5">Simpan Akun</button>
+                </form>
+            </div>
+
+            <!-- 5. KYB WIZARD (FASKES REGISTRATION) -->
+            <div id="kyb-container" class="hidden-form w-full max-w-4xl mx-auto">
+                <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between">
+                    <div><span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded uppercase tracking-wider">Know Your Business (KYB)</span><h3 class="text-2xl font-display font-bold text-satu-dark mt-2">Profil Lengkap Klinik/Faskes</h3></div>
+                    <div class="flex items-center gap-2 mt-4 md:mt-0">
+                        <div class="flex flex-col items-center"><div id="circle-1" class="step-circle w-8 h-8 rounded-full bg-satu-primary text-white flex items-center justify-center font-bold text-xs">1</div><span class="text-[10px] mt-1 text-satu-primary font-bold">Umum</span></div><div id="line-1" class="step-line w-8 h-0.5 bg-gray-200"></div>
+                        <div class="flex flex-col items-center"><div id="circle-2" class="step-circle w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold text-xs">2</div><span class="text-[10px] mt-1 text-gray-400">PJ</span></div><div id="line-2" class="step-line w-8 h-0.5 bg-gray-200"></div>
+                        <div class="flex flex-col items-center"><div id="circle-3" class="step-circle w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold text-xs">3</div><span class="text-[10px] mt-1 text-gray-400">Legal</span></div><div id="line-3" class="step-line w-8 h-0.5 bg-gray-200"></div>
+                        <div class="flex flex-col items-center"><div id="circle-4" class="step-circle w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold text-xs">4</div><span class="text-[10px] mt-1 text-gray-400">Paket</span></div>
+                    </div>
+                </div>
+
+                <form onsubmit="event.preventDefault();" class="mt-6" id="kyb-form">
+                    <!-- STEP 1 (UMUM) -->
+                    <div id="step-1" class="wizard-step active">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                             <div class="col-span-1 md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Logo Klinik/Faskes</label>
+                                <label class="block w-full cursor-pointer group">
+                                    <input type="file" class="hidden" accept="image/*" onchange="handleFileUpload(this)">
+                                    <div class="border-2 border-dashed border-gray-300 rounded-xl p-4 text-center group-hover:bg-blue-50 group-hover:border-satu-primary transition-all relative overflow-hidden" id="logo-upload-container">
+                                        <div class="flex items-center justify-center gap-3 relative z-10">
+                                            <div class="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-gray-400 group-hover:bg-white group-hover:text-satu-primary transition-colors icon-placeholder">
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                            </div>
+                                            <div class="text-left">
+                                                <p class="text-xs font-bold text-gray-700 file-name-display">Upload Logo</p>
+                                                <p class="text-[10px] text-gray-500">Format PNG/JPG, Max 2MB</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div class="col-span-1 md:col-span-2"><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Nama Klinik</label><input type="text" name="nama_klinik" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Contoh: Klinik Mata Sehat Sentosa" required></div>
+                             <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Kode Faskes (Kemenkes/BPJS)</label><input type="text" name="kode_faskes" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Opsional"></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Nomor Telepon Klinik</label><input type="tel" name="telepon" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="021-xxxx" required></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Email Resmi Klinik</label><input type="email" name="email_klinik" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="admin@kliniksehat.com" required></div>
+                            <div class="col-span-1 md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Alamat Jalan</label>
+                                <textarea name="alamat_jalan" rows="2" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Nama Jalan, No. Gedung, RT/RW"></textarea>
+                                <button type="button" onclick="alert('Simulasi: Mengambil titik koordinat GPS...')" class="mt-2 text-xs bg-blue-50 text-blue-600 px-3 py-1.5 rounded-lg border border-blue-100 hover:bg-blue-100 flex items-center gap-1 font-bold"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Ambil Lokasi Saat Ini</button>
+                            </div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Negara</label><select name="negara" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white"><option value="Indonesia" selected>Indonesia</option></select></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Provinsi</label><select name="provinsi" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white"><option value="">Pilih Provinsi</option><option value="DKI Jakarta">DKI Jakarta</option><option value="Jawa Barat">Jawa Barat</option></select></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Kota / Kabupaten</label><select name="kota" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white"><option value="">Pilih Kota/Kabupaten</option><option value="Jakarta Selatan">Jakarta Selatan</option><option value="Depok">Depok</option></select></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Kode Pos</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" name="kode_pos" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="5 Digit"></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Kecamatan</label><input type="text" name="kecamatan" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Nama Kecamatan"></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Kelurahan / Desa</label><input type="text" name="kelurahan" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Nama Kelurahan"></div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2 (PJ) -->
+                    <div id="step-2" class="wizard-step">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                            
+                            <!-- KTP PJ OCR SECTION -->
+                            <div class="col-span-1 md:col-span-2">
+                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Upload KTP Penanggung Jawab (Auto-Fill)</label>
+                                <div id="card-ktp-pj" class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+                                    <div id="dropzone-ktp-pj" class="border-2 border-dashed border-blue-200 rounded-xl bg-blue-50/30 p-4 text-center hover:bg-blue-50 transition-colors cursor-pointer relative group">
+                                        <input type="file" id="file-ktp-pj" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" accept="image/*,application/pdf" onchange="handleSmartOCR(this, 'ktp-pj')">
+                                        <div class="relative z-10">
+                                            <svg class="w-8 h-8 text-blue-400 mx-auto mb-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"></path></svg>
+                                            <p class="text-xs font-bold text-blue-800">Upload KTP PJ</p>
+                                            <p class="text-[10px] text-blue-500">Klik atau Drag & Drop</p>
+                                        </div>
+                                        <div id="loader-ktp-pj" class="absolute inset-0 bg-white/90 z-30 hidden flex flex-col items-center justify-center backdrop-blur-sm">
+                                            <div class="w-6 h-6 border-4 border-blue-200 border-t-satu-primary rounded-full animate-spin mb-2"></div>
+                                            <p class="text-[10px] font-bold text-satu-primary animate-pulse">Membaca Biodata...</p>
+                                        </div>
+                                    </div>
+                                    <div id="result-ktp-pj" class="hidden mt-2 flex justify-between items-center animate-fade-in">
+                                        <div class="flex items-center gap-2">
+                                            <svg class="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span class="text-xs font-bold text-green-600">KTP Terbaca!</span>
+                                        </div>
+                                        <button onclick="resetUpload('ktp-pj')" class="text-[10px] text-red-500 hover:underline">Ulang</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Nama Lengkap PJ</label><input type="text" id="input-nama-pj" name="nama_pj" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Nama & Gelar" required></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Jabatan</label><input type="text" name="jabatan_pj" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Contoh: Direktur" required></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">NIK PJ</label><input type="text" id="input-nik-pj" inputmode="numeric" pattern="[0-9]*" maxlength="16" name="nik_pj" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="16 Digit NIK" required></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">NPWP Pribadi PJ</label><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="16" name="npwp_pj" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="Nomor NPWP"></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Nomor HP Aktif (WA)</label><input type="tel" name="hp_pj" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="08xxxxxxxxxx" required></div>
+                            <div><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Email (Akun Admin)</label><input type="email" name="email_pj" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="digunakan untuk login" required></div>
+                            
+                             <!-- Billing Switcher -->
+                             <div class="col-span-1 md:col-span-2 pt-4 border-t border-gray-100 flex items-center justify-between">
+                                <label class="text-sm text-gray-700 font-bold">Kontak Billing sama dengan Penanggung Jawab?</label>
+                                <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="billing_toggle" id="billing_toggle" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer border-gray-300 transition-all duration-300" onchange="toggleBilling(this)"/>
+                                    <label for="billing_toggle" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                            <!-- Billing Details -->
+                            <div id="billing_details" class="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-4 rounded-xl border border-gray-200">
+                                <div class="col-span-1 md:col-span-2"><h5 class="text-sm font-bold text-satu-dark border-b border-gray-200 pb-2">Kontak Keuangan / Billing</h5></div>
+                                <div><label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nama Staff</label><input type="text" class="w-full px-3 py-2 border rounded-lg text-sm"></div>
+                                <div><label class="block text-xs font-bold text-gray-700 uppercase mb-1">Email Tagihan</label><input type="email" class="w-full px-3 py-2 border rounded-lg text-sm"></div>
+                                <div><label class="block text-xs font-bold text-gray-700 uppercase mb-1">No HP / WA</label><input type="tel" class="w-full px-3 py-2 border rounded-lg text-sm"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3 (LEGALITAS FASKES) -->
+                    <div id="step-3" class="wizard-step">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                            <div class="col-span-1 md:col-span-2"><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Pilih Jenis Klinik</label><select id="jenis_klinik" name="jenis_klinik" onchange="updateLegalitasFields()" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white"><option value="">-- Pilih Jenis --</option><option value="klinik_pratama">Klinik Pratama</option><option value="klinik_utama">Klinik Utama</option><option value="rs_mata">Rumah Sakit Khusus Mata</option></select></div>
+                            <div id="legalitas-fields" class="col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6 hidden">
+                                <!-- Fields injected via JS -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4 (PAKET) -->
+                    <div id="step-4" class="wizard-step">
+                        <div class="grid grid-cols-1 gap-6">
+                            <div class="col-span-1"><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-3">Pilih Paket Langganan</label>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <!-- Starter -->
+                                    <label class="relative cursor-pointer group">
+                                        <input type="radio" name="paket" value="starter" class="pricing-radio sr-only">
+                                        <div class="border-2 border-gray-200 rounded-2xl p-5 hover:border-satu-primary transition-all h-full flex flex-col items-center text-center">
+                                            <div class="absolute top-3 right-3 w-5 h-5 rounded-full border border-gray-300 check-icon hidden bg-satu-primary border-transparent items-center justify-center"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div>
+                                            <h5 class="text-lg font-bold text-gray-800 mb-1">Starter</h5>
+                                            <p class="text-2xl font-bold text-satu-primary mb-4">Rp500rb<span class="text-xs text-gray-400 font-normal">/bln</span></p>
+                                            <ul class="text-xs text-gray-500 space-y-2 mb-4 text-left w-full pl-2">
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>1 Dokter</li>
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Kuota 500 Pasien</li>
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-green-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Basic Dashboard</li>
+                                            </ul>
+                                        </div>
+                                    </label>
+                                    
+                                    <!-- Pro -->
+                                    <label class="relative cursor-pointer group">
+                                        <input type="radio" name="paket" value="pro" class="pricing-radio sr-only" checked>
+                                        <div class="border-2 border-gray-200 rounded-2xl p-5 hover:border-satu-primary transition-all h-full flex flex-col items-center text-center shadow-lg shadow-blue-100 relative overflow-hidden">
+                                            <div class="absolute top-0 left-0 w-full h-1 bg-satu-primary"></div>
+                                            <span class="absolute top-2 right-2 px-2 py-0.5 bg-satu-primary text-white text-[9px] font-bold uppercase rounded">Populer</span>
+                                            <div class="absolute top-4 right-4 w-5 h-5 rounded-full border border-gray-300 bg-satu-primary border-transparent check-icon hidden items-center justify-center"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div>
+                                            <h5 class="text-lg font-bold text-satu-primary mb-1">Pro</h5>
+                                            <p class="text-2xl font-bold text-satu-dark mb-4">Rp1.5jt<span class="text-xs text-gray-400 font-normal">/bln</span></p>
+                                            <ul class="text-xs text-gray-600 space-y-2 mb-4 text-left w-full pl-2">
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-satu-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>5 Dokter Spesialis</li>
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-satu-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Unlimited Pasien</li>
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-satu-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>E-Resep & Bridging BPJS</li>
+                                            </ul>
+                                        </div>
+                                    </label>
+
+                                    <!-- Enterprise -->
+                                    <label class="relative cursor-pointer group">
+                                        <input type="radio" name="paket" value="enterprise" class="pricing-radio sr-only">
+                                        <div class="border-2 border-gray-200 rounded-2xl p-5 hover:border-satu-primary transition-all h-full flex flex-col items-center text-center">
+                                            <div class="absolute top-3 right-3 w-5 h-5 rounded-full border border-gray-300 check-icon hidden bg-satu-primary border-transparent items-center justify-center"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg></div>
+                                            <h5 class="text-lg font-bold text-gray-800 mb-1">Enterprise</h5>
+                                            <p class="text-lg font-bold text-gray-500 mb-4 mt-1">Hubungi Kami</p>
+                                            <ul class="text-xs text-gray-500 space-y-2 mb-4 text-left w-full pl-2">
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Unlimited Dokter</li>
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>Custom Integrasi API</li>
+                                                <li class="flex items-center gap-2"><svg class="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>White Label & Support</li>
+                                            </ul>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="col-span-1 md:col-span-2"><label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Subdomain Diinginkan</label><div class="flex items-center"><input type="text" name="subdomain" class="w-full px-4 py-3 border border-r-0 border-gray-200 rounded-l-xl focus:ring-2 focus:ring-satu-primary focus:border-satu-primary text-sm outline-none bg-gray-50 focus:bg-white" placeholder="namaklinik" required><span class="px-4 py-3 bg-gray-100 border border-l-0 border-gray-200 rounded-r-xl text-gray-500 text-sm font-medium">.oftalmo.id</span></div></div>
+                            <div class="col-span-1 md:col-span-2 space-y-3 mt-4 pt-4 border-t border-gray-100"><label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" name="pernyataan-validasi" required class="mt-1 w-4 h-4 text-satu-primary border-gray-300 rounded focus:ring-satu-primary"><span class="text-xs text-gray-600">Saya menyatakan bahwa data yang diisi adalah benar dan sah secara hukum.</span></label><label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" name="persetujuan-layanan" required class="mt-1 w-4 h-4 text-satu-primary border-gray-300 rounded focus:ring-satu-primary"><span class="text-xs text-gray-600">Saya menyetujui Syarat dan Ketentuan Layanan serta Kebijakan Privasi SATUMATA.</span></label></div>
+                            
+                            <!-- SIGNATURE PAD -->
+                            <div class="col-span-1 md:col-span-2 mt-4">
+                                <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">Tanda Tangan Digital (Wajib)</label>
+                                <div class="signature-wrapper relative" id="sig-container-pj">
+                                    <canvas id="signature-pad"></canvas>
+                                    <button type="button" onclick="clearSignature('signature-pad')" class="absolute top-2 right-2 text-[10px] bg-white border border-gray-300 px-2 py-1 rounded text-red-500 font-bold hover:bg-red-50 z-20">Hapus</button>
+                                    <div class="absolute bottom-2 left-3 text-[10px] text-gray-400 pointer-events-none">Silakan tanda tangan di sini</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between mt-8 pt-6 border-t border-gray-100">
+                        <button type="button" onclick="confirmLogout()" id="btn-back" class="px-6 py-2.5 border border-gray-300 text-gray-600 font-bold rounded-xl hover:bg-gray-50 transition-colors text-sm">Batal</button>
+                        <button type="button" onclick="nextStep()" id="btn-next" class="px-8 py-2.5 bg-satu-primary hover:bg-satu-dark text-white font-bold rounded-xl transition-all shadow-lg shadow-blue-500/20 text-sm">Lanjut</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- CONFIRMATION CONTAINER -->
+            <div id="confirmation-container" class="hidden-form w-full max-w-2xl mx-auto">
+                <div class="mb-8 text-center">
+                    <h3 class="text-3xl font-display font-bold text-satu-dark">Konfirmasi Data</h3>
+                    <p class="text-gray-500 text-sm mt-2">Mohon periksa kembali kelengkapan data sebelum dikirim.</p>
+                </div>
+
+                <div class="bg-gray-50 rounded-2xl p-6 border border-gray-200 mb-8 text-left">
+                    <div class="flex items-center gap-4 mb-6 pb-6 border-b border-gray-200">
+                        <div id="confirm-logo-preview" class="w-16 h-16 bg-white rounded-xl border border-gray-200 flex items-center justify-center overflow-hidden">
+                           <svg class="w-8 h-8 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        </div>
+                        <div>
+                            <h4 id="confirm-name" class="font-bold text-lg text-gray-800">Nama Entitas</h4>
+                            <span class="text-xs font-bold text-white bg-satu-primary px-2 py-1 rounded">Fasilitas Kesehatan</span>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex justify-between">
+                            <span class="text-sm text-gray-500">Email</span>
+                            <span id="confirm-email" class="text-sm font-medium text-gray-800">email@example.com</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sm text-gray-500">Nomor Telepon</span>
+                            <span id="confirm-phone" class="text-sm font-medium text-gray-800">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-sm text-gray-500">Paket Layanan</span>
+                            <span id="confirm-package" class="text-sm font-medium text-gray-800">Pro</span>
+                        </div>
+                    </div>
+
+                    <!-- SIGNATURE DISPLAY & BARCODE -->
+                    <div class="mt-8 pt-6 border-t border-gray-200">
+                        <p class="text-xs text-gray-500 italic mb-4">Saya yang bertanda tangan di bawah ini menyatakan bahwa data yang diisi adalah benar dan sah secara hukum.</p>
+                        <div class="flex items-end justify-between bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                            <div class="flex-1">
+                                <img id="confirm-signature-img" class="h-20 w-auto object-contain border-b border-gray-300 pb-2 mb-2" alt="Menunggu Tanda Tangan">
+                                <p class="text-xs font-bold text-gray-800 uppercase tracking-wide" id="signer-name">Nama Penandatangan</p>
+                                <p class="text-[10px] text-gray-400">Digital Signature</p>
+                            </div>
+                            <div class="flex flex-col items-center justify-center pl-6 border-l border-gray-100">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=SATUMATA-VALID-SIGN-001" class="h-20 w-20 opacity-90" alt="Barcode Validasi">
+                                <p class="text-[9px] text-gray-400 mt-2 font-mono tracking-widest text-center">HASH: 8X92A...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-4">
+                    <button onclick="handleBackToForm()" class="w-1/2 px-6 py-3.5 border border-gray-300 text-gray-600 font-bold rounded-xl hover:bg-gray-50 transition-colors">Perbaiki Data</button>
+                    <button onclick="handleFinalConfirmation()" class="w-1/2 bg-satu-primary hover:bg-satu-dark text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20">Kirim Pendaftaran</button>
+                </div>
+            </div>
+
+            <!-- SUCCESS CONTAINER -->
+            <div id="success-container" class="hidden-form w-full max-w-md mx-auto text-center">
+                <div class="w-24 h-24 bg-yellow-50 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+                    <svg class="w-12 h-12 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <h3 class="text-2xl font-display font-bold text-satu-dark mb-3">Pengajuan Sedang Ditinjau</h3>
+                <p class="text-gray-500 text-sm mb-8 leading-relaxed">Terima kasih telah melengkapi data pendaftaran. Tim verifikasi kami sedang melakukan pengecekan validitas dokumen legalitas Faskes Anda.</p>
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-4 mb-8">
+                    <p class="text-xs text-blue-800">Terima kasih atas kepercayaan Anda memilih SATUMATA sebagai mitra transformasi digital layanan kesehatan mata.</p>
+                </div>
+                <button onclick="handleFinalRedirect()" class="w-full bg-satu-primary hover:bg-satu-dark text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-blue-500/20 transform hover:-translate-y-0.5">Kembali ke Beranda</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        /* --- GLOBAL & LAYOUT --- */
+        function setLayout(isFullWidth) {
+            const leftCol = document.getElementById('auth-left');
+            const rightCol = document.getElementById('auth-right');
+            const wizardHeader = document.getElementById('wizard-header');
+            const wizardLogout = document.getElementById('wizard-logout');
+            
+            if (isFullWidth) {
+                leftCol.classList.remove('md:flex'); leftCol.classList.add('hidden');
+                rightCol.classList.remove('md:w-1/2'); rightCol.classList.add('w-full');
+                wizardHeader.classList.remove('hidden'); wizardHeader.classList.add('flex');
+                wizardLogout.classList.remove('hidden');
+            } else {
+                leftCol.classList.remove('hidden'); leftCol.classList.add('md:flex');
+                rightCol.classList.remove('w-full'); rightCol.classList.add('md:w-1/2');
+                wizardHeader.classList.add('hidden'); wizardHeader.classList.remove('flex');
+                wizardLogout.classList.add('hidden');
+            }
+        }
+
+        function switchView(viewId) {
+            const views = ['login-container', 'register-container', 'email-sent-container', 'create-password-container', 'kyb-container', 'success-container', 'confirmation-container'];
+            const fullWidthViews = ['kyb-container', 'success-container', 'confirmation-container'];
+            
+            const targetId = viewId.includes('-container') ? viewId : viewId + '-container';
+            const isFullWidth = fullWidthViews.includes(targetId);
+            
+            setLayout(isFullWidth);
+
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if(el) { el.classList.remove('visible-form'); el.classList.add('hidden-form'); }
+            });
+
+            setTimeout(() => {
+                const target = document.getElementById(targetId);
+                if(target) {
+                    target.classList.remove('hidden-form');
+                    target.classList.add('visible-form');
+                    
+                    if(targetId === 'kyb-container') { 
+                        currentKybStep = 1; updateStepperUI(); showStep(1); 
+                    }
+                }
+            }, 300);
+        }
+
+        /* --- SIGNATURE LOGIC --- */
+        let isDrawing = false;
+        function initSignature(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if(!canvas) return;
+            const parent = canvas.parentElement;
+            canvas.width = parent.offsetWidth;
+            canvas.height = parent.offsetHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#000';
+            function getPos(e) { const rect = canvas.getBoundingClientRect(); const clientX = e.touches ? e.touches[0].clientX : e.clientX; const clientY = e.touches ? e.touches[0].clientY : e.clientY; return { x: clientX - rect.left, y: clientY - rect.top }; }
+            const newCanvas = canvas.cloneNode(true);
+            canvas.parentNode.replaceChild(newCanvas, canvas);
+            const newCtx = newCanvas.getContext('2d');
+            newCanvas.width = parent.offsetWidth; newCanvas.height = parent.offsetHeight;
+            newCtx.lineWidth = 2; newCtx.lineJoin = 'round'; newCtx.lineCap = 'round'; newCtx.strokeStyle = '#000';
+            newCanvas.addEventListener('mousedown', (e) => { isDrawing = true; const pos = getPos(e); newCtx.beginPath(); newCtx.moveTo(pos.x, pos.y); });
+            newCanvas.addEventListener('mousemove', (e) => { if (!isDrawing) return; const pos = getPos(e); newCtx.lineTo(pos.x, pos.y); newCtx.stroke(); });
+            newCanvas.addEventListener('mouseup', () => { isDrawing = false; newCtx.closePath(); });
+            newCanvas.addEventListener('touchstart', (e) => { isDrawing = true; const pos = getPos(e); newCtx.beginPath(); newCtx.moveTo(pos.x, pos.y); e.preventDefault(); });
+            newCanvas.addEventListener('touchmove', (e) => { if (!isDrawing) return; const pos = getPos(e); newCtx.lineTo(pos.x, pos.y); newCtx.stroke(); e.preventDefault(); });
+            newCanvas.addEventListener('touchend', () => { isDrawing = false; newCtx.closePath(); e.preventDefault(); });
+        }
+        function clearSignature(canvasId) { const canvas = document.getElementById(canvasId); const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height); }
+        function resizeCanvas() { initSignature('signature-pad'); }
+
+        /* --- UI HELPERS --- */
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('svg');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />';
+            }
+        }
+        
+        function validatePassword(input) {
+            const val = input.value;
+            const bar = document.getElementById('password-strength-bar');
+            let strength = 0;
+            if (val.length >= 8) strength += 33;
+            if (/[A-Z]/.test(val)) strength += 33;
+            if (/[0-9]/.test(val)) strength += 34;
+            
+            bar.style.width = strength + '%';
+            if(strength < 50) { bar.className = 'h-full bg-red-500 w-0 transition-all duration-300'; }
+            else if(strength < 100) { bar.className = 'h-full bg-yellow-500 w-0 transition-all duration-300'; }
+            else { bar.className = 'h-full bg-green-500 w-0 transition-all duration-300'; }
+        }
+
+        function toggleBilling(checkbox) {
+            const details = document.getElementById('billing_details');
+            if (!checkbox.checked) {
+                details.classList.remove('hidden');
+                details.classList.add('grid');
+            } else {
+                details.classList.add('hidden');
+                details.classList.remove('grid');
+            }
+        }
+
+        /* --- SMART OCR LOGIC --- */
+        function handleSmartOCR(input, type) {
+            if (input.files && input.files[0]) {
+                const loader = document.getElementById(`loader-${type}`);
+                const resultDiv = document.getElementById(`result-${type}`);
+                const dropzone = document.getElementById(`dropzone-${type}`);
+                
+                loader.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    loader.classList.add('hidden');
+                    
+                    if (['nib', 'npwp-badan', 'izin-ops', 'akta'].includes(type)) {
+                        dropzone.classList.add('hidden');
+                        resultDiv.classList.remove('hidden');
+                        resultDiv.classList.add('visible-form');
+                        
+                        const inputId = `input-${type}`;
+                        if(document.getElementById(inputId)) {
+                            // Dummy data generator
+                            if(type === 'nib') document.getElementById(inputId).value = "9120101822913";
+                            if(type === 'npwp-badan') document.getElementById(inputId).value = "82.123.456.7-412.000";
+                            if(type === 'izin-ops') document.getElementById(inputId).value = "445/123/IO-KLINIK/2024";
+                        }
+                        document.getElementById(`card-${type}`).classList.add('border-green-400', 'ring-1', 'ring-green-100');
+                    }
+                    else if (type === 'ktp-pj') {
+                        document.getElementById('input-nama-pj').value = "Dr. Budi Santoso, Sp.M";
+                        document.getElementById('input-nik-pj').value = "3174000000000001";
+                        document.getElementById('card-ktp-pj').classList.add('border-green-400', 'bg-green-50');
+                        document.getElementById('result-ktp-pj').classList.remove('hidden');
+                        document.getElementById('dropzone-ktp-pj').classList.add('border-green-300', 'bg-white');
+                    }
+                }, 1500);
+            }
+        }
+
+        function resetUpload(type) {
+            if(document.getElementById(`dropzone-${type}`)) document.getElementById(`dropzone-${type}`).classList.remove('hidden', 'border-green-300', 'bg-white');
+            if(document.getElementById(`result-${type}`)) document.getElementById(`result-${type}`).classList.add('hidden');
+            if(document.getElementById(`file-${type}`)) document.getElementById(`file-${type}`).value = ""; 
+            if(document.getElementById(`card-${type}`)) document.getElementById(`card-${type}`).classList.remove('border-green-400', 'ring-1', 'ring-green-100', 'bg-green-50');
+            
+            const inputId = `input-${type}`;
+            if(document.getElementById(inputId)) document.getElementById(inputId).value = "";
+
+            if (type === 'ktp-pj') {
+                document.getElementById('input-nama-pj').value = "";
+                document.getElementById('input-nik-pj').value = "";
+            }
+        }
+        
+        function handleFileUpload(input) {
+            const file = input.files[0];
+            const label = input.nextElementSibling; 
+            
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const logoContainer = document.getElementById('logo-upload-container');
+                    const confirmPreview = document.getElementById('confirm-logo-preview');
+
+                    if (input.closest('#logo-upload-container') || (logoContainer && logoContainer.contains(input))) {
+                        const iconDiv = logoContainer.querySelector('.icon-placeholder');
+                        if(iconDiv) {
+                            iconDiv.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded-lg" alt="Preview">`;
+                            iconDiv.classList.remove('bg-gray-100', 'text-gray-400');
+                            iconDiv.classList.add('bg-white');
+                        }
+                        if(confirmPreview) confirmPreview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover" alt="Preview">`;
+
+                        const textElement = logoContainer.querySelector('.file-name-display');
+                        if(textElement) {
+                            textElement.innerText = file.name;
+                            textElement.classList.add('text-satu-primary', 'font-bold');
+                        }
+                        logoContainer.classList.add('border-satu-primary', 'bg-blue-50');
+                        logoContainer.classList.remove('border-gray-300');
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updateLegalitasFields() {
+            const type = document.getElementById('jenis_klinik').value;
+            const container = document.getElementById('legalitas-fields');
+            if(!type) { container.classList.add('hidden'); return; }
+            container.classList.remove('hidden');
+            
+            const createSmartCard = (id, title, label) => `
+                <div class="col-span-1 md:col-span-2">
+                    <label class="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">${title} (Auto-Fill)</label>
+                    <div id="card-${id}" class="bg-white border border-gray-200 rounded-2xl p-4 shadow-sm relative overflow-hidden transition-all duration-300">
+                        <div id="dropzone-${id}" class="border-2 border-dashed border-blue-200 rounded-xl bg-blue-50/30 p-4 text-center hover:bg-blue-50 transition-colors cursor-pointer relative group">
+                            <input type="file" id="file-${id}" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20" accept="image/*,application/pdf" onchange="handleSmartOCR(this, '${id}')">
+                            <div class="relative z-10">
+                                <svg class="w-8 h-8 text-blue-400 mx-auto mb-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                <p class="text-xs font-bold text-blue-800">Upload ${label}</p>
+                            </div>
+                            <div id="loader-${id}" class="absolute inset-0 bg-white/90 z-30 hidden flex flex-col items-center justify-center backdrop-blur-sm">
+                                <div class="w-6 h-6 border-4 border-blue-200 border-t-satu-primary rounded-full animate-spin mb-2"></div>
+                                <p class="text-[10px] font-bold text-satu-primary animate-pulse">Membaca...</p>
+                            </div>
+                        </div>
+                        <div id="result-${id}" class="hidden mt-4 animate-fade-in">
+                            <label class="block text-xs font-bold text-green-700 uppercase mb-1">Nomor ${label}</label>
+                            <input type="text" id="input-${id}" class="w-full px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-sm font-bold text-gray-800 focus:bg-white transition-colors mb-2">
+                            <div class="flex justify-end">
+                                <button onclick="resetUpload('${id}')" class="text-[10px] text-red-500 hover:underline">Hapus & Ulang</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+
+            let html = '';
+            html += createSmartCard('nib', 'NIB', 'Nomor Induk Berusaha');
+            html += createSmartCard('npwp-badan', 'NPWP Badan', 'Kartu NPWP');
+            if(type.includes('klinik') || type === 'rs_mata') {
+                html += createSmartCard('izin-ops', 'Izin Operasional', 'Sertifikat Izin');
+            }
+            container.innerHTML = html;
+        }
+
+        function scrollToTop() { const container = document.getElementById('auth-right'); container.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+        function setupConfirmationView() {
+           const namaKlinik = document.querySelector('input[name="nama_klinik"]')?.value || "Klinik Mata Sentosa";
+           const namaPj = document.querySelector('input[name="nama_pj"]')?.value || "Dr. Budi Santoso";
+           const email = document.querySelector('input[name="email_klinik"]')?.value || "admin@klinik.com";
+           const telp = document.querySelector('input[name="telepon"]')?.value || "021-xxxx";
+           const paket = document.querySelector('input[name="paket"]:checked')?.value || "Pro";
+           
+           if(document.getElementById('confirm-name')) document.getElementById('confirm-name').innerText = namaKlinik;
+           if(document.getElementById('confirm-email')) document.getElementById('confirm-email').innerText = email;
+           if(document.getElementById('confirm-phone')) document.getElementById('confirm-phone').innerText = telp;
+           if(document.getElementById('confirm-package')) document.getElementById('confirm-package').innerText = paket.charAt(0).toUpperCase() + paket.slice(1);
+           
+           if(document.getElementById('signer-name')) document.getElementById('signer-name').innerText = namaPj;
+           const canvas = document.getElementById('signature-pad');
+           if(canvas && document.getElementById('confirm-signature-img')) {
+               document.getElementById('confirm-signature-img').src = canvas.toDataURL();
+           }
+        }
+
+        function handleFinalConfirmation() {
+            showLoader("Mengirim Data...", "Menyimpan ke server enkripsi", () => { switchView('success'); }); 
+        }
+
+        function handleBackToForm() {
+            switchView('kyb');
+        }
+
+        function handleLogin() { showLoader("Otentikasi SSO...", "Memeriksa profil Faskes...", () => { switchView('kyb'); }); }
+        function simulateSocialLogin(p) { showLoader(`Menghubungkan ke ${p}...`, "Otorisasi Akun", () => { switchView('kyb'); }); }
+        function handleRegistration() { const email = document.getElementById('reg-email').value; if(!email) { alert("Email wajib diisi"); return; } showLoader("Mendaftarkan Identitas...", "Menyiapkan token verifikasi", () => { document.getElementById('display-email').innerText = email; switchView('email-sent'); }); }
+        function simulateLinkClick() { showLoader("Memvalidasi Token...", "Redirecting ke pembuatan sandi", () => { switchView('create-password'); }); }
+        function handlePasswordCreation() { showLoader("Mengenkripsi Kata Sandi...", "Menyiapkan akun", () => { alert("Kata sandi berhasil dibuat! Silakan masuk."); const regEmail = document.getElementById('reg-email').value; const loginInput = document.getElementById('login-email'); if(loginInput && regEmail) loginInput.value = regEmail; switchView('login'); }); }
+        
+        function handleKYBSubmit() { setupConfirmationView(); switchView('confirmation'); }
+        
+        function handleFinalRedirect() { alert('Redirecting to Dashboard...'); window.location.reload(); }
+        function handleLogout() { const modal = document.getElementById('logout-modal'); const modalContent = document.getElementById('logout-modal-content'); modal.classList.remove('hidden'); setTimeout(() => { modal.classList.remove('opacity-0'); modalContent.classList.remove('scale-95'); modalContent.classList.add('scale-100'); }, 10); }
+        function cancelLogout() { const modal = document.getElementById('logout-modal'); const modalContent = document.getElementById('logout-modal-content'); modal.classList.add('opacity-0'); modalContent.classList.remove('scale-100'); modalContent.classList.add('scale-95'); setTimeout(() => { modal.classList.add('hidden'); }, 300); }
+        function confirmLogout() { cancelLogout(); showLoader("Membatalkan...", "Mengakhiri sesi", () => { const inputs = document.querySelectorAll('input'); inputs.forEach(i => i.value = ''); switchView('login'); }); }
+        
+        function showLoader(t, s, cb) { 
+            const l = document.getElementById('auth-loader'); 
+            const p = document.getElementById('loader-progress');
+            document.getElementById('loader-text').innerText = t; 
+            if(s) document.getElementById('loader-subtext').innerText = s; 
+            p.style.width = '0%'; p.style.transition = 'none'; l.classList.remove('hidden'); 
+            setTimeout(() => { p.style.transition = 'width 1.5s cubic-bezier(0.4, 0, 0.2, 1)'; p.style.width = '100%'; }, 50);
+            setTimeout(() => { l.classList.add('hidden'); setTimeout(() => { p.style.width = '0%'; }, 200); if(cb) cb(); }, 1600); 
+        }
+
+        /* --- KYB WIZARD LOGIC --- */
+        let currentKybStep = 1; const totalKybSteps = 4;
+
+        function showStep(n) {
+            for (let i = 1; i <= totalKybSteps; i++) {
+                const stepDiv = document.getElementById(`step-${i}`);
+                if(stepDiv) stepDiv.classList.remove('active');
+            }
+            document.getElementById(`step-${n}`).classList.add('active');
+            
+            const btnBack = document.getElementById('btn-back');
+            const btnNext = document.getElementById('btn-next');
+            
+            if (n === 1) { btnBack.setAttribute('onclick', "confirmLogout()"); btnBack.innerText = "Batal"; } 
+            else { btnBack.setAttribute('onclick', "prevStep()"); btnBack.innerText = "Kembali"; }
+
+            if (n === totalKybSteps) { 
+                btnNext.innerText = "Ajukan & Konfirmasi"; 
+                btnNext.onclick = handleKYBSubmit; 
+                setTimeout(resizeCanvas, 100); 
+            } 
+            else { btnNext.innerText = "Lanjut"; btnNext.onclick = nextStep; }
+            updateStepperUI(); scrollToTop();
+        }
+
+        function nextStep() {
+            const currentStepDiv = document.getElementById(`step-${currentKybStep}`);
+            const inputs = currentStepDiv.querySelectorAll('input[required], select[required], textarea[required]');
+            let valid = true;
+            inputs.forEach(input => {
+                if (!input.value) { valid = false; input.classList.add('ring-2', 'ring-red-500', 'bg-red-50'); input.addEventListener('input', () => { input.classList.remove('ring-2', 'ring-red-500', 'bg-red-50'); }, {once:true}); } 
+                else { input.classList.remove('ring-2', 'ring-red-500', 'bg-red-50'); }
+            });
+            if(valid && currentKybStep < totalKybSteps) { currentKybStep++; showStep(currentKybStep); } 
+            else if (!valid) { alert("Mohon lengkapi data wajib."); }
+        }
+        function prevStep() { if (currentKybStep > 1) { currentKybStep--; showStep(currentKybStep); } }
+
+        function updateStepperUI() {
+            for (let i = 1; i <= totalKybSteps; i++) {
+                const circle = document.getElementById(`circle-${i}`);
+                const line = document.getElementById(`line-${i-1}`);
+                if (i < currentKybStep) { circle.className = "step-circle w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center font-bold text-xs"; circle.innerHTML = "✓"; if(line) line.classList.replace('bg-gray-200', 'bg-green-500'); } 
+                else if (i === currentKybStep) { circle.className = "step-circle w-8 h-8 rounded-full bg-satu-primary text-white flex items-center justify-center font-bold text-xs shadow-lg ring-4 ring-blue-100"; circle.innerHTML = i; if(line) line.classList.replace('bg-gray-200', 'bg-green-500'); } 
+                else { circle.className = "step-circle w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center font-bold text-xs"; circle.innerHTML = i; if(line) line.classList.replace('bg-green-500', 'bg-gray-200'); }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Satumata - EMR Dokter Mata (Optimized Workspace)</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        P: '#1A5FA8', 
+                        D: '#0A2E52', 
+                        G: '#D4A54A', 
+                        L: '#E8F2FF', 
+                        S: '#16A34A',
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F8F9FA',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        },
+                        banner: {
+                            bg: '#587b8d',
+                            dark: '#435e6c',
+                            avatar: '#fdf26e'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                        mono: ['ui-monospace', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.3s ease-out',
+                        'slide-up': 'slideUp 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                        slideUp: { '0%': { transform: 'translateY(10px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; overflow: hidden; background: #CFE0F0; font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        
+        .custom-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px;}
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        
+        /* ── Interactions ── */
+        .tap { transition: transform .12s ease, box-shadow .12s ease; cursor: pointer; }
+        .tap:active:not(:disabled) { transform: scale(.97); }
+        .table-row-hover:hover { background-color: #f8fafc; }
+        
+        /* Horizontal Tab Active State */
+        .tab-btn { transition: all 0.2s ease; border-bottom: 3px solid transparent; }
+        .tab-btn:hover:not(.active) { color: #1A5FA8; background-color: #F8FAFC; }
+        .tab-btn.active { color: #1A5FA8; font-weight: 800; border-bottom-color: #1A5FA8; background-color: white;}
+
+        /* Forms & Inputs - Compact Padding */
+        .inp-satu {
+            background-color: #F8FAFC; border: 1.5px solid #E2E8F0; transition: all 0.3s ease; border-radius: 0.75rem;
+            width: 100%; padding: 0.6rem 0.875rem; font-size: 0.875rem; font-weight: 600; color: #334155;
+        }
+        .inp-satu:focus { background-color: #FFFFFF; border-color: #1A5FA8; outline: none; box-shadow: 0 4px 10px rgba(26, 95, 168, 0.08); }
+
+        /* Section Frames - Update Background Abu Abu Tipis pada Header */
+        .section-frame {
+            background-color: white; border-radius: 1.5rem; border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 15px -5px rgba(0, 0, 0, 0.05); margin-bottom: 1rem; overflow: hidden;
+        }
+        .section-header { 
+            padding: 1rem 1.25rem; 
+            border-bottom: 1px solid #E2E8F0; 
+            background-color: #F1F5F9; /* Warna abu-abu tipis untuk pembeda section */
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed; inset: 0; background-color: rgba(10, 46, 82, 0.85); backdrop-filter: blur(4px);
+            z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; padding: 1rem;
+        }
+        .modal-backdrop.visible { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background-color: white; border-radius: 2.5rem; width: 100%; max-width: 38rem;
+            transform: scale(0.95); transition: transform 0.3s ease; max-height: 90vh; display: flex; flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .modal-backdrop.visible .modal-content { transform: scale(1); }
+        
+        .modal-content-lg { max-width: 60rem; }
+
+        /* Canvas */
+        .canvas-container { position: relative; width: 100%; cursor: crosshair; border-radius: 1.25rem; overflow: hidden; border: 1.5px solid #E2E8F0; aspect-ratio: 4/3; background-color: #F8FAFC; }
+        .eye-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+        .canvas-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; opacity: 1; z-index: 1; pointer-events: none; }
+        
+        /* Tambahan: Background Canvas Fundus */
+        .fundus-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, #fed7aa 10%, #ea580c 100%); z-index: 1; pointer-events: none; }
+
+        /* Tindakan Menu */
+        .tindakan-menu-item { padding: 0.75rem 1rem; border-radius: 0.75rem; font-weight: 700; color: #64748b; cursor: pointer; transition: all 0.2s; border-left: 3px solid transparent; font-size: 0.875rem; }
+        .tindakan-menu-item:hover { background-color: #f1f5f9; color: #1A5FA8; }
+        .tindakan-menu-item.active { background-color: #E8F2FF; color: #1A5FA8; border-left-color: #1A5FA8; }
+
+        /* Animation */
+        .view-section { animation: fadeUp .3s ease forwards; }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(15px);}to{opacity:1;transform:translateY(0);}}
+        
+        .needle-group { transform-origin: 100px 100px; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        
+        /* Expand/Collapse Transition */
+        .collapsible-content { transition: max-height 0.3s ease-out, opacity 0.2s ease-out, padding 0.3s ease-out; overflow: hidden; }
+        .collapsed { max-height: 0; opacity: 0; }
+
+        /* Seamless Header Integration */
+        .seamless-top { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: none; }
+        .seamless-bottom { border-top-left-radius: 0; border-top-right-radius: 0; border-top: none; }
+    </style>
+</head>
+<body class="text-gray-700 flex flex-col font-body h-screen overflow-hidden">
+
+    <!-- HEADER GLOBAL -->
+    <header class="bg-D px-4 md:px-6 py-3 flex items-center justify-between shrink-0 shadow-xl z-[60] relative">
+        <div class="flex items-center gap-3">
+            <button onclick="window.backToQueue()" id="btn-back-queue" class="tap p-2 bg-white/10 rounded-lg text-white hover:bg-white/20 transition-colors mr-1 hidden" title="Kembali ke Daftar Antrean">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div class="w-10 h-10 bg-G rounded-xl flex items-center justify-center shrink-0 shadow-lg">
+                <i data-lucide="eye" class="w-5 h-5 text-D"></i>
+            </div>
+            <div>
+                <h1 class="font-black text-lg text-white leading-tight tracking-tight font-display">SATUMATA</h1>
+                <p class="text-white/50 text-[9px] uppercase tracking-[.22em] leading-none mt-0.5">Clinical EMR</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex flex-col text-right">
+                <span class="text-[11px] font-bold text-white leading-none font-display">dr. Rina Hartati, Sp.M</span>
+                <span class="text-[9px] text-G font-black uppercase mt-1 tracking-widest">Spesialis Mata</span>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-P border-2 border-G flex items-center justify-center text-white font-black text-xs cursor-pointer shadow-md tap">RH</div>
+        </div>
+    </header>
+
+    <!-- VIEW 1: DAFTAR ANTREAN PASIEN -->
+    <div id="view-antrean" class="flex-1 overflow-y-auto custom-scroll w-full bg-[#F4F8FC] px-4 py-3 sm:px-8 sm:py-4 relative z-50">
+        <div class="max-w-[1200px] mx-auto mt-1 animate-fade-in">
+            
+            <!-- Judul & Informasi Ruangan Dokter -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-5 gap-4">
+                <div>
+                    <h2 class="font-black text-2xl text-D font-display">Antrean Pemeriksaan</h2>
+                    <p class="text-sm font-bold text-gray-500 mt-1">Pilih pasien untuk memulai rekam medis klinis.</p>
+                </div>
+                
+                <!-- Highlight Informasi Ruang -->
+                <div class="bg-gradient-to-r from-D to-P border border-blue-900 rounded-xl p-3 flex items-center gap-3 shadow-lg shadow-blue-900/20 w-full md:w-auto text-white">
+                    <div class="w-10 h-10 bg-white/20 rounded-lg text-white shadow-inner flex items-center justify-center shrink-0 relative overflow-hidden border border-white/20">
+                        <div class="absolute inset-0 bg-white/20 animate-pulse"></div>
+                        <i data-lucide="door-open" class="w-5 h-5 relative z-10"></i>
+                    </div>
+                    <div class="flex-1 pr-2">
+                        <p class="text-[10px] font-black text-blue-200 uppercase tracking-widest mb-0.5">Informasi Ruang</p>
+                        <p class="text-xs font-medium text-blue-50 flex items-center flex-wrap gap-1.5 mt-0.5">
+                            Saat ini Anda berada di: 
+                            <span class="bg-white px-2 py-0.5 rounded text-D font-black text-sm inline-block shadow-sm">Ruang Poli Mata 1</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="flex flex-col md:flex-row gap-4 mb-5 items-center">
+                <div class="relative flex-1 w-full">
+                    <i data-lucide="search" class="w-5 h-5 absolute left-4 top-3.5 text-gray-400"></i>
+                    <input type="text" class="w-full bg-white border border-gray-200 rounded-xl pl-12 pr-4 py-3 text-sm font-medium text-gray-700 focus:outline-none focus:border-P focus:ring-1 focus:ring-P transition-all shadow-sm" placeholder="Cari pasien (Nama atau No. RM)...">
+                </div>
+                <div class="flex gap-3 w-full md:w-auto">
+                    <button class="bg-white border border-gray-200 rounded-xl px-4 py-3 text-sm font-bold text-gray-700 flex items-center gap-3 hover:bg-gray-50 transition-all flex-1 md:flex-none justify-between shadow-sm tap">
+                        Semua Status <i data-lucide="stethoscope" class="w-4 h-4 text-gray-400"></i>
+                    </button>
+                    <button class="bg-white border border-gray-200 rounded-xl p-3 text-gray-600 hover:bg-gray-50 transition-all shrink-0 shadow-sm tap">
+                        <i data-lucide="calendar" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto custom-scroll w-full">
+                    <table class="w-full text-left border-collapse min-w-[950px]">
+                        <thead class="bg-[#F8FAFC] text-[10px] text-gray-500 uppercase tracking-widest font-black border-b border-gray-200">
+                            <tr>
+                                <th class="p-4 pl-6 w-28">No. Antrean</th>
+                                <th class="p-4 w-32">No. RM</th>
+                                <th class="p-4 w-56">Nama Pasien</th>
+                                <th class="p-4 w-32">Waktu Janji</th>
+                                <th class="p-4 w-40">Dokter</th>
+                                <th class="p-4 w-36">Status</th>
+                                <th class="p-4 text-center pr-6 w-60">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm divide-y divide-gray-100 font-medium text-gray-700">
+                            
+                            <!-- Pasien 1 -->
+                            <tr class="table-row-hover transition-colors align-middle">
+                                <td class="p-4 pl-6 font-black text-P text-2xl">01</td>
+                                <td class="p-4 font-bold text-D">RM001</td>
+                                <td class="p-4 font-bold text-D">Budi Santoso</td>
+                                <td class="p-4 text-gray-500">09:15</td>
+                                <td class="p-4 text-gray-500">Dr. Rina Hartati, Sp.M</td>
+                                <td class="p-4"><span class="px-3 py-1.5 bg-yellow-100 text-yellow-700 font-bold text-[10px] uppercase tracking-widest rounded-lg">Draft</span></td>
+                                <td class="p-4 text-center pr-6">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <button onclick="window.callPatient('01', 'Budi Santoso', 'Ruang Poli Mata 1')" class="tap flex-1 bg-green-50 text-S px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 border border-green-100 hover:bg-green-100 transition-colors shadow-sm">
+                                            <i data-lucide="volume-2" class="w-4 h-4"></i> Panggil
+                                        </button>
+                                        <button onclick="window.openEMR('Budi Santoso', 'RM001')" class="tap flex-1 bg-P text-white px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-D shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                                            <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> Periksa
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Pasien 2 -->
+                            <tr class="table-row-hover transition-colors align-middle bg-gray-50/50">
+                                <td class="p-4 pl-6 font-black text-gray-400 text-2xl">02</td>
+                                <td class="p-4 font-bold text-D">RM002</td>
+                                <td class="p-4 font-bold text-D">Citra Lestari</td>
+                                <td class="p-4 text-gray-500">09:45</td>
+                                <td class="p-4 text-gray-500">Dr. Rina Hartati, Sp.M</td>
+                                <td class="p-4"><span class="px-3 py-1.5 bg-yellow-100 text-yellow-700 font-bold text-[10px] uppercase tracking-widest rounded-lg">Draft</span></td>
+                                <td class="p-4 text-center pr-6">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <button onclick="window.callPatient('02', 'Citra Lestari', 'Ruang Poli Mata 1')" class="tap flex-1 bg-green-50 text-S px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 border border-green-100 hover:bg-green-100 transition-colors shadow-sm">
+                                            <i data-lucide="volume-2" class="w-4 h-4"></i> Panggil
+                                        </button>
+                                        <button onclick="window.openEMR('Citra Lestari', 'RM002')" class="tap flex-1 bg-P text-white px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-D shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                                            <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> Periksa
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <!-- Pasien 3 -->
+                            <tr class="table-row-hover transition-colors align-middle">
+                                <td class="p-4 pl-6 font-black text-gray-400 text-2xl">03</td>
+                                <td class="p-4 font-bold text-D">RM003</td>
+                                <td class="p-4 font-bold text-D">Doni Firmansyah</td>
+                                <td class="p-4 text-gray-500">10:15</td>
+                                <td class="p-4 text-gray-500">Dr. Rina Hartati, Sp.M</td>
+                                <td class="p-4"><span class="px-3 py-1.5 bg-cyan-100 text-cyan-700 font-bold text-[10px] uppercase tracking-widest rounded-lg">Menunggu Dokter</span></td>
+                                <td class="p-4 text-center pr-6">
+                                    <div class="flex items-center justify-center gap-2">
+                                        <button onclick="window.callPatient('03', 'Doni Firmansyah', 'Ruang Poli Mata 1')" class="tap flex-1 bg-green-50 text-S px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 border border-green-100 hover:bg-green-100 transition-colors shadow-sm">
+                                            <i data-lucide="volume-2" class="w-4 h-4"></i> Panggil
+                                        </button>
+                                        <button onclick="window.openEMR('Doni Firmansyah', 'RM003')" class="tap flex-1 bg-P text-white px-3 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-D shadow-sm transition-colors flex items-center justify-center gap-1.5">
+                                            <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i> Periksa
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 2: EMR WORKSPACE (SIDEBAR LAYOUT) -->
+    <div id="view-emr" class="flex flex-1 overflow-hidden h-full w-full bg-[#F4F8FC] hidden flex-col md:flex-row">
+        
+        <!-- SIDEBAR KIRI (BIODATA PASIEN - OPSI 1: Glassmorphism Minimalist) -->
+        <aside class="w-full md:w-[240px] lg:w-[260px] bg-white border-r border-gray-200 flex flex-col h-full z-20 shrink-0 overflow-y-auto custom-scroll p-4 shadow-sm">
+            
+            <!-- Patient Profile Card (Minimalist) -->
+            <div class="flex flex-col items-center text-center pb-5 border-b border-gray-100 view-section">
+                <div class="w-16 h-16 rounded-full bg-blue-50 text-P flex items-center justify-center text-2xl font-display font-black shadow-sm border border-blue-100 mb-2" id="emr-patient-initial">BS</div>
+                <h1 class="font-display font-bold text-lg leading-tight text-D mb-1" id="emr-patient-name">Budi Santoso</h1>
+                <p class="text-[10px] font-mono text-gray-500 bg-gray-100 px-2.5 py-1 rounded-md border border-gray-200" id="emr-patient-rm">RM-001-2025</p>
+                
+                <div class="flex justify-center flex-wrap gap-2 mt-4 w-full">
+                    <div class="flex items-center gap-1 text-[10px] text-gray-600 font-medium">
+                        <i data-lucide="user" class="w-3.5 h-3.5 text-gray-400"></i> Laki-laki
+                    </div>
+                    <div class="w-1 h-1 rounded-full bg-gray-300 self-center"></div>
+                    <div class="flex items-center gap-1 text-[10px] text-gray-600 font-medium">
+                        <i data-lucide="calendar" class="w-3.5 h-3.5 text-gray-400"></i> 40 Thn
+                    </div>
+                    <div class="w-1 h-1 rounded-full bg-gray-300 self-center"></div>
+                    <div class="flex items-center gap-1 text-[10px] text-gray-600 font-medium">
+                        <i data-lucide="droplet" class="w-3.5 h-3.5 text-red-400"></i> O+
+                    </div>
+                </div>
+
+                <div class="mt-4 w-full">
+                    <div class="bg-red-50 text-red-700 text-[10px] font-bold px-3 py-2 rounded-full inline-flex items-center gap-1.5 w-auto max-w-full truncate">
+                        <i data-lucide="alert-circle" class="w-3 h-3 shrink-0"></i>
+                        <span class="truncate">Alergi: Penisilin, Udang, Kacang</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Info Tambahan -->
+            <div class="py-3 border-b border-gray-100 space-y-2.5 view-section" style="animation-delay: 0.1s;">
+                <div class="flex items-start gap-2 text-[11px] text-gray-600 font-medium">
+                    <i data-lucide="phone" class="w-4 h-4 text-gray-400 mt-0.5 shrink-0"></i>
+                    <span>0812-3456-7890</span>
+                </div>
+                <div class="flex items-start gap-2 text-[11px] text-gray-600 font-medium">
+                    <i data-lucide="map-pin" class="w-4 h-4 text-gray-400 mt-0.5 shrink-0"></i>
+                    <span>Jl. Sudirman No. 45, Depok, Jawa Barat</span>
+                </div>
+                <div class="flex items-start gap-2 text-[11px] text-gray-600 font-medium">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-P mt-0.5 shrink-0"></i>
+                    <span class="font-bold text-D">BPJS Kesehatan</span>
+                </div>
+            </div>
+
+            <!-- Ringkasan Hari Ini Widget -->
+            <div class="mt-4 flex-1 view-section" style="animation-delay: 0.2s;">
+                <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 ml-1">Ringkasan Hari Ini</h3>
+                <div class="space-y-2.5">
+                    <div class="bg-[#F8FAFC] border border-gray-200 p-2.5 rounded-xl shadow-sm">
+                        <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5">TIO (mmHg)</p>
+                        <div class="flex justify-between items-center text-xs font-black text-D bg-white p-2 rounded-lg border border-gray-100">
+                            <div class="flex gap-1.5"><span class="text-gray-400">OD:</span><span>18</span></div>
+                            <div class="w-px h-3 bg-gray-200"></div>
+                            <div class="flex gap-1.5"><span class="text-gray-400">OS:</span><span>16</span></div>
+                        </div>
+                    </div>
+                    <div class="bg-[#F8FAFC] border border-gray-200 p-2.5 rounded-xl shadow-sm">
+                        <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5">BCVA</p>
+                        <div class="flex justify-between items-center text-xs font-black text-P bg-blue-50/50 p-2 rounded-lg border border-blue-50">
+                            <div class="flex gap-1.5"><span class="text-blue-300">OD:</span><span>6/9</span></div>
+                            <div class="w-px h-3 bg-blue-200"></div>
+                            <div class="flex gap-1.5"><span class="text-blue-300">OS:</span><span>6/6</span></div>
+                        </div>
+                    </div>
+                    <div class="bg-[#F8FAFC] border border-gray-200 p-2.5 rounded-xl shadow-sm">
+                        <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Refraksi Awal</p>
+                        <div class="text-[10px] font-bold text-gray-600 bg-white p-2 rounded-lg border border-gray-100 font-mono space-y-1">
+                            <div class="flex gap-2"><span class="text-gray-400">OD:</span><span>S-2.00 C-0.50 A180</span></div>
+                            <div class="flex gap-2"><span class="text-gray-400">OS:</span><span>Plano</span></div>
+                        </div>
+                    </div>
+                    <div class="bg-[#F8FAFC] border border-gray-200 p-2.5 rounded-xl shadow-sm">
+                        <p class="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Lapang Pandang</p>
+                        <div class="text-[10px] font-bold text-orange-600 bg-orange-50 p-2 rounded-lg border border-orange-100 flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                            <span>OS: Defek Superior</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RUANG KERJA UTAMA (KANAN) -->
+        <main class="flex-1 flex flex-col min-w-0 h-full relative bg-[#F4F8FC]">
+            
+            <!-- HORIZONTAL TAB NAVIGATION (Rapat ke Atas) -->
+            <div class="bg-white border-b border-gray-200 z-30 shrink-0 shadow-sm view-section" style="animation-delay: 0.1s;">
+                <div class="overflow-x-auto custom-scroll flex px-2 md:px-4">
+                    <nav class="flex min-w-max" id="main-tabs">
+                        <button class="tap tab-btn active px-4 py-3.5 text-xs font-bold text-gray-500 flex items-center gap-2" data-target="tab-tren">
+                            <i data-lucide="activity" class="w-4 h-4 shrink-0"></i> Dashboard & Tren
+                        </button>
+                        <button class="tap tab-btn px-4 py-3.5 text-xs font-bold text-gray-500 flex items-center gap-2" data-target="tab-visus">
+                            <i data-lucide="eye" class="w-4 h-4 shrink-0"></i> Visus & Refraksi
+                        </button>
+                        <button class="tap tab-btn px-4 py-3.5 text-xs font-bold text-gray-500 flex items-center gap-2" data-target="tab-klinis">
+                            <i data-lucide="stethoscope" class="w-4 h-4 shrink-0"></i> Klinis (S-O-A-P)
+                        </button>
+                        <button class="tap tab-btn px-4 py-3.5 text-xs font-bold text-gray-500 flex items-center gap-2" data-target="tab-penunjang">
+                            <i data-lucide="microscope" class="w-4 h-4 shrink-0"></i> Lab & Diagnostik
+                        </button>
+                        <button class="tap tab-btn px-4 py-3.5 text-xs font-bold text-gray-500 flex items-center gap-2" data-target="tab-tindakan">
+                            <i data-lucide="scissors" class="w-4 h-4 shrink-0"></i> Tindakan Medis
+                        </button>
+                        <button class="tap tab-btn px-4 py-3.5 text-xs font-bold text-gray-500 flex items-center gap-2" data-target="tab-resep">
+                            <i data-lucide="pill" class="w-4 h-4 shrink-0"></i> E-Prescribing
+                        </button>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- SCROLLABLE CONTENT WORKSPACE -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-3 md:p-4" id="main-scroll">
+                <div class="max-w-[1600px] mx-auto w-full pb-10">
+                    
+                    <!-- TAB CONTENTS -->
+                    <div id="tab-contents" class="relative z-10 view-section" style="animation-delay: 0.2s;">
+
+                        <!-- ================= TAB 1: TREN / RINGKASAN ================= -->
+                        <div id="tab-tren" class="tab-pane">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                <div class="bg-blue-50 border border-blue-200 p-5 rounded-2xl shadow-sm flex flex-col gap-2">
+                                    <h3 class="font-black text-blue-800 text-sm font-display flex items-center gap-2"><i data-lucide="activity" class="w-4 h-4"></i> Ringkasan Progres</h3>
+                                    <textarea rows="3" class="w-full bg-white/60 border border-blue-100 rounded-xl p-3 text-xs font-medium text-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none" placeholder="Catat progres pasien..."></textarea>
+                                </div>
+                                <div class="bg-orange-50 border border-orange-200 p-5 rounded-2xl shadow-sm flex flex-col gap-2">
+                                    <h3 class="font-black text-orange-800 text-sm font-display flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4"></i> Indikasi & Peringatan</h3>
+                                    <textarea rows="3" class="w-full bg-white/60 border border-orange-100 rounded-xl p-3 text-xs font-medium text-orange-900 focus:outline-none focus:ring-2 focus:ring-orange-400 resize-none" placeholder="Catat tanda bahaya/indikasi khusus..."></textarea>
+                                </div>
+                                <div class="bg-green-50 border border-green-200 p-5 rounded-2xl shadow-sm flex flex-col gap-2">
+                                    <h3 class="font-black text-green-800 text-sm font-display flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> Rekomendasi & Rencana</h3>
+                                    <textarea rows="3" class="w-full bg-white/60 border border-green-100 rounded-xl p-3 text-xs font-medium text-green-900 focus:outline-none focus:ring-2 focus:ring-green-400 resize-none" placeholder="Rencana tatalaksana ke depan..."></textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                <div class="lg:col-span-2 section-frame mb-0">
+                                    <div class="section-header flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                        <h2 class="font-black text-base text-D font-display">Grafik Tren Pasien</h2>
+                                        <div class="flex gap-1.5 overflow-x-auto custom-scroll w-full sm:w-auto pb-1">
+                                            <button class="tap px-3 py-1.5 bg-P text-white rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm shrink-0 border border-P">TIO</button>
+                                            <button class="tap px-3 py-1.5 bg-gray-50 text-gray-500 border border-gray-200 hover:bg-gray-100 rounded-lg text-[10px] font-bold uppercase tracking-widest shrink-0">BCVA</button>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 md:p-5"><canvas id="tioChart" height="240"></canvas></div>
+                                </div>
+                                <div class="section-frame mb-0 flex flex-col">
+                                    <div class="section-header"><h2 class="font-black text-base text-D font-display">Kebutuhan Surat Pasien</h2></div>
+                                    <div class="p-5 flex-1 bg-gray-50/50 flex flex-col gap-3">
+                                        <p class="text-xs text-gray-500 mb-2">Cetak dokumen & surat keterangan resmi untuk pasien.</p>
+                                        <button class="tap w-full bg-white border border-gray-200 hover:border-P hover:text-P text-gray-700 px-4 py-3 rounded-xl font-bold text-sm text-left flex items-center justify-between shadow-sm transition-all group">
+                                            <div class="flex items-center gap-3"><i data-lucide="file-text" class="w-5 h-5 text-gray-400 group-hover:text-P"></i> Surat Keterangan Sakit</div>
+                                            <i data-lucide="printer" class="w-4 h-4 opacity-50 group-hover:opacity-100"></i>
+                                        </button>
+                                        <button class="tap w-full bg-white border border-gray-200 hover:border-P hover:text-P text-gray-700 px-4 py-3 rounded-xl font-bold text-sm text-left flex items-center justify-between shadow-sm transition-all group">
+                                            <div class="flex items-center gap-3"><i data-lucide="file-symlink" class="w-5 h-5 text-gray-400 group-hover:text-P"></i> Surat Rujukan / Konsul</div>
+                                            <i data-lucide="printer" class="w-4 h-4 opacity-50 group-hover:opacity-100"></i>
+                                        </button>
+                                        <button class="tap w-full bg-white border border-gray-200 hover:border-P hover:text-P text-gray-700 px-4 py-3 rounded-xl font-bold text-sm text-left flex items-center justify-between shadow-sm transition-all group">
+                                            <div class="flex items-center gap-3"><i data-lucide="eye" class="w-5 h-5 text-gray-400 group-hover:text-P"></i> Surat Ket. Buta Warna</div>
+                                            <i data-lucide="printer" class="w-4 h-4 opacity-50 group-hover:opacity-100"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================= TAB 2: VISUS ================= -->
+                        <div id="tab-visus" class="tab-pane hidden">
+                            <!-- Visus Awal -->
+                            <div class="section-frame">
+                                <div class="section-header"><h2 class="font-black text-base text-D font-display">Visus Awal</h2></div>
+                                <div class="p-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center mb-5">
+                                        <div class="hidden md:block col-span-4"></div>
+                                        <div class="col-span-1 md:col-span-4 text-sm font-bold text-gray-500 md:text-center">Mata Kanan (OD)</div>
+                                        <div class="col-span-1 md:col-span-4 text-sm font-bold text-gray-500 md:text-center">Mata Kiri (OS)</div>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center mb-5">
+                                        <div class="col-span-1 md:col-span-4 text-sm font-medium text-gray-600">Tanpa Koreksi (UCVA)</div>
+                                        <div class="col-span-1 md:col-span-4"><select class="inp-satu py-2.5 font-normal"><option>Pilih visus...</option><option>6/6</option><option>6/30</option></select></div>
+                                        <div class="col-span-1 md:col-span-4"><select class="inp-satu py-2.5 font-normal"><option>Pilih visus...</option><option>6/6</option><option>6/9</option></select></div>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center">
+                                        <div class="col-span-1 md:col-span-4 text-sm font-medium text-gray-600">Pinhole (PH)</div>
+                                        <div class="col-span-1 md:col-span-4"><select class="inp-satu py-2.5 font-normal"><option>Pilih visus...</option><option>Tetap</option><option>Maju</option></select></div>
+                                        <div class="col-span-1 md:col-span-4"><select class="inp-satu py-2.5 font-normal"><option>Pilih visus...</option><option>Tidak Perlu</option></select></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Visus Koreksi & Refraksi -->
+                            <div class="section-frame">
+                                <div class="section-header"><h2 class="font-black text-base text-D font-display">Visus Koreksi & Refraksi</h2></div>
+                                <div class="p-6 overflow-x-auto custom-scroll">
+                                    <table class="w-full text-left border-separate min-w-[900px]" style="border-spacing: 0 16px;">
+                                        <thead>
+                                            <tr class="text-sm text-gray-500 font-medium">
+                                                <th class="w-1/4 font-normal pb-2 px-2">Pemeriksaan</th>
+                                                <th class="w-[37.5%] font-normal pb-2 px-2">Mata Kanan (OD)</th>
+                                                <th class="w-[37.5%] font-normal pb-2 px-2">Mata Kiri (OS)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="text-sm">
+                                            <!-- PENYEMPURNAAN 1: Tambahan Data Kacamata Lama -->
+                                            <tr class="bg-gray-50/50 rounded-xl">
+                                                <td class="font-medium text-gray-700 align-middle px-2 py-2 rounded-l-xl border border-gray-100 border-r-0">
+                                                    Kacamata Lama
+                                                </td>
+                                                <td class="px-2 py-2 border-y border-gray-100">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Add" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                    </div>
+                                                </td>
+                                                <td class="px-2 py-2 rounded-r-xl border border-gray-100 border-l-0">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Add" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <!-- Autorefraktometer -->
+                                            <tr>
+                                                <td class="font-medium text-gray-700 align-middle px-2">
+                                                    <div class="flex items-center justify-between">
+                                                        Autorefraktometer <button class="text-[10px] bg-gray-100 px-2 py-1 rounded border border-gray-200 hover:bg-gray-200 transition-colors">Salin ↓</button>
+                                                    </div>
+                                                </td>
+                                                <td class="px-2">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center">
+                                                    </div>
+                                                </td>
+                                                <td class="px-2">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center">
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <!-- Manifest -->
+                                            <tr class="bg-cyan-50/30 rounded-xl">
+                                                <td class="font-bold text-gray-800 align-middle px-2 py-2 rounded-l-xl">
+                                                    <div class="flex items-center justify-between">
+                                                        Manifest & BCVA <button class="text-[10px] bg-cyan-100 text-cyan-700 px-2 py-1 rounded border border-cyan-200 hover:bg-cyan-200 transition-colors">Salin ↓</button>
+                                                    </div>
+                                                </td>
+                                                <td class="px-2 py-2">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <select class="inp-satu py-2 px-2 font-normal text-center bg-white"><option>BCVA</option><option>6/6</option></select>
+                                                    </div>
+                                                </td>
+                                                <td class="px-2 py-2 rounded-r-xl">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <select class="inp-satu py-2 px-2 font-normal text-center bg-white"><option>BCVA</option><option>6/6</option></select>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <!-- Cycloplegia -->
+                                            <tr>
+                                                <td class="font-medium text-gray-700 align-middle px-2">
+                                                    Refraksi Cycloplegia & BCVA
+                                                </td>
+                                                <td class="px-2">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <select class="inp-satu py-2 px-2 font-normal text-center"><option>BCVA</option></select>
+                                                    </div>
+                                                </td>
+                                                <td class="px-2">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center">
+                                                        <select class="inp-satu py-2 px-2 font-normal text-center"><option>BCVA</option></select>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <!-- Final -->
+                                            <tr class="bg-green-50/40 rounded-xl">
+                                                <td class="font-bold text-gray-800 align-middle px-2 py-2 rounded-l-xl">
+                                                    Koreksi Final & BCVA
+                                                </td>
+                                                <td class="px-2 py-2">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <select class="inp-satu py-2 px-2 font-normal text-center bg-white"><option>BCVA</option></select>
+                                                    </div>
+                                                </td>
+                                                <td class="px-2 py-2 rounded-r-xl">
+                                                    <div class="flex gap-2">
+                                                        <input type="text" placeholder="Sphere" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Cylinder" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <input type="text" placeholder="Axis" class="inp-satu py-2 px-3 font-normal text-center bg-white">
+                                                        <select class="inp-satu py-2 px-2 font-normal text-center bg-white"><option>BCVA</option></select>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Tekanan Intraokular & Lainnya -->
+                            <div class="section-frame">
+                                <div class="section-header"><h2 class="font-black text-base text-D font-display">Tekanan Intraokular & Lainnya</h2></div>
+                                <div class="p-6">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 border-b border-gray-100 pb-8">
+                                        <!-- OD -->
+                                        <div>
+                                            <h3 class="font-bold text-D mb-4">TIO Mata Kanan (OD)</h3>
+                                            <div class="space-y-4">
+                                                <div>
+                                                    <label class="block text-xs font-bold text-gray-600 mb-1">TIO #1</label>
+                                                    <div class="flex gap-2">
+                                                        <div class="relative flex-1">
+                                                            <input type="text" placeholder="Contoh: 15" class="inp-satu py-2.5 font-normal pr-12">
+                                                            <span class="absolute right-4 top-3 text-xs text-gray-400 font-bold">mmHg</span>
+                                                        </div>
+                                                        <select class="inp-satu py-2.5 w-24 font-normal"><option>NCT</option><option>Schiotz</option></select>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-bold text-gray-600 mb-1">TIO #2</label>
+                                                    <div class="flex gap-2">
+                                                        <div class="relative flex-1">
+                                                            <input type="text" placeholder="Contoh: 15" class="inp-satu py-2.5 font-normal pr-12">
+                                                            <span class="absolute right-4 top-3 text-xs text-gray-400 font-bold">mmHg</span>
+                                                        </div>
+                                                        <select class="inp-satu py-2.5 w-24 font-normal"><option>NCT</option><option>Schiotz</option></select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- OS -->
+                                        <div>
+                                            <h3 class="font-bold text-D mb-4">TIO Mata Kiri (OS)</h3>
+                                            <div class="space-y-4">
+                                                <div>
+                                                    <label class="block text-xs font-bold text-gray-600 mb-1">TIO #1</label>
+                                                    <div class="flex gap-2">
+                                                        <div class="relative flex-1">
+                                                            <input type="text" placeholder="Contoh: 16" class="inp-satu py-2.5 font-normal pr-12">
+                                                            <span class="absolute right-4 top-3 text-xs text-gray-400 font-bold">mmHg</span>
+                                                        </div>
+                                                        <select class="inp-satu py-2.5 w-24 font-normal"><option>NCT</option><option>Schiotz</option></select>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label class="block text-xs font-bold text-gray-600 mb-1">TIO #2</label>
+                                                    <div class="flex gap-2">
+                                                        <div class="relative flex-1">
+                                                            <input type="text" placeholder="Contoh: 16" class="inp-satu py-2.5 font-normal pr-12">
+                                                            <span class="absolute right-4 top-3 text-xs text-gray-400 font-bold">mmHg</span>
+                                                        </div>
+                                                        <select class="inp-satu py-2.5 w-24 font-normal"><option>NCT</option><option>Schiotz</option></select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-600 mb-2">Pupillary Distance (PD)</label>
+                                            <div class="relative w-full">
+                                                <input type="text" placeholder="Contoh: 62" class="inp-satu py-2.5 font-normal pr-12">
+                                                <span class="absolute right-4 top-3 text-xs text-gray-400 font-bold">mm</span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-600 mb-2">Alat yang Digunakan</label>
+                                            <select class="inp-satu py-2.5 font-normal w-full">
+                                                <option>Pilih...</option>
+                                                <option>Trial Frame & Lenses</option>
+                                                <option>Phoropter</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Catatan -->
+                            <div class="section-frame">
+                                <div class="section-header"><h2 class="font-black text-base text-D font-display">Catatan</h2></div>
+                                <div class="p-6">
+                                    <textarea class="inp-satu w-full h-32 resize-none font-normal" placeholder="Tambahkan catatan pemeriksaan..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================= TAB 3: KLINIS (S-O-A-P) ================= -->
+                        <div id="tab-klinis" class="tab-pane hidden">
+                            <!-- Anamnesis / S -->
+                            <div class="section-frame mt-2">
+                                <div class="section-header py-3 px-5 flex items-center gap-3">
+                                    <div class="w-6 h-6 rounded bg-P text-white font-black flex items-center justify-center text-xs">S</div>
+                                    <h2 class="font-black text-base text-D font-display">Subjective (Anamnesis)</h2>
+                                </div>
+                                <div class="p-5 md:p-6 space-y-5">
+                                    <div>
+                                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Keluhan Utama (HPI)</label>
+                                        <textarea rows="2" class="inp-satu font-medium leading-relaxed resize-none text-sm">Mata kanan terasa kabur dan berair sejak 1 minggu terakhir. Riwayat glaukoma.</textarea>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                                        <div class="relative" id="ms-mata">
+                                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Riwayat Mata</label>
+                                            <div class="inp-satu flex flex-wrap items-center gap-1.5 min-h-[46px] py-1.5 cursor-text">
+                                                <div id="tags-mata" class="flex flex-wrap gap-1.5"></div>
+                                                <input type="text" id="input-mata" class="flex-grow bg-transparent outline-none font-bold placeholder:font-medium placeholder:text-gray-300 text-xs min-w-[80px]" placeholder="Cari / Pilih...">
+                                            </div>
+                                            <ul id="drop-mata" class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg hidden max-h-40 overflow-y-auto text-xs py-1"></ul>
+                                        </div>
+                                        <div class="relative" id="ms-sistemik">
+                                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Riwayat Sistemik</label>
+                                            <div class="inp-satu flex flex-wrap items-center gap-1.5 min-h-[46px] py-1.5 cursor-text">
+                                                <div id="tags-sistemik" class="flex flex-wrap gap-1.5"></div>
+                                                <input type="text" id="input-sistemik" class="flex-grow bg-transparent outline-none font-bold placeholder:font-medium placeholder:text-gray-300 text-xs min-w-[80px]" placeholder="Cari / Pilih...">
+                                            </div>
+                                            <ul id="drop-sistemik" class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg hidden max-h-40 overflow-y-auto text-xs py-1"></ul>
+                                        </div>
+                                        <div class="relative" id="ms-alergi">
+                                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Riwayat Alergi</label>
+                                            <div class="inp-satu flex flex-wrap items-center gap-1.5 min-h-[46px] py-1.5 cursor-text">
+                                                <div id="tags-alergi" class="flex flex-wrap gap-1.5"></div>
+                                                <input type="text" id="input-alergi" class="flex-grow bg-transparent outline-none font-bold placeholder:font-medium placeholder:text-gray-300 text-xs min-w-[80px]" placeholder="Cari / Pilih...">
+                                            </div>
+                                            <ul id="drop-alergi" class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg hidden max-h-40 overflow-y-auto text-xs py-1"></ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Objective & Anotasi -->
+                            <div class="section-frame mb-4 md:mb-6">
+                                <div class="section-header py-3 px-5 flex items-center gap-3">
+                                    <div class="w-6 h-6 rounded bg-G text-white font-black flex items-center justify-center text-xs">O</div>
+                                    <h2 class="font-black text-base text-D font-display">Objective (Pemeriksaan Fisik & Anotasi)</h2>
+                                </div>
+                                
+                                <div class="p-6 bg-white space-y-10">
+                                    
+                                    <!-- BAGIAN FISIK / SLIT LAMP -->
+                                    <div>
+                                        <h3 class="text-base font-bold text-D border-b border-gray-200 pb-3 mb-5">Fisik / Slit Lamp</h3>
+                                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                            <!-- OD Fisik -->
+                                            <div>
+                                                <h4 class="font-bold text-D mb-4 text-sm">Mata Kanan (OD)</h4>
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4" id="klinis-od-container">
+                                                    <!-- Injected by JS -->
+                                                </div>
+                                            </div>
+                                            <!-- OS Fisik -->
+                                            <div>
+                                                <h4 class="font-bold text-P mb-4 text-sm">Mata Kiri (OS)</h4>
+                                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-4" id="klinis-os-container">
+                                                    <!-- Injected by JS -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- BAGIAN ANOTASI VISUAL -->
+                                    <div>
+                                        <h3 class="text-base font-bold text-D border-b border-gray-200 pb-3 mb-5">Anotasi Visual</h3>
+                                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                            <!-- OD Canvas -->
+                                            <div class="flex flex-col gap-3">
+                                                <h4 class="font-bold text-D text-sm text-center">Mata Kanan (OD)</h4>
+                                                <div class="canvas-container shadow-sm border border-gray-200">
+                                                    <img src="https://rajonet.com/wp-content/uploads/2026/03/Untitled-design-6.png" class="canvas-bg" alt="Anatomi OD">
+                                                    <canvas id="canvas-od" class="eye-canvas"></canvas>
+                                                </div>
+                                                <div class="bg-gray-50 border border-gray-200 p-2 rounded-xl flex items-center justify-between gap-2 mt-1" id="controls-od"></div>
+                                                <div id="annotations-od" class="mt-1"></div>
+                                            </div>
+                                            <!-- OS Canvas -->
+                                            <div class="flex flex-col gap-3">
+                                                <h4 class="font-bold text-P text-sm text-center">Mata Kiri (OS)</h4>
+                                                <div class="canvas-container shadow-sm border border-gray-200">
+                                                    <img src="https://rajonet.com/wp-content/uploads/2026/03/Untitled-design-6.png" class="canvas-bg" alt="Anatomi OS">
+                                                    <canvas id="canvas-os" class="eye-canvas"></canvas>
+                                                </div>
+                                                <div class="bg-gray-50 border border-gray-200 p-2 rounded-xl flex items-center justify-between gap-2 mt-1" id="controls-os"></div>
+                                                <div id="annotations-os" class="mt-1"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- Assessment / A -->
+                            <div class="section-frame mb-4 md:mb-6 flex flex-col">
+                                <div class="section-header py-3 px-5 flex items-center gap-3">
+                                    <div class="w-6 h-6 rounded bg-purple-500 text-white font-black flex items-center justify-center text-xs">A</div>
+                                    <h2 class="font-black text-base text-D font-display">Assessment (Diagnosis)</h2>
+                                </div>
+                                <div class="p-4 md:p-5 flex-1">
+                                    <div class="overflow-x-auto border border-gray-200 rounded-xl shadow-sm h-full">
+                                        <table class="w-full text-[11px] text-left">
+                                            <thead class="bg-gray-50 text-gray-500 uppercase tracking-widest font-black border-b border-gray-200">
+                                                <tr>
+                                                    <th class="px-4 py-3 w-10 text-center">No</th>
+                                                    <th class="px-4 py-3">Mata</th>
+                                                    <th class="px-4 py-3">Temuan/Diagnosis</th>
+                                                    <th class="px-4 py-3">Detail</th>
+                                                    <th class="px-4 py-3">ICD-9</th>
+                                                    <th class="px-4 py-3">ICD-10</th>
+                                                    <th class="px-4 py-3 text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="klinis-summary-table" class="divide-y divide-gray-100 text-gray-700">
+                                                <tr id="klinis-empty-row"><td colspan="7" class="px-4 py-8 text-center text-gray-400 font-bold bg-white">Daftar temuan abnormal akan terisi otomatis.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Plan / P -->
+                            <div class="section-frame mb-0 flex flex-col">
+                                <div class="section-header py-3 px-5 flex items-center gap-3">
+                                    <div class="w-6 h-6 rounded bg-S text-white font-black flex items-center justify-center text-xs">P</div>
+                                    <h2 class="font-black text-base text-D font-display">Plan (Tatalaksana)</h2>
+                                </div>
+                                <div class="p-4 md:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Terapi / Medikamentosa</label>
+                                        <textarea rows="2" class="inp-satu text-xs resize-none" placeholder="Panduan ringkas resep (input detail di E-Prescribing)"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Rencana Tindakan</label>
+                                        <textarea rows="2" class="inp-satu text-xs resize-none" placeholder="Cth: Jadwal Operasi OD"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Edukasi (KIE)</label>
+                                        <textarea rows="2" class="inp-satu text-xs resize-none" placeholder="Cth: Edukasi pantangan..."></textarea>
+                                    </div>
+                                    <div class="sm:col-span-2 flex flex-col sm:flex-row items-start sm:items-center gap-3 bg-blue-50/30 p-4 rounded-xl border border-blue-100 mt-1">
+                                        <label class="text-[10px] font-black text-P uppercase tracking-widest shrink-0"><i data-lucide="calendar" class="w-3.5 h-3.5 inline mr-1 -mt-0.5"></i> Jadwal Kontrol:</label>
+                                        <input type="date" class="inp-satu py-2 px-3 w-full sm:w-auto text-xs font-mono">
+                                        <input type="text" class="inp-satu py-2 px-3 flex-1 text-xs" placeholder="Catatan kontrol (opsional)">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================= TAB 4: PENUNJANG ================= -->
+                            <div id="tab-penunjang" class="tab-pane hidden">
+                                <div class="section-frame mt-2">
+                                    <div class="section-header py-4 px-6"><h2 class="font-black text-base text-D font-display">Permintaan Penunjang (Lab / Diagnostik)</h2></div>
+                                    <div class="p-6">
+                                        <div class="mb-6 relative max-w-xl">
+                                            <label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Pencarian Cepat</label>
+                                            <div class="relative">
+                                                <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                                                <input type="text" id="search-penunjang" placeholder="Ketik nama pemeriksaan (cth: OCT, Gula)..." class="inp-satu pl-12">
+                                            </div>
+                                            <div id="dropdown-penunjang" class="absolute z-20 w-full mt-2 bg-white border border-gray-200 rounded-xl shadow-xl hidden max-h-56 overflow-y-auto py-1">
+                                                <ul class="text-sm font-bold text-gray-700" id="list-penunjang-options"></ul>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                            <div><label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Catatan Oftalmologi</label><textarea rows="2" class="inp-satu text-sm" placeholder="Indikasi..."></textarea></div>
+                                            <div><label class="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Catatan Laboratorium</label><textarea rows="2" class="inp-satu text-sm" placeholder="Persiapan..."></textarea></div>
+                                        </div>
+
+                                        <div class="overflow-x-auto border border-gray-200 rounded-xl shadow-sm">
+                                            <table class="w-full text-sm text-left">
+                                                <thead class="bg-gray-50 text-[10px] text-gray-500 uppercase tracking-widest border-b border-gray-200">
+                                                    <tr>
+                                                        <th class="px-5 py-3 font-black">Pemeriksaan</th>
+                                                        <th class="px-5 py-3 font-black w-32">Kategori</th>
+                                                        <th class="px-5 py-3 font-black text-center w-32">Status</th>
+                                                        <th class="px-5 py-3 font-black text-center w-24">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="table-penunjang-body" class="divide-y divide-gray-100 bg-white text-xs">
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        <!-- ================= TAB 5: TINDAKAN MEDIS ================= -->
+                        <div id="tab-tindakan" class="tab-pane hidden">
+                            <div class="section-frame flex flex-col md:flex-row min-h-[500px] bg-white mt-2">
+                                <div class="w-full md:w-64 bg-[#F8FAFC] p-4 shrink-0 flex flex-col gap-1.5 border-r border-gray-100">
+                                    <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-2 mt-1">Kategori Tindakan</h3>
+                                    <div class="tap tindakan-menu-item active" onclick="window.switchTindakan(this, 'tind-operasi')">Jadwalkan Operasi</div>
+                                    <div class="tap tindakan-menu-item" onclick="window.switchTindakan(this, 'tind-injeksi')">Injeksi Intravitreal</div>
+                                    <div class="tap tindakan-menu-item" onclick="window.switchTindakan(this, 'tind-laser')">Tindakan Laser</div>
+                                    <div class="tap tindakan-menu-item" onclick="window.switchTindakan(this, 'tind-minor')">Prosedur Minor</div>
+                                </div>
+                                
+                                <div class="flex-1 relative flex flex-col">
+                                    <!-- Operasi -->
+                                    <div id="tind-operasi" class="tindakan-content block view-section flex-1">
+                                        <div class="section-header border-l border-gray-200"><h2 class="font-black text-base text-D font-display">Formulir Jadwal Operasi</h2></div>
+                                        <div class="p-6">
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Jenis Operasi</label><input type="text" id="op-jenis" placeholder="Cth: Fakoemulsifikasi" class="inp-satu text-sm"></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Mata</label><select id="op-mata" class="inp-satu text-sm"><option>OD</option><option>OS</option><option>ODS</option></select></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Tanggal Rencana</label><input type="date" id="op-tgl" class="inp-satu text-sm font-mono"></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Jenis Anestesi</label><select id="op-anestesi" class="inp-satu text-sm"><option>Lokal</option><option>Topikal</option><option>Umum (GA)</option></select></div>
+                                                <div class="md:col-span-2"><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Rencana Lensa (IOL) / Keterangan Khusus</label><input type="text" id="op-ket" placeholder="Cth: Acrysof IQ +21.5 D" class="inp-satu text-sm"></div>
+                                            </div>
+                                            <button class="tap bg-P text-white px-6 py-3.5 rounded-xl font-black shadow-md hover:bg-D transition-all flex items-center gap-2 text-[11px] uppercase tracking-widest" onclick="window.addTindakan('Operasi')"><i data-lucide="plus" class="w-4 h-4"></i> Tambah ke Daftar Rencana</button>
+                                        </div>
+                                    </div>
+                                    <!-- Injeksi -->
+                                    <div id="tind-injeksi" class="tindakan-content hidden view-section flex-1">
+                                        <div class="section-header border-l border-gray-200"><h2 class="font-black text-base text-D font-display">Injeksi Intravitreal (T&E)</h2></div>
+                                        <div class="p-6">
+                                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+                                                <div class="md:col-span-2"><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Indikasi Klinis</label><input type="text" id="inj-indikasi" placeholder="Cth: DME, AMD Basah" class="inp-satu text-sm"></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Obat (Anti-VEGF)</label><select id="inj-obat" class="inp-satu text-sm"><option>Bevacizumab</option><option>Ranibizumab</option><option>Aflibercept</option></select></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Mata</label><select id="inj-mata" class="inp-satu text-sm"><option>OD</option><option>OS</option></select></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Tanggal</label><input type="date" id="inj-tgl" class="inp-satu text-sm font-mono"></div>
+                                            </div>
+                                            <button class="tap bg-P text-white px-6 py-3.5 rounded-xl font-black shadow-md hover:bg-D transition-all flex items-center gap-2 text-[11px] uppercase tracking-widest" onclick="window.addTindakan('Injeksi')"><i data-lucide="plus" class="w-4 h-4"></i> Tambah ke Daftar Rencana</button>
+                                        </div>
+                                    </div>
+                                    <!-- Laser -->
+                                    <div id="tind-laser" class="tindakan-content hidden view-section flex-1">
+                                        <div class="section-header border-l border-gray-200"><h2 class="font-black text-base text-D font-display">Tindakan Laser Oftalmologi</h2></div>
+                                        <div class="p-6">
+                                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+                                                <div class="sm:col-span-2"><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Jenis Laser</label><select id="lsr-jenis" class="inp-satu text-sm"><option>Nd:YAG Capsulotomy</option><option>PRP</option><option>LPI</option></select></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Mata</label><select id="lsr-mata" class="inp-satu text-sm"><option>OD</option><option>OS</option></select></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Energi (mW)</label><input type="number" id="lsr-energi" class="inp-satu text-sm text-center"></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Spot Size (µm)</label><input type="number" id="lsr-spot" class="inp-satu text-sm text-center"></div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Jumlah</label><input type="number" id="lsr-jumlah" class="inp-satu text-sm text-center"></div>
+                                            </div>
+                                            <button class="tap bg-P text-white px-6 py-3.5 rounded-xl font-black shadow-md hover:bg-D transition-all flex items-center gap-2 text-[11px] uppercase tracking-widest" onclick="window.addTindakan('Laser')"><i data-lucide="plus" class="w-4 h-4"></i> Tambah ke Daftar Rencana</button>
+                                        </div>
+                                    </div>
+                                    <!-- Minor -->
+                                    <div id="tind-minor" class="tindakan-content hidden view-section flex-1">
+                                        <div class="section-header border-l border-gray-200"><h2 class="font-black text-base text-D font-display">Prosedur Minor</h2></div>
+                                        <div class="p-6">
+                                            <div class="grid grid-cols-1 gap-5 mb-6">
+                                                <div class="grid grid-cols-2 gap-5">
+                                                    <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Prosedur</label><select id="min-pros" class="inp-satu text-sm"><option>Insisi Kalazion</option><option>Ekstirpasi Pterygium</option></select></div>
+                                                    <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Tanggal</label><input type="date" id="min-tgl" class="inp-satu text-sm font-mono"></div>
+                                                </div>
+                                                <div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Deskripsi Tindakan</label><textarea id="min-desc" rows="3" class="inp-satu text-sm"></textarea></div>
+                                            </div>
+                                            <button class="tap bg-P text-white px-6 py-3.5 rounded-xl font-black shadow-md hover:bg-D transition-all flex items-center gap-2 text-[11px] uppercase tracking-widest" onclick="window.addTindakan('Minor')"><i data-lucide="plus" class="w-4 h-4"></i> Tambah ke Daftar Rencana</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- PENYEMPURNAAN 3: DAFTAR RENCANA TINDAKAN TERKINI -->
+                                    <div class="border-t border-gray-200 flex flex-col bg-white">
+                                        <div class="section-header flex justify-between items-center border-l border-gray-200">
+                                            <h2 class="font-black text-base text-D font-display">Daftar Rencana Tindakan</h2>
+                                            <span id="tindakan-count" class="bg-blue-50 text-P text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-widest border border-blue-100">0 Item</span>
+                                        </div>
+                                        <div class="p-6 overflow-x-auto">
+                                            <div class="border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+                                                <table class="w-full text-xs text-left">
+                                                    <thead class="bg-gray-50 text-gray-500 font-bold uppercase tracking-widest border-b border-gray-200">
+                                                        <tr>
+                                                            <th class="px-4 py-3 w-10 text-center">No</th>
+                                                            <th class="px-4 py-3">Jenis Kategori</th>
+                                                            <th class="px-4 py-3">Deskripsi Tindakan</th>
+                                                            <th class="px-4 py-3">Tanggal / Mata</th>
+                                                            <th class="px-4 py-3 text-center">Aksi</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody id="tindakan-list-table" class="divide-y divide-gray-100 text-gray-700 bg-white">
+                                                        <tr id="tindakan-empty"><td colspan="5" class="px-4 py-8 text-center text-gray-400 font-bold">Belum ada tindakan direncanakan.</td></tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ================= TAB 6: E-PRESCRIBING (DUAL TAB VIEW) ================= -->
+                        <div id="tab-resep" class="tab-pane hidden">
+                            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-2">
+                                
+                                <!-- PANEL KIRI: Form Input -->
+                                <div class="lg:col-span-5 flex flex-col space-y-4">
+                                    <!-- Inner Tab Switcher -->
+                                    <div class="flex bg-white p-1 rounded-xl shadow-sm border border-gray-200 view-section">
+                                        <button onclick="window.switchResepTab('obat')" id="inner-tab-obat" class="tap flex-1 py-2.5 text-xs font-black rounded-lg bg-P text-white shadow-sm transition-all flex items-center justify-center gap-2">
+                                            <i data-lucide="pill" class="w-4 h-4"></i> Obat
+                                        </button>
+                                        <button onclick="window.switchResepTab('kacamata')" id="inner-tab-kacamata" class="tap flex-1 py-2.5 text-xs font-bold rounded-lg text-gray-500 hover:bg-gray-50 transition-all flex items-center justify-center gap-2">
+                                            <i data-lucide="glasses" class="w-4 h-4"></i> Kacamata
+                                        </button>
+                                    </div>
+
+                                    <!-- Form Obat -->
+                                    <div id="inner-form-obat" class="flex flex-col space-y-5 bg-white p-5 rounded-2xl border border-gray-100 shadow-sm view-section">
+                                        <div class="relative">
+                                            <label class="block text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Cari Obat</label>
+                                            <div class="relative">
+                                                <input type="text" id="resep-search" placeholder="Cth: Cendo Xitrol..." class="inp-satu pl-10 py-2 text-sm">
+                                                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-2.5 text-gray-400"></i>
+                                            </div>
+                                            <div id="resep-dropdown" class="absolute w-full bg-white border border-gray-200 rounded-xl shadow-xl mt-1 max-h-48 overflow-y-auto custom-scroll hidden z-50 py-1">
+                                                <ul class="text-xs font-bold text-gray-700" id="resep-options">
+                                                    <li class="px-4 py-2 hover:bg-L cursor-pointer resep-item" data-name="Cendo Xitrol Minidose" data-unit="Tetes">Cendo Xitrol Minidose</li>
+                                                    <li class="px-4 py-2 hover:bg-L cursor-pointer resep-item" data-name="Timolol Maleate 0.5% ED" data-unit="Tetes">Timolol 0.5% ED</li>
+                                                    <li class="px-4 py-2 hover:bg-L cursor-pointer resep-item" data-name="Latanoprost ED" data-unit="Tetes">Latanoprost ED</li>
+                                                    <li class="px-4 py-2 hover:bg-L cursor-pointer resep-item" data-name="Amoxicillin 500mg" data-unit="Tablet">Amoxicillin 500mg</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label class="block text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Signa</label>
+                                            <div class="grid grid-cols-4 gap-2">
+                                                <select id="resep-freq" class="inp-satu px-2 py-2 text-xs"><option value="1 x">1 x</option><option value="2 x">2 x</option><option value="3 x" selected>3 x</option><option value="4 x">4 x</option></select>
+                                                <input type="number" id="resep-qty" value="1" min="1" class="inp-satu text-center px-2 py-2 text-xs">
+                                                <select id="resep-unit" class="inp-satu px-2 py-2 text-xs"><option value="Tetes">Tetes</option><option value="Tablet">Tab</option><option value="Oles">Oles</option></select>
+                                                <select id="resep-route" class="inp-satu px-2 py-2 text-xs"><option value="OD">OD</option><option value="OS">OS</option><option value="ODS">ODS</option><option value="Oral">Oral</option></select>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <input type="text" id="resep-notes" placeholder="Catatan (Opsional)" class="inp-satu py-2 text-xs">
+                                        </div>
+                                        <button type="button" id="resep-btn-simpan" class="tap w-full py-3 bg-P hover:bg-D text-white font-black rounded-xl shadow-md transition-all text-xs uppercase tracking-widest mt-2">
+                                            Tambah
+                                        </button>
+                                    </div>
+
+                                    <!-- Form Kacamata (Compact in Sidebar) -->
+                                    <div id="inner-form-kacamata" class="hidden flex-col space-y-4 bg-white border border-gray-100 rounded-2xl p-5 shadow-sm view-section">
+                                        <button type="button" class="tap w-full py-3 bg-white border-2 border-P text-P font-black rounded-xl shadow-sm hover:bg-blue-50 transition-all text-xs uppercase tracking-widest flex items-center justify-center gap-2" onclick="document.getElementById('kacamata-modal').classList.add('visible')">
+                                            <i data-lucide="maximize-2" class="w-4 h-4"></i> Buka Editor Resep Kacamata
+                                        </button>
+                                        <p class="text-[10px] text-center text-gray-400 font-medium px-4">Editor resep kacamata (refraksi) membutuhkan ruang yang lebih luas dan akan dibuka dalam bentuk jendela modal (pop-up).</p>
+                                    </div>
+                                </div>
+
+                                <!-- PANEL KANAN: Daftar Resep Keseluruhan -->
+                                <div class="lg:col-span-7 flex flex-col bg-white border border-gray-200 shadow-sm rounded-2xl relative min-h-[450px] view-section overflow-hidden">
+                                    <div class="section-header flex justify-between items-center">
+                                        <h2 class="font-black text-base text-D flex items-center gap-2 font-display">
+                                            <i data-lucide="clipboard-list" class="w-5 h-5 text-P"></i> Daftar Resep
+                                        </h2>
+                                        <span id="drug-count" class="bg-blue-50 text-P text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-widest border border-blue-100">0 Item</span>
+                                    </div>
+
+                                    <!-- Container Daftar -->
+                                    <div id="prescription-list" class="flex-1 overflow-y-auto custom-scroll p-6 space-y-3 pb-4">
+                                        <!-- Empty State -->
+                                        <div id="empty-state" class="flex flex-col items-center justify-center h-full text-gray-300 py-16">
+                                            <i data-lucide="pill" class="w-12 h-12 mb-3 opacity-40"></i>
+                                            <p class="font-bold text-sm">Resep Kosong</p>
+                                            <p class="text-[10px] mt-1 text-gray-400">Tambahkan dari panel sebelah kiri.</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div> <!-- End Tab Contents -->
+
+                    <!-- ACTION FOOTER (TIDAK STICKY) -->
+                    <div class="flex justify-end gap-3 mt-6 border-t border-gray-200 pt-5 view-section" style="animation-delay: 0.2s;">
+                        <button class="tap px-6 py-3 bg-white border border-gray-300 text-gray-600 font-black rounded-xl hover:bg-gray-50 transition-all shadow-sm text-xs uppercase tracking-widest" onclick="window.saveAndReturn('draft')">Simpan Draft</button>
+                        <button class="tap px-8 py-3 bg-D text-white font-black rounded-xl hover:bg-black transition-all shadow-md flex items-center gap-2 uppercase tracking-widest text-xs" onclick="window.saveAndReturn('final')">
+                            <i data-lucide="check-circle" class="w-4 h-4"></i> Finalisasi
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- MODAL KLINIS -->
+    <div id="klinis-modal" class="modal-backdrop">
+        <div class="modal-content">
+            <div class="px-6 py-5 border-b bg-D text-white flex justify-between items-center rounded-t-3xl">
+                <div>
+                    <h3 id="klinis-modal-title" class="font-black text-lg font-display leading-none">Temuan</h3>
+                    <p id="klinis-modal-subtitle" class="text-[10px] font-bold text-G mt-1.5 uppercase tracking-widest"></p>
+                </div>
+                <button type="button" id="klinis-modal-close" class="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors tap"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scroll space-y-5">
+                <form id="klinis-modal-form" class="space-y-5">
+                    <div id="klinis-modal-fields" class="space-y-4"></div>
+                    <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex items-center gap-3">
+                        <div class="p-2 bg-white rounded-lg text-P shadow-sm border border-blue-100"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                        <div>
+                            <label class="block text-[9px] font-black text-P uppercase tracking-widest">ICD-10</label>
+                            <input type="text" id="klinis-modal-icd" readonly class="bg-transparent font-black text-D text-sm border-none p-0 focus:ring-0">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">Catatan</label>
+                        <textarea id="klinis-modal-notes" rows="2" class="inp-satu text-xs py-2" placeholder="Opsional..."></textarea>
+                    </div>
+                    <button type="submit" class="tap w-full bg-P text-white py-3 rounded-xl font-black shadow-md uppercase tracking-widest text-xs mt-2">Simpan Temuan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RESEP KACAMATA -->
+    <div id="kacamata-modal" class="modal-backdrop">
+        <div class="modal-content modal-content-lg overflow-hidden">
+            <div class="px-6 py-4 border-b bg-gray-50 flex justify-between items-center">
+                <div>
+                    <h3 class="font-black text-lg text-D font-display">Editor Resep Kacamata</h3>
+                    <p class="text-[10px] font-bold text-gray-500 mt-0.5 uppercase tracking-widest">Atur PD dan koreksi refraksi final</p>
+                </div>
+                <button type="button" id="kacamata-modal-close" class="p-2 hover:bg-gray-200 rounded-full tap"><i data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scroll max-h-[75vh]">
+                
+                <div class="flex flex-col items-center justify-center mb-8 max-w-sm mx-auto">
+                    <!-- Animasi SVG Kacamata & PD -->
+                    <div class="relative w-64 h-24 mb-4 flex justify-center items-center">
+                        <svg viewBox="0 0 200 100" class="absolute top-0 w-full h-20 stroke-gray-400 fill-transparent opacity-60" stroke-width="1.5">
+                            <path d="M 20 80 A 60 60 0 0 1 80 20" stroke-dasharray="4,4"/><path d="M 120 20 A 60 60 0 0 1 180 80" stroke-dasharray="4,4"/>
+                        </svg>
+                        <svg viewBox="0 0 400 150" class="w-full h-full mt-4 drop-shadow-md z-10 relative">
+                            <defs>
+                                <linearGradient id="frameGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+                                <linearGradient id="lensShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="rgba(255,255,255,0.4)"/><stop offset="35%" stop-color="rgba(255,255,255,0.05)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></linearGradient>
+                            </defs>
+                            <path d="M 30 45 L 5 20 L 15 15 L 45 40 Z" fill="#334155" /><path d="M 370 45 L 395 20 L 385 15 L 355 40 Z" fill="#334155" />
+                            <path d="M 170 60 Q 200 45 230 60 L 230 70 Q 200 55 170 70 Z" fill="url(#frameGrad)" />
+                            <path d="M 30 45 C 70 25, 140 25, 170 60 C 185 95, 155 145, 95 140 C 40 135, 15 95, 30 45 Z" fill="url(#lensShine)" stroke="url(#frameGrad)" stroke-width="14" stroke-linejoin="round" />
+                            <path d="M 370 45 C 330 25, 260 25, 230 60 C 215 95, 245 145, 305 140 C 360 135, 385 95, 370 45 Z" fill="url(#lensShine)" stroke="url(#frameGrad)" stroke-width="14" stroke-linejoin="round" />
+                        </svg>
+                        <div id="inner-pupil-left" class="absolute top-[60px] w-2.5 h-2.5 bg-P rounded-full shadow-lg border border-white transition-transform z-20" style="left: calc(25% - 1px);"></div>
+                        <div id="inner-pupil-right" class="absolute top-[60px] w-2.5 h-2.5 bg-P rounded-full shadow-lg border border-white transition-transform z-20" style="right: calc(25% - 1px);"></div>
+                    </div>
+                    <div class="w-full bg-gray-50 border rounded-xl p-3">
+                        <div class="flex justify-between text-[10px] font-black text-D mb-2 uppercase tracking-widest"><span>Jarak Pupil (PD)</span><span id="inner-pd-value" class="text-P">62 mm</span></div>
+                        <input type="range" id="inner-pd-slider" min="50" max="75" value="62" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-P">
+                    </div>
+                </div>
+
+                <!-- Matriks Refraksi Latin -->
+                <div class="overflow-x-auto border border-gray-200 rounded-2xl shadow-sm mb-6">
+                    <table class="w-full text-center border-collapse text-xs min-w-[700px]">
+                        <thead class="bg-gray-100 text-[9px] text-gray-500 uppercase tracking-widest font-black">
+                            <tr>
+                                <th rowspan="2" class="border border-gray-200 p-2"></th>
+                                <th colspan="4" class="border border-gray-200 p-2 text-D">OD (Kanan)</th>
+                                <th colspan="4" class="border border-gray-200 p-2 text-P bg-blue-50/50">OS (Kiri)</th>
+                            </tr>
+                            <tr>
+                                <th class="border border-gray-200 p-1.5 bg-white">SPH</th><th class="border border-gray-200 p-1.5 bg-white">CYL</th><th class="border border-gray-200 p-1.5 bg-white">AXIS</th><th class="border border-gray-200 p-1.5 bg-white">PRISMA</th>
+                                <th class="border border-gray-200 p-1.5 bg-blue-50/30">SPH</th><th class="border border-gray-200 p-1.5 bg-blue-50/30">CYL</th><th class="border border-gray-200 p-1.5 bg-blue-50/30">AXIS</th><th class="border border-gray-200 p-1.5 bg-blue-50/30">PRISMA</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white font-mono font-bold text-sm">
+                            <tr class="table-row-hover">
+                                <td class="border border-gray-200 p-2 font-sans font-bold text-left text-xs text-D">Pro longinquitat <span class="text-[8px] text-gray-400 block uppercase font-black">(Jauh)</span></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-od-sph" class="w-full text-center outline-none py-2 focus:bg-blue-50" value="-2.00"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-od-cyl" class="w-full text-center outline-none py-2 focus:bg-blue-50" value="-0.50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-od-axis" class="w-full text-center outline-none py-2 focus:bg-blue-50" value="180"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 focus:bg-blue-50" placeholder="-"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-os-sph" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50" value="Plano"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-os-cyl" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50" value="0.00"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-os-axis" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50" value="0"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50" placeholder="-"></td>
+                            </tr>
+                            <tr class="table-row-hover bg-gray-50/50">
+                                <td class="border border-gray-200 p-2 font-sans font-bold text-left text-xs text-D">Pro propinquitat <span class="text-[8px] text-gray-400 block uppercase font-black">(Dekat / ADD)</span></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-od-add" class="w-full text-center outline-none py-2 bg-transparent focus:bg-blue-50" value="+1.50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 bg-transparent focus:bg-blue-50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 bg-transparent focus:bg-blue-50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 bg-transparent focus:bg-blue-50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" id="kac-os-add" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50" value="+1.50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50"></td>
+                                <td class="border border-gray-200 p-0"><input type="text" class="w-full text-center outline-none py-2 text-P bg-blue-50/10 focus:bg-blue-50"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label class="block text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Jenis Lensa</label><select id="kac-lens-type" class="inp-satu py-2 text-xs"><option>Single Vision</option><option>Bifocal</option><option>Progressive</option></select></div>
+                    <div><label class="block text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Catatan (Warna / Bahan)</label><input type="text" id="kac-notes" class="inp-satu py-2 text-xs" placeholder="Cth: Photochromic"></div>
+                </div>
+
+                <div class="pt-5 mt-5 flex justify-end gap-3 border-t border-gray-100">
+                    <button type="button" id="kacamata-btn-batal" class="tap px-6 py-2.5 bg-white border border-gray-200 text-gray-600 font-black rounded-xl text-xs uppercase tracking-widest">Batal</button>
+                    <button type="button" id="kacamata-btn-simpan" class="tap px-6 py-2.5 bg-P text-white font-black rounded-xl shadow-md text-xs uppercase tracking-widest flex items-center gap-2"><i data-lucide="check" class="w-4 h-4"></i> Simpan Resep</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 transform transition-all duration-300 translate-y-32 opacity-0 z-[100] flex items-center gap-3 px-6 py-3.5 rounded-2xl shadow-2xl bg-D text-white border-l-[6px] border-S max-w-sm pointer-events-none text-left">
+        <i data-lucide="check-circle" class="text-S w-6 h-6 shrink-0" id="toast-icon"></i>
+        <div class="flex flex-col text-left">
+            <p id="toast-text" class="text-xs font-black leading-none text-left"></p>
+            <p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1 text-left">Sistem Pemeriksaan Klinis</p>
+        </div>
+    </div>
+
+    <!-- ================= CORE SCRIPTS ================= -->
+    <script>
+        // --- DEFINISI FUNGSI GLOBAL ---
+        window.showToast = function(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const txt = document.getElementById('toast-text');
+            const icon = document.getElementById('toast-icon');
+            if(!t || !txt || !icon) return;
+            
+            txt.innerText = msg;
+            t.classList.remove('border-S', 'border-red-500', 'border-amber-500');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle'); 
+                t.classList.add('border-S'); 
+                icon.className = 'text-S w-6 h-6 shrink-0'; 
+            }
+            else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info'); 
+                t.classList.add('border-amber-500'); 
+                icon.className = 'text-amber-500 w-6 h-6 shrink-0'; 
+            }
+            else { 
+                icon.setAttribute('data-lucide', 'x-circle'); 
+                t.classList.add('border-red-500'); 
+                icon.className = 'text-red-500 w-6 h-6 shrink-0'; 
+            }
+            
+            if (window.lucide) window.lucide.createIcons();
+            t.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => { t.classList.add('translate-y-32', 'opacity-0'); }, 3000);
+        };
+
+        // Fungsi Fallback Text-to-Speech bawaan browser (diubah ke suara default Male jika di-support browser lokal)
+        function fallbackTTS(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            utterance.rate = 0.85; // Sesuai format
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Fungsi membunyikan bel (Chime)
+        function playChime() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                ctx.resume(); // Penting untuk membuka blokir Auto-play di beberapa browser
+                
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc1.type = 'sine';
+                osc2.type = 'sine';
+                osc1.frequency.setValueAtTime(659.25, ctx.currentTime); // Nada E5
+                osc2.frequency.setValueAtTime(523.25, ctx.currentTime + 0.5); // Nada C5
+
+                gain.gain.setValueAtTime(0, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
+
+                osc1.start(ctx.currentTime);
+                osc1.stop(ctx.currentTime + 0.5);
+                osc2.start(ctx.currentTime + 0.5);
+                osc2.stop(ctx.currentTime + 1.5);
+            } catch (e) {
+                console.error("AudioContext tidak didukung / terblokir", e);
+            }
+        }
+
+        // PANGGIL PASIEN (WEB AUDIO API & ELEVENLABS TTS)
+        window.callPatient = async function(nomorAntrian, namaPasien, ruang) {
+            window.showToast(`Memanggil pasien ${namaPasien}...`, 'info');
+            
+            // 1. Putar suara bel ting-tong (chime) segera
+            playChime();
+            
+            const apiKey = 'sk_3889113b49d30b4997e896dd5c6c320aa8d8b459651f743c';
+            // SUARA LAKI-LAKI ("Adam" / ID Default ElevenLabs untuk laki-laki yang formal)
+            const voiceId = 'pNInz6obpgDQGcFmaJcg'; 
+            
+            // Format yang diminta: Nomor Antrian, Nama, Ke ruang (nama ruang)
+            const textToSpeak = `Nomor antrian, ${nomorAntrian}. Pasien atas nama, ${namaPasien}. Silakan menuju ke ${ruang}.`;
+            
+            // Buat timer penunda 1.5 detik agar suara panggilan tidak menabrak suara bel
+            const delayPromise = new Promise(resolve => setTimeout(resolve, 1500));
+
+            try {
+                // 2. Request API ElevenLabs di latar belakang (paralel dengan bel)
+                const fetchPromise = fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'audio/mpeg',
+                        'xi-api-key': apiKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        text: textToSpeak,
+                        model_id: 'eleven_multilingual_v2', 
+                        voice_settings: {
+                            stability: 0.5,
+                            similarity_boost: 0.75
+                        }
+                    })
+                });
+
+                // Tunggu API selesai DAN timer 1.5 detik selesai
+                const [response] = await Promise.all([fetchPromise, delayPromise]);
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.detail?.message || `Gagal terhubung (HTTP ${response.status})`);
+                }
+                
+                const blob = await response.blob();
+                const audioUrl = URL.createObjectURL(blob);
+                const audio = new Audio(audioUrl);
+                
+                // 3. Putar audio dari ElevenLabs
+                audio.play().catch(e => {
+                    console.warn("Browser memblokir pemutaran audio. Menggunakan fallback...", e);
+                    fallbackTTS(textToSpeak);
+                });
+
+            } catch (error) {
+                console.warn('Info: ElevenLabs API gagal (Mungkin kuota habis/API tidak valid). Detail:', error.message);
+                
+                // Fallback ke Text-To-Speech bawaan browser (tetap tunggu bel selesai jika error terjadi instan)
+                await delayPromise;
+                fallbackTTS(textToSpeak);
+            }
+        };
+
+        window.toggleBanner = function() {
+            const details = document.getElementById('patient-banner-details');
+            const chevron = document.getElementById('banner-chevron-container');
+            const textState = document.getElementById('banner-text-state');
+            if(!details || !chevron) return;
+            
+            if(details.classList.contains('collapsed')) {
+                details.classList.remove('collapsed');
+                details.style.maxHeight = details.scrollHeight + "px";
+                details.style.opacity = "1";
+                details.style.paddingTop = "1.5rem";
+                details.style.paddingBottom = "1.5rem";
+                chevron.classList.remove('rotate-180');
+                if(textState) textState.innerText = "Tutup Detail";
+                setTimeout(() => details.style.maxHeight = 'none', 300);
+            } else {
+                details.style.maxHeight = details.scrollHeight + "px";
+                details.offsetHeight; 
+                details.classList.add('collapsed');
+                details.style.maxHeight = "0px";
+                details.style.opacity = "0";
+                details.style.paddingTop = "0";
+                details.style.paddingBottom = "0";
+                chevron.classList.add('rotate-180');
+                if(textState) textState.innerText = "Tampilkan Detail";
+            }
+        };
+
+        window.openEMR = function(patientName, rmNumber) {
+            document.getElementById('view-antrean').classList.add('hidden');
+            const emrView = document.getElementById('view-emr');
+            emrView.classList.remove('hidden');
+            emrView.classList.add('flex');
+            
+            const nameEl = document.getElementById('emr-patient-name');
+            const rmEl = document.getElementById('emr-patient-rm');
+            const initialEl = document.getElementById('emr-patient-initial');
+            
+            if(nameEl) nameEl.innerText = patientName;
+            if(rmEl) rmEl.innerText = rmNumber;
+            
+            if(initialEl) {
+                const initials = patientName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+                initialEl.innerText = initials;
+            }
+            
+            // Set default tab active
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabPanes = document.querySelectorAll('.tab-pane');
+            tabBtns.forEach(b => b.classList.remove('active'));
+            tabPanes.forEach(p => p.classList.add('hidden'));
+            
+            const firstTab = document.querySelector('.tab-btn[data-target="tab-tren"]');
+            if(firstTab) {
+                firstTab.classList.add('active');
+                document.getElementById('tab-tren')?.classList.remove('hidden');
+            }
+
+            // Ensure Sidebar layout rendering issues are prevented
+            setTimeout(() => window.dispatchEvent(new Event('resize')), 100);
+        };
+
+        window.backToQueue = function() {
+            document.getElementById('view-emr').classList.add('hidden');
+            document.getElementById('view-emr').classList.remove('flex');
+            document.getElementById('view-antrean').classList.remove('hidden');
+            document.getElementById('btn-back-queue').classList.add('hidden');
+        };
+
+        window.saveAndReturn = function(action) {
+            window.backToQueue();
+            if (action === 'draft') {
+                window.showToast('Draft berhasil disimpan. Pasien selanjutnya dapat dipanggil.', 'info');
+            } else {
+                window.showToast('Pemeriksaan difinalisasi! Siap memanggil pasien berikutnya.', 'success');
+            }
+        };
+
+        window.switchTindakan = function(el, targetId) {
+            document.querySelectorAll('.tindakan-menu-item').forEach(i => i.classList.remove('active'));
+            document.querySelectorAll('.tindakan-content').forEach(c => c.classList.add('hidden'));
+            el.classList.add('active');
+            const target = document.getElementById(targetId);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('block');
+            }
+        };
+
+        // TINDAKAN: Logika array list tabel
+        let tindakanList = [];
+        window.addTindakan = function(kategori) {
+            let desc = '';
+            let tglMata = '';
+            
+            if(kategori === 'Operasi') {
+                const jenis = document.getElementById('op-jenis')?.value || '-';
+                const mata = document.getElementById('op-mata')?.value || '-';
+                const ket = document.getElementById('op-ket')?.value || '-';
+                desc = `${jenis} | Ket: ${ket}`;
+                tglMata = `${document.getElementById('op-tgl')?.value || '-'} / ${mata}`;
+            } else if(kategori === 'Injeksi') {
+                const indikasi = document.getElementById('inj-indikasi')?.value || '-';
+                const obat = document.getElementById('inj-obat')?.value || '-';
+                const mata = document.getElementById('inj-mata')?.value || '-';
+                desc = `Injeksi ${obat} | Indikasi: ${indikasi}`;
+                tglMata = `${document.getElementById('inj-tgl')?.value || '-'} / ${mata}`;
+            } else if(kategori === 'Laser') {
+                const jenis = document.getElementById('lsr-jenis')?.value || '-';
+                const mata = document.getElementById('lsr-mata')?.value || '-';
+                const jumlah = document.getElementById('lsr-jumlah')?.value || '-';
+                desc = `Laser ${jenis} | Jml: ${jumlah}`;
+                tglMata = `- / ${mata}`;
+            } else if(kategori === 'Minor') {
+                const pros = document.getElementById('min-pros')?.value || '-';
+                const descText = document.getElementById('min-desc')?.value || '-';
+                desc = `${pros} | Ket: ${descText}`;
+                tglMata = `${document.getElementById('min-tgl')?.value || '-'} / -`;
+            }
+
+            tindakanList.push({ id: Date.now(), kategori, desc, tglMata });
+            renderTindakanTable();
+            window.showToast(`${kategori} ditambahkan ke Rencana Tindakan`, 'success');
+            
+            // clear form
+            const targetContent = document.getElementById(`tind-${kategori.toLowerCase()}`);
+            if(targetContent) {
+                targetContent.querySelectorAll('input, textarea').forEach(el => el.value = '');
+            }
+        };
+
+        window.removeTindakan = function(id) {
+            tindakanList = tindakanList.filter(t => t.id !== id);
+            renderTindakanTable();
+        };
+
+        function renderTindakanTable() {
+            const tbody = document.getElementById('tindakan-list-table');
+            const count = document.getElementById('tindakan-count');
+            if(!tbody) return;
+            
+            if(count) count.innerText = `${tindakanList.length} Item`;
+
+            if(tindakanList.length === 0) {
+                tbody.innerHTML = `<tr id="tindakan-empty"><td colspan="5" class="px-4 py-8 text-center text-gray-400 font-bold bg-white">Belum ada tindakan direncanakan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = tindakanList.map((t, index) => `
+                <tr class="table-row-hover bg-white transition-colors">
+                    <td class="px-4 py-3 text-center text-xs font-bold text-gray-400">${index + 1}</td>
+                    <td class="px-4 py-3"><span class="bg-gray-100 text-gray-600 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest">${t.kategori}</span></td>
+                    <td class="px-4 py-3 text-xs font-bold text-D">${t.desc}</td>
+                    <td class="px-4 py-3 text-xs font-mono text-gray-500">${t.tglMata}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button type="button" onclick="window.removeTindakan(${t.id})" class="tap text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors"><i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        window.switchResepTab = function(type) {
+            const btnObat = document.getElementById('inner-tab-obat');
+            const btnKacamata = document.getElementById('inner-tab-kacamata');
+            const formObat = document.getElementById('inner-form-obat');
+            const formKacamata = document.getElementById('inner-form-kacamata');
+
+            if (!btnObat || !btnKacamata || !formObat || !formKacamata) return;
+
+            if (type === 'obat') {
+                btnObat.className = 'tap flex-1 py-2.5 text-xs font-black rounded-lg bg-P text-white shadow-sm transition-all flex items-center justify-center gap-2';
+                btnKacamata.className = 'tap flex-1 py-2.5 text-xs font-bold rounded-lg text-gray-500 hover:bg-gray-50 transition-all flex items-center justify-center gap-2';
+                formObat.classList.remove('hidden');
+                formObat.classList.add('flex');
+                formKacamata.classList.add('hidden');
+                formKacamata.classList.remove('flex');
+            } else {
+                btnKacamata.className = 'tap flex-1 py-2.5 text-xs font-black rounded-lg bg-P text-white shadow-sm transition-all flex items-center justify-center gap-2';
+                btnObat.className = 'tap flex-1 py-2.5 text-xs font-bold rounded-lg text-gray-500 hover:bg-gray-50 transition-all flex items-center justify-center gap-2';
+                formKacamata.classList.remove('hidden');
+                formKacamata.classList.add('flex');
+                formObat.classList.add('hidden');
+                formObat.classList.remove('flex');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            // Ensure the banner starts in a collapsed state on load
+            const initialDetails = document.getElementById('patient-banner-details');
+            const initialChevron = document.getElementById('banner-chevron-container');
+            if (initialDetails && initialChevron) {
+                initialDetails.classList.add('collapsed');
+                initialDetails.style.maxHeight = "0px";
+                initialDetails.style.opacity = "0";
+                initialDetails.style.paddingTop = "0";
+                initialDetails.style.paddingBottom = "0";
+                initialChevron.classList.add('rotate-180');
+            }
+
+            // Observer untuk butang kembali (Back Button)
+            const observer = new MutationObserver((mutations) => {
+                mutations.forEach((mutation) => {
+                    if (mutation.target.id === 'view-emr') {
+                        const btnBack = document.getElementById('btn-back-queue');
+                        if (mutation.target.classList.contains('hidden')) {
+                            if (btnBack) btnBack.classList.add('hidden');
+                        } else {
+                            if (btnBack) btnBack.classList.remove('hidden');
+                        }
+                    }
+                });
+            });
+            
+            const viewEmrEl = document.getElementById('view-emr');
+            if (viewEmrEl) {
+                observer.observe(viewEmrEl, { attributes: true, attributeFilter: ['class'] });
+            }
+
+            /* ==========================================
+               2. LOGIKA TAB & NAVIGASI GLOBAL
+            ========================================== */
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabPanes = document.querySelectorAll('.tab-pane');
+            const mainScroll = document.getElementById('main-scroll');
+
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tabBtns.forEach(b => b.classList.remove('active', 'bg-E8F2FF', 'border-l-4'));
+                    tabPanes.forEach(p => p.classList.add('hidden'));
+                    
+                    btn.classList.add('active');
+                    const targetId = btn.getAttribute('data-target');
+                    const targetElement = document.getElementById(targetId);
+                    if (targetElement) targetElement.classList.remove('hidden');
+
+                    if(targetId === 'tab-klinis') { setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 50); }
+                    if(mainScroll) mainScroll.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+
+            /* ==========================================
+               3. CHART.JS (TREN TIO)
+            ========================================== */
+            const tioChartEl = document.getElementById('tioChart');
+            if (tioChartEl) {
+                const ctx = tioChartEl.getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun (Op)', 'Jul', 'Agu'],
+                        datasets: [
+                            { label: 'TIO OD', data: [28, 27, 26, 29, 30, 14, 13, 12], borderColor: '#1A5FA8', backgroundColor: '#1A5FA8', tension: 0.4, borderWidth: 2, pointRadius: 4 },
+                            { label: 'TIO OS', data: [25, 25, 24, 24, 23, 22, 21, 20], borderColor: '#16A34A', backgroundColor: '#16A34A', tension: 0.4, borderWidth: 2, pointRadius: 4 }
+                        ]
+                    },
+                    options: { 
+                        responsive: true, maintainAspectRatio: false, 
+                        scales: { y: { min: 10, max: 35, grid: { borderDash: [5, 5] }, ticks: { font: { size: 10 } } }, x: { grid: { display: false }, ticks: { font: { size: 10 } } } }, 
+                        plugins: { legend: { position: 'bottom', labels: { font: { family: 'Plus Jakarta Sans', weight: 'bold', size: 10 }, boxWidth: 10 } } } 
+                    }
+                });
+            }
+
+            /* ==========================================
+               4. KLINIS: ANAMNESIS MULTI-SELECT
+            ========================================== */
+            function setupMultiSelect(inputId, dropId, tagsId, options) {
+                const input = document.getElementById(inputId);
+                const drop = document.getElementById(dropId);
+                const tagsCont = document.getElementById(tagsId);
+                let selected = [];
+
+                if (!input || !drop || !tagsCont) return;
+
+                function render() {
+                    tagsCont.innerHTML = selected.map(s => `<div class="flex items-center bg-gray-100 text-D text-[10px] font-black px-2 py-1 rounded shadow-sm"><span class="mr-1">${s}</span><button type="button" data-val="${s}" class="tag-rm hover:text-red-500 transition-colors"><i data-lucide="x" class="w-3 h-3 pointer-events-none"></i></button></div>`).join('');
+                    if (window.lucide) window.lucide.createIcons();
+                    drop.innerHTML = options.filter(o => !selected.includes(o) && o.toLowerCase().includes(input.value.toLowerCase()))
+                        .map(o => `<li class="px-4 py-2 hover:bg-L cursor-pointer transition-colors" data-val="${o}">${o}</li>`).join('');
+                }
+
+                input.addEventListener('focus', () => { render(); drop.classList.remove('hidden'); });
+                input.addEventListener('input', render);
+                drop.addEventListener('click', (e) => {
+                    if(e.target.tagName === 'LI') { selected.push(e.target.dataset.val); input.value = ''; drop.classList.add('hidden'); render(); }
+                });
+                tagsCont.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.tag-rm');
+                    if(btn) { selected = selected.filter(s => s !== btn.dataset.val); render(); }
+                });
+                document.addEventListener('click', (e) => { if(!e.target.closest('#' + inputId.replace('input-', 'ms-'))) drop.classList.add('hidden'); });
+            }
+
+            setupMultiSelect('input-mata', 'drop-mata', 'tags-mata', ['Glaukoma', 'Katarak', 'Pterygium', 'Ablasio Retina', 'Uveitis']);
+            setupMultiSelect('input-sistemik', 'drop-sistemik', 'tags-sistemik', ['Hipertensi', 'Diabetes Melitus', 'Asma', 'Penyakit Jantung']);
+            setupMultiSelect('input-alergi', 'drop-alergi', 'tags-alergi', ['Penisilin', 'Sulfa', 'Udang', 'Kacang', 'Debu']);
+
+            /* ==========================================
+               5. KLINIS: OBJEKTIF & MODAL TEMUAN (12 BAGIAN DENGAN TAMBAHAN)
+            ========================================== */
+            const findingsData = {
+                Konjungtiva: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Hiperemia", value: "Hiperemia", normal: false, icd10: "H10.9", fields: [{ label: "Grade", type: "select", name: "grade", options: ["1", "2", "3", "4"] }] }, 
+                    { text: "Pterygium", value: "Pterygium", normal: false, icd10: "H11.0", fields: [{ label: "Grade", type: "select", name: "grade", options: ["1", "2", "3", "4"] }] }
+                ],
+                Kornea: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Edema", value: "Edema", normal: false, icd10: "H18.1", fields: [{label: "Keparahan", type: "select", name:"kep", options:["Ringan", "Sedang", "Berat"]}] }, 
+                    { text: "Ulkus", value: "Ulkus", normal: false, icd10: "H16.0", fields: [{ label: "Lokasi", type: "text", name: "lokasi" }] }
+                ],
+                Sklera: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Ikterik", value: "Ikterik", normal: false, icd10: "R17" }, 
+                    { text: "Skleritis", value: "Skleritis", normal: false, icd10: "H15.0" }
+                ],
+                Lensa: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Katarak", value: "Katarak", normal: false, icd10: "H26.9", fields: [{ label: "Tipe", type: "select", name: "tipe", options: ["Nuklir", "Kortikal", "Subkapsular"] }] }, 
+                    { text: "Pseudofakia", value: "Pseudofakia", normal: true }
+                ],
+                Vitreous: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Floaters", value: "Floaters", normal: false, icd10: "H43.39" }, 
+                    { text: "Perdarahan", value: "Perdarahan Vitreous", normal: false, icd10: "H43.1" }
+                ],
+                Makula: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Degenerasi", value: "Degenerasi Makula", normal: false, icd10: "H35.30", fields: [{label: "Tipe", type: "select", name: "tipe", options: ["Kering (Dry)", "Basah (Wet)"]}] }, 
+                    { text: "Edema", value: "Edema Makula", normal: false, icd10: "H35.81" }
+                ],
+                Retina: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Ablasio", value: "Ablasio Retina", normal: false, icd10: "H33.2", fields:[{label: "Kuadran", type:"text", name:"lokasi"}] }, 
+                    { text: "Retinopati Diabetik", value: "Retinopati Diabetik", normal: false, icd10: "E11.3" }
+                ],
+                Palpebra: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Edema", value: "Edema Palpebra", normal: false, icd10: "H02.84" }, 
+                    { text: "Hordeolum", value: "Hordeolum", normal: false, icd10: "H00.0", fields: [{label: "Lokasi", type: "select", name: "lokasi", options:["Superior", "Inferior"]}] }
+                ],
+                Iris: [
+                    { text: "Normal", value: "Normal", normal: true }, 
+                    { text: "Sinekia", value: "Sinekia", normal: false, icd10: "H21.5", fields: [{label: "Tipe", type: "select", name: "tipe", options: ["Anterior", "Posterior"]}] }, 
+                    { text: "Iritis", value: "Iritis", normal: false, icd10: "H20.0" }
+                ],
+                Pupil: [
+                    { text: "Normal (Isokor)", value: "Normal", normal: true }, 
+                    { text: "Anisokoria", value: "Anisokoria", normal: false, icd10: "H57.02" }, 
+                    { text: "Midriasis", value: "Midriasis", normal: false, icd10: "H57.04" }
+                ],
+                "Gerak Bola Mata": [
+                    { text: "Bebas ke segala arah", value: "Bebas", normal: true },
+                    { text: "Terbatas", value: "Terbatas", normal: false, icd10: "H51.9", fields: [{label: "Arah", type: "text", name: "arah"}] },
+                    { text: "Strabismus", value: "Strabismus", normal: false, icd10: "H50.9" }
+                ],
+                "Buta Warna (Ishihara)": [
+                    { text: "Normal", value: "Normal", normal: true },
+                    { text: "Parsial / Buta Warna Sebagian", value: "Parsial", normal: false, icd10: "H53.5" },
+                    { text: "Total", value: "Total", normal: false, icd10: "H53.5" }
+                ]
+            };
+            const examParts = Object.keys(findingsData);
+            let klinisSummary = [];
+            let activeKlinisSelect = null;
+
+            const klinisContainerOD = document.getElementById('klinis-od-container');
+            const klinisContainerOS = document.getElementById('klinis-os-container');
+
+            if (klinisContainerOD && klinisContainerOS) {
+                // Initialize OD Dropdowns
+                klinisContainerOD.innerHTML = examParts.map(part => `
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">${part}</label>
+                        <select class="inp-satu py-2 text-sm obj-select bg-gray-50 font-normal" data-eye="OD" data-part="${part}">
+                            <option value="">-- Pilih --</option>
+                            ${findingsData[part].map(o => `<option value="${o.value}" data-norm="${o.normal}" data-idx="${findingsData[part].indexOf(o)}">${o.text}</option>`).join('')}
+                        </select>
+                    </div>
+                `).join('');
+
+                // Initialize OS Dropdowns
+                klinisContainerOS.innerHTML = examParts.map(part => `
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1.5">${part}</label>
+                        <select class="inp-satu py-2 text-sm obj-select bg-gray-50 font-normal" data-eye="OS" data-part="${part}">
+                            <option value="">-- Pilih --</option>
+                            ${findingsData[part].map(o => `<option value="${o.value}" data-norm="${o.normal}" data-idx="${findingsData[part].indexOf(o)}">${o.text}</option>`).join('')}
+                        </select>
+                    </div>
+                `).join('');
+
+                document.querySelectorAll('.obj-select').forEach(sel => {
+                    sel.addEventListener('change', (e) => {
+                        const opt = e.target.options[e.target.selectedIndex];
+                        const eye = e.target.dataset.eye;
+                        const part = e.target.dataset.part;
+                        if(!e.target.value) return;
+
+                        if(opt.dataset.norm === 'true') {
+                            klinisSummary = klinisSummary.filter(item => !(item.eye === eye && item.part === part));
+                            renderKlinisTable();
+                        } else {
+                            activeKlinisSelect = e.target;
+                            const fData = findingsData[part][opt.dataset.idx];
+                            
+                            const titleEl = document.getElementById('klinis-modal-title');
+                            const subtitleEl = document.getElementById('klinis-modal-subtitle');
+                            const icdEl = document.getElementById('klinis-modal-icd');
+                            const notesEl = document.getElementById('klinis-modal-notes');
+                            const fieldsEl = document.getElementById('klinis-modal-fields');
+                            
+                            if (titleEl) titleEl.innerText = part;
+                            if (subtitleEl) subtitleEl.innerText = `${eye} - ${opt.value}`;
+                            if (icdEl) icdEl.value = fData.icd10 || '-';
+                            if (notesEl) notesEl.value = '';
+                            
+                            if (fieldsEl) {
+                                fieldsEl.innerHTML = (fData.fields || []).map(f => {
+                                    if(f.type === 'select') return `<div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">${f.label}</label><select name="${f.name}" class="inp-satu py-2 text-xs">${f.options.map(o => `<option value="${o}">${o}</option>`).join('')}</select></div>`;
+                                    return `<div><label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5">${f.label}</label><input type="text" name="${f.name}" class="inp-satu py-2 text-xs"></div>`;
+                                }).join('');
+                            }
+
+                            document.getElementById('klinis-modal')?.classList.add('visible');
+                        }
+                    });
+                });
+            }
+
+            document.getElementById('klinis-modal-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!activeKlinisSelect) return;
+                
+                const eye = activeKlinisSelect.dataset.eye;
+                const part = activeKlinisSelect.dataset.part;
+                const finding = activeKlinisSelect.value;
+                const icd = document.getElementById('klinis-modal-icd')?.value || '';
+                const notes = document.getElementById('klinis-modal-notes')?.value || '';
+                
+                let detailArr = [];
+                for(let [key, val] of new FormData(e.target).entries()) { if(val && key !== 'catatan') detailArr.push(`${key}: ${val}`); }
+                if(notes) detailArr.push(`Cat: ${notes}`);
+                
+                const newData = { id: Date.now(), eye, part, finding, detailText: detailArr.join(', ') || '-', icd, icd9: '-' }; 
+                const existingIdx = klinisSummary.findIndex(item => item.eye === eye && item.part === part);
+                if(existingIdx > -1) klinisSummary[existingIdx] = newData; else klinisSummary.push(newData);
+
+                renderKlinisTable();
+                window.showToast('Temuan berhasil disimpan', 'success');
+                document.getElementById('klinis-modal')?.classList.remove('visible');
+            });
+
+            document.getElementById('klinis-modal-close')?.addEventListener('click', () => {
+                if (activeKlinisSelect) activeKlinisSelect.value = ''; 
+                document.getElementById('klinis-modal')?.classList.remove('visible');
+            });
+
+            function renderKlinisTable() {
+                const tbody = document.getElementById('klinis-summary-table');
+                if(!tbody) return;
+                if(klinisSummary.length === 0) { tbody.innerHTML = `<tr id="klinis-empty-row"><td colspan="7" class="px-4 py-8 text-center text-gray-400 text-xs italic">Daftar temuan abnormal akan terisi otomatis.</td></tr>`; return; }
+                tbody.innerHTML = klinisSummary.map((item, index) => `
+                    <tr class="table-row-hover bg-white transition-colors border-b border-gray-100">
+                        <td class="px-4 py-3 text-xs text-gray-500 text-center">${index + 1}</td>
+                        <td class="px-4 py-3 font-black text-D text-xs">${item.eye}</td>
+                        <td class="px-4 py-3 font-bold text-P text-xs">${item.part}: ${item.finding}</td>
+                        <td class="px-4 py-3 text-[10px] text-gray-500 max-w-[150px] truncate" title="${item.detailText}">${item.detailText}</td>
+                        <td class="px-4 py-3 text-[10px] font-mono text-gray-500">${item.icd9}</td>
+                        <td class="px-4 py-3 text-[10px] font-mono text-P"><span class="bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded">${item.icd}</span></td>
+                        <td class="px-4 py-3 text-center"><button type="button" class="tap text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-colors del-klinis-btn" data-id="${item.id}" data-eye="${item.eye}" data-part="${item.part}"><i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i></button></td>
+                    </tr>
+                `).join('');
+                
+                document.querySelectorAll('.del-klinis-btn').forEach(btn => btn.addEventListener('click', (e) => {
+                    const id = parseInt(e.target.dataset.id);
+                    klinisSummary = klinisSummary.filter(item => item.id !== id);
+                    const sel = document.querySelector(`.obj-select[data-eye="${e.target.dataset.eye}"][data-part="${e.target.dataset.part}"]`);
+                    if (sel) sel.value = '';
+                    renderKlinisTable();
+                }));
+                if (window.lucide) window.lucide.createIcons();
+            }
+
+            /* ==========================================
+               6. KLINIS: CANVAS ANOTASI
+            ========================================== */
+            function setupCanvasDrawing(side) {
+                const canvas = document.getElementById(`canvas-${side}`);
+                if(!canvas) return;
+                const ctx = canvas.getContext('2d');
+                let isDrawing = false, currentPath = [], annotations = [], color = '#1A5FA8', lineWidth = 3;
+
+                const resizeCanvas = () => { canvas.width = canvas.parentElement.offsetWidth; canvas.height = canvas.parentElement.offsetHeight; redraw(); };
+                window.addEventListener('resize', resizeCanvas); setTimeout(resizeCanvas, 300);
+
+                const getPos = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    const x = e.clientX ? e.clientX - rect.left : e.touches[0].clientX - rect.left;
+                    const y = e.clientY ? e.clientY - rect.top : e.touches[0].clientY - rect.top;
+                    return { x, y };
+                };
+
+                const startDraw = (e) => { e.preventDefault(); isDrawing = true; currentPath = [getPos(e)]; };
+                const draw = (e) => {
+                    if(!isDrawing) return; e.preventDefault(); currentPath.push(getPos(e)); redraw();
+                    ctx.strokeStyle = color; ctx.lineWidth = lineWidth; ctx.lineCap = "round"; ctx.lineJoin = "round";
+                    ctx.beginPath(); ctx.moveTo(currentPath[0].x, currentPath[0].y);
+                    currentPath.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
+                };
+                const stopDraw = () => {
+                    if(!isDrawing) return; isDrawing = false;
+                    if(currentPath.length > 2) { annotations.push({ path: currentPath, color, lineWidth, desc: "" }); renderAnnotationTable(); }
+                    currentPath = []; redraw();
+                };
+
+                const redraw = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    annotations.forEach((anno, i) => {
+                        ctx.strokeStyle = anno.color; ctx.lineWidth = anno.lineWidth; ctx.lineCap = "round"; ctx.lineJoin = "round";
+                        ctx.beginPath();
+                        if(anno.path.length > 0) {
+                            ctx.moveTo(anno.path[0].x, anno.path[0].y);
+                            for(let j=1; j<anno.path.length; j++) ctx.lineTo(anno.path[j].x, anno.path[j].y);
+                        }
+                        ctx.stroke();
+                        if(anno.path.length > 0) {
+                            const nx = anno.path[0].x, ny = anno.path[0].y;
+                            ctx.fillStyle = anno.color; ctx.beginPath(); ctx.arc(nx, ny - 10, 8, 0, Math.PI*2); ctx.fill();
+                            ctx.fillStyle = 'white'; ctx.font = 'bold 9px Plus Jakarta Sans'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                            ctx.fillText(i+1, nx, ny - 9.5);
+                        }
+                    });
+                };
+
+                canvas.addEventListener('mousedown', startDraw); canvas.addEventListener('mousemove', draw); canvas.addEventListener('mouseup', stopDraw); canvas.addEventListener('mouseleave', stopDraw);
+                canvas.addEventListener('touchstart', startDraw); canvas.addEventListener('touchmove', draw); canvas.addEventListener('touchend', stopDraw);
+
+                const controlsCont = document.getElementById(`controls-${side}`);
+                if (controlsCont) {
+                    controlsCont.innerHTML = `
+                        <div class="flex gap-2 items-center">
+                            <button type="button" class="tap w-5 h-5 rounded-full border-2 border-white shadow-sm color-btn" style="background-color:#1A5FA8" data-c="#1A5FA8"></button>
+                            <button type="button" class="tap w-5 h-5 rounded-full border-2 border-white shadow-sm color-btn" style="background-color:#ef4444" data-c="#ef4444"></button>
+                            <button type="button" class="tap w-5 h-5 rounded-full border-2 border-white shadow-sm color-btn" style="background-color:#10b981" data-c="#10b981"></button>
+                        </div>
+                        <button type="button" class="tap text-[9px] px-3 py-1 font-black uppercase tracking-widest text-red-500 bg-red-50 hover:bg-red-100 rounded-md clear-btn">Reset</button>
+                    `;
+                    controlsCont.querySelectorAll('.color-btn').forEach(b => b.addEventListener('click', (e) => color = e.target.dataset.c));
+                    controlsCont.querySelector('.clear-btn').addEventListener('click', () => { annotations = []; redraw(); renderAnnotationTable(); });
+                }
+
+                const tableCont = document.getElementById(`annotations-${side}`);
+                const renderAnnotationTable = () => {
+                    if(!tableCont) return;
+                    if(annotations.length === 0) { tableCont.innerHTML = ''; return; }
+                    tableCont.innerHTML = `
+                        <table class="w-full text-[10px] mt-2 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                            <thead class="bg-gray-50"><tr><th class="p-2 w-8 text-center text-gray-400">No</th><th class="p-2 text-left text-gray-400">Deskripsi</th><th class="p-2 w-10"></th></tr></thead>
+                            <tbody class="divide-y divide-gray-100">
+                                ${annotations.map((a, i) => `
+                                    <tr class="table-row-hover">
+                                        <td class="p-2 text-center font-black text-sm" style="color:${a.color}">${i+1}</td>
+                                        <td class="p-1.5"><input type="text" value="${a.desc}" class="inp-satu py-1.5 px-2 text-[10px] desc-input" data-idx="${i}" placeholder="Ket..."></td>
+                                        <td class="p-1.5 text-center"><button type="button" class="tap text-red-500 hover:bg-red-50 p-1.5 rounded-lg rm-anno-btn" data-idx="${i}"><i data-lucide="x" class="w-3 h-3 pointer-events-none"></i></button></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    `;
+                    tableCont.querySelectorAll('.desc-input').forEach(inp => inp.addEventListener('change', (e) => annotations[e.target.dataset.idx].desc = e.target.value));
+                    tableCont.querySelectorAll('.rm-anno-btn').forEach(btn => btn.addEventListener('click', (e) => { annotations.splice(e.target.dataset.idx, 1); redraw(); renderAnnotationTable(); }));
+                    if (window.lucide) window.lucide.createIcons();
+                };
+            }
+            // Inisialisasi kanvas
+            setupCanvasDrawing('od'); setupCanvasDrawing('os');
+
+            /* ==========================================
+               7. PENUNJANG LOGIC DENGAN STATUS & LIHAT
+            ========================================== */
+            const searchPenunjang = document.getElementById('search-penunjang');
+            const dropPenunjang = document.getElementById('dropdown-penunjang');
+            const listOptions = document.getElementById('list-penunjang-options');
+            const tbodyPenunjang = document.getElementById('table-penunjang-body');
+            
+            const dbPenunjang = [
+                {n: 'OCT Makula', t: 'Oftalmologi'}, {n: 'OCT RNFL (Glaukoma)', t: 'Oftalmologi'}, 
+                {n: 'Lapang Pandang (Humphrey)', t: 'Oftalmologi'}, {n: 'Biometri IOL Master', t: 'Oftalmologi'},
+                {n: 'Foto Fundus', t: 'Oftalmologi'}, {n: 'Gula Darah Puasa', t: 'Laboratorium'}, 
+                {n: 'Darah Lengkap', t: 'Laboratorium'}, {n: 'HbA1c', t: 'Laboratorium'}
+            ];
+            
+            let penunjangCart = [
+                { n: 'OCT Makula', t: 'Oftalmologi', status: 'Selesai' },
+                { n: 'Gula Darah Puasa', t: 'Laboratorium', status: 'Proses Lab' }
+            ];
+
+            const renderPenunjangDropdown = (filter = '') => {
+                if(!listOptions) return;
+                const html = dbPenunjang.filter(o => o.n.toLowerCase().includes(filter.toLowerCase()) && !penunjangCart.some(c => c.n === o.n))
+                    .map(o => `<li class="px-5 py-3 hover:bg-L cursor-pointer" data-n="${o.n}" data-t="${o.t}"><strong>${o.n}</strong> <span class="text-[9px] text-gray-400 float-right bg-gray-50 px-2 py-0.5 rounded uppercase">${o.t}</span></li>`).join('');
+                listOptions.innerHTML = html || '<li class="px-5 py-3 text-gray-400">Tidak ditemukan...</li>';
+            };
+
+            const renderPenunjangCart = () => {
+                if(!tbodyPenunjang) return;
+                if(penunjangCart.length === 0) {
+                    tbodyPenunjang.innerHTML = `<tr id="empty-penunjang"><td colspan="4" class="px-5 py-6 text-center text-gray-400 font-bold bg-white">Belum ada permintaan terinput.</td></tr>`; return;
+                }
+                tbodyPenunjang.innerHTML = penunjangCart.map((item, i) => {
+                    const isDone = item.status === 'Selesai';
+                    const statusClass = isDone ? 'text-S bg-green-50 border-green-200' : 'text-orange-500 bg-orange-50 border-orange-200';
+                    const actionBtn = isDone 
+                        ? `<button type="button" class="tap text-P hover:bg-blue-50 p-1.5 rounded-lg font-bold flex items-center justify-center gap-1 mx-auto w-full transition-colors border border-transparent hover:border-blue-100" onclick="window.showToast('Membuka detail hasil pemeriksaan', 'info')"><i data-lucide="eye" class="w-3.5 h-3.5 pointer-events-none"></i> Lihat</button>`
+                        : `<button type="button" class="tap text-red-500 hover:bg-red-50 p-1.5 rounded-lg font-bold flex items-center justify-center gap-1 mx-auto w-full transition-colors border border-transparent hover:border-red-100" onclick="window.removePenunjang(${i})"><i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i> Batal</button>`;
+
+                    return `
+                    <tr class="table-row-hover bg-white transition-colors">
+                        <td class="px-5 py-3 font-black text-D">${item.n}</td>
+                        <td class="px-5 py-3"><span class="bg-gray-100 text-gray-500 font-bold px-2 py-1 rounded text-[9px] uppercase tracking-widest">${item.t}</span></td>
+                        <td class="px-5 py-3 text-center"><span class="px-2 py-1 rounded text-[9px] font-black uppercase tracking-widest border ${statusClass}">${item.status}</span></td>
+                        <td class="px-5 py-3">${actionBtn}</td>
+                    </tr>
+                    `
+                }).join('');
+                if (window.lucide) window.lucide.createIcons();
+            };
+
+            window.removePenunjang = (idx) => { penunjangCart.splice(idx, 1); renderPenunjangCart(); if(searchPenunjang) renderPenunjangDropdown(searchPenunjang.value); };
+
+            searchPenunjang?.addEventListener('focus', () => { renderPenunjangDropdown(searchPenunjang.value); dropPenunjang?.classList.remove('hidden'); });
+            searchPenunjang?.addEventListener('input', (e) => renderPenunjangDropdown(e.target.value));
+            document.addEventListener('click', (e) => { if(searchPenunjang && !searchPenunjang.contains(e.target) && dropPenunjang && !dropPenunjang.contains(e.target)) dropPenunjang.classList.add('hidden'); });
+            
+            listOptions?.addEventListener('click', (e) => {
+                const li = e.target.closest('li');
+                if(li && li.dataset.n) {
+                    penunjangCart.push({ n: li.dataset.n, t: li.dataset.t, status: 'Draft Baru' });
+                    if(searchPenunjang) searchPenunjang.value = ''; 
+                    dropPenunjang?.classList.add('hidden');
+                    renderPenunjangCart(); renderPenunjangDropdown('');
+                    window.showToast('Permintaan Penunjang Ditambahkan', 'success');
+                }
+            });
+
+            renderPenunjangCart();
+
+            // LOGIKA DAFTAR RESEP KESELURUHAN
+            let mainPrescriptionList = [];
+            const mainResepContainer = document.getElementById('prescription-list');
+            const drugCountDisplay = document.getElementById('drug-count');
+
+            function renderMainPrescriptions() {
+                if(!mainResepContainer) return;
+                const empty = document.getElementById('empty-state');
+                
+                if(drugCountDisplay) drugCountDisplay.innerText = `${mainPrescriptionList.length} Item`;
+
+                if(mainPrescriptionList.length === 0) { 
+                    if(empty) empty.style.display = 'flex'; 
+                    mainResepContainer.innerHTML = ''; 
+                    if(empty) mainResepContainer.appendChild(empty); 
+                    return; 
+                }
+                
+                if(empty) empty.style.display = 'none';
+
+                mainResepContainer.innerHTML = mainPrescriptionList.map(p => {
+                    if(p.type === 'glasses') {
+                        let lensType = p.data.lensType || 'Single Vision';
+                        return `
+                        <div class="bg-[#F8FAFC] p-4 md:p-5 rounded-2xl border border-gray-200 shadow-sm flex flex-col sm:flex-row justify-between items-start gap-4 animate-slide-up">
+                            <div class="flex-1 w-full overflow-x-auto">
+                                <h4 class="font-black text-D mb-3 flex items-center gap-2"><div class="p-1.5 bg-P text-white rounded"><i data-lucide="glasses" class="w-4 h-4"></i></div> Resep Kacamata</h4>
+                                <table class="w-full text-[10px] text-center border-collapse bg-white border border-gray-200 rounded-lg overflow-hidden min-w-[400px]">
+                                    <thead class="bg-gray-100 text-gray-500 font-bold uppercase">
+                                        <tr><th class="p-1.5 border border-gray-200">Mata</th><th class="p-1.5 border border-gray-200">SPH</th><th class="p-1.5 border border-gray-200">CYL</th><th class="p-1.5 border border-gray-200">AXIS</th><th class="p-1.5 border border-gray-200">ADD</th></tr>
+                                    </thead>
+                                    <tbody class="font-mono font-bold text-D">
+                                        <tr><td class="p-1.5 border border-gray-200 bg-gray-50">OD</td><td class="p-1.5 border border-gray-200">${p.data.od.sph || '-'}</td><td class="p-1.5 border border-gray-200">${p.data.od.cyl || '-'}</td><td class="p-1.5 border border-gray-200">${p.data.od.axis || '-'}</td><td class="p-1.5 border border-gray-200">${p.data.od.add || '-'}</td></tr>
+                                        <tr><td class="p-1.5 border border-gray-200 bg-gray-50">OS</td><td class="p-1.5 border border-gray-200">${p.data.os.sph || '-'}</td><td class="p-1.5 border border-gray-200">${p.data.os.cyl || '-'}</td><td class="p-1.5 border border-gray-200">${p.data.os.axis || '-'}</td><td class="p-1.5 border border-gray-200">${p.data.os.add || '-'}</td></tr>
+                                    </tbody>
+                                </table>
+                                <div class="flex gap-2 mt-3 text-[9px] font-bold text-gray-500 uppercase tracking-widest">
+                                    <span class="bg-white border border-gray-200 px-2 py-1 rounded">PD: <span class="text-P">${p.data.pd || '-'} mm</span></span>
+                                    <span class="bg-white border border-gray-200 px-2 py-1 rounded">Lensa: <span class="text-P">${lensType}</span></span>
+                                </div>
+                            </div>
+                            <button type="button" onclick="window.removeMainPrescription(${p.id})" class="tap p-2 text-red-500 hover:bg-red-100 rounded-lg shrink-0"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
+                        </div>`;
+                    } else {
+                        return `
+                        <div class="bg-white p-4 md:p-5 rounded-2xl border border-gray-200 shadow-sm flex justify-between items-center animate-slide-up">
+                            <div>
+                                <h4 class="font-black text-D text-sm md:text-base flex items-center gap-2"><div class="p-1.5 bg-blue-50 text-P rounded"><i data-lucide="pill" class="w-4 h-4"></i></div> ${p.name}</h4>
+                                <p class="text-[11px] md:text-xs font-bold text-P mt-2 bg-L inline-block px-2 py-0.5 rounded">Signa: ${p.dosage}</p>
+                                ${p.notes ? `<p class="text-[10px] font-bold text-gray-500 mt-2"><i data-lucide="info" class="w-3 h-3 inline mr-1 text-G"></i>${p.notes}</p>` : ''}
+                            </div>
+                            <button type="button" onclick="window.removeMainPrescription(${p.id})" class="tap p-2 text-red-500 hover:bg-red-100 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i></button>
+                        </div>`;
+                    }
+                }).join('');
+                if (window.lucide) window.lucide.createIcons();
+            }
+
+            window.removeMainPrescription = (id) => {
+                mainPrescriptionList = mainPrescriptionList.filter(p => p.id !== id);
+                renderMainPrescriptions();
+            };
+
+            // LOGIKA PENCARIAN OBAT
+            const drugDatabase = ['Timolol 0.5% ED', 'Latanoprost 0.005% ED', 'Cendo Xitrol ED', 'Cendo Fenicol EO', 'Cendo Lyteers', 'Levofloxacin ED', 'Amlodipine 10mg', 'Metformin 500mg'];
+            const resepSearch = document.getElementById('resep-search');
+            const resepDrop = document.getElementById('resep-dropdown');
+            
+            resepSearch?.addEventListener('focus', () => {
+                if(resepSearch.value.trim().length >= 2) resepDrop?.classList.remove('hidden');
+            });
+            
+            resepSearch?.addEventListener('input', (e) => { 
+                const query = e.target.value;
+                if(!resepDrop) return;
+                
+                if(query.trim().length < 2) { 
+                    resepDrop.classList.add('hidden'); 
+                    return; 
+                }
+                
+                const res = drugDatabase.filter(d => d.toLowerCase().includes(query.toLowerCase()));
+                const optionsUl = document.getElementById('resep-options');
+                if(optionsUl) {
+                    if(res.length > 0) {
+                        optionsUl.innerHTML = res.map(d => `<li class="px-4 py-2.5 hover:bg-L cursor-pointer text-xs font-bold text-D border-b border-gray-100 last:border-0" onclick="window.selectDrug('${d}')"><i data-lucide="pill" class="w-3 h-3 inline-block mr-2 text-P"></i>${d}</li>`).join('');
+                        if (window.lucide) window.lucide.createIcons(); 
+                        resepDrop.classList.remove('hidden');
+                    } else {
+                        optionsUl.innerHTML = `<li class="p-3 text-center text-gray-400 text-xs font-bold">Obat tidak ditemukan.</li>`;
+                        resepDrop.classList.remove('hidden');
+                    }
+                }
+            });
+            
+            document.addEventListener('click', (e) => { 
+                if(resepSearch && !resepSearch.contains(e.target) && resepDrop && !resepDrop.contains(e.target)) resepDrop.classList.add('hidden'); 
+            });
+            
+            window.selectDrug = (name) => { 
+                if(resepSearch) resepSearch.value = name; 
+                if(resepDrop) resepDrop.classList.add('hidden'); 
+            }
+
+            // SIMPAN OBAT
+            document.getElementById('resep-btn-simpan')?.addEventListener('click', () => {
+                if (!resepSearch) return;
+                const name = resepSearch.value; if(!name) return window.showToast("Pilih nama obat!", "error");
+                
+                const freq = document.getElementById('resep-freq')?.value || ''; 
+                const qty = document.getElementById('resep-qty')?.value || '';
+                const unit = document.getElementById('resep-unit')?.value || ''; 
+                const route = document.getElementById('resep-route')?.value || '';
+                const notes = document.getElementById('resep-notes')?.value || '';
+                
+                const dosage = `${freq} ${qty} ${unit} (${route})`;
+                
+                mainPrescriptionList.push({ id: Date.now(), type: 'drug', name, dosage, notes });
+                renderMainPrescriptions();
+                
+                resepSearch.value = '';
+                if(document.getElementById('resep-notes')) document.getElementById('resep-notes').value = '';
+                window.showToast('Obat ditambahkan ke daftar resep', 'success');
+            });
+
+            // SIMPAN KACAMATA
+            const kacamataModal = document.getElementById('kacamata-modal');
+            document.getElementById('kacamata-btn-batal')?.addEventListener('click', () => kacamataModal?.classList.remove('visible'));
+            document.getElementById('kacamata-modal-close')?.addEventListener('click', () => kacamataModal?.classList.remove('visible'));
+
+            document.getElementById('kacamata-btn-simpan')?.addEventListener('click', () => {
+                const data = {
+                    od: { sph: document.getElementById('kac-od-sph')?.value, cyl: document.getElementById('kac-od-cyl')?.value, axis: document.getElementById('kac-od-axis')?.value, add: document.getElementById('kac-od-add')?.value },
+                    os: { sph: document.getElementById('kac-os-sph')?.value, cyl: document.getElementById('kac-os-cyl')?.value, axis: document.getElementById('kac-os-axis')?.value, add: document.getElementById('kac-os-add')?.value },
+                    pd: document.getElementById('inner-pd-slider')?.value,
+                    lensType: document.getElementById('kac-lens-type')?.value
+                };
+
+                if(!data.od.sph && !data.os.sph) return window.showToast("Harap isi nilai minimal SPH!", "error");
+
+                mainPrescriptionList.push({ id: Date.now(), type: 'glasses', data });
+                renderMainPrescriptions();
+
+                // Reset
+                ['kac-od-sph','kac-od-cyl','kac-od-axis','kac-od-add','kac-os-sph','kac-os-cyl','kac-os-axis','kac-os-add'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) el.value = '';
+                });
+                
+                kacamataModal?.classList.remove('visible');
+                window.showToast('Resep kacamata ditambahkan ke daftar', 'success');
+            });
+
+        });
+    </script>
+</body>
+</html>

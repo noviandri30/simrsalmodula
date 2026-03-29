@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - HRIS & Credentialing Simulation</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F8F9FA',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 10px rgba(0, 0, 0, 0.03)',
+                        'hover': '0 10px 30px rgba(35, 95, 148, 0.10)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Roboto', sans-serif; background-color: #F8F9FA; }
+        h1, h2, h3, h4, .font-display { font-family: 'Poppins', sans-serif; }
+        
+        .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 20px; }
+        
+        .table-row-hover:hover { background-color: #F0F9FF; }
+
+        /* Tabs Style */
+        .tab-btn {
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #6b7280;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab-btn:hover { color: #235F94; background-color: #f9fafb; }
+        .tab-btn.active {
+            color: #235F94;
+            border-bottom-color: #235F94;
+            font-weight: 700;
+            background-color: #eff6ff;
+        }
+        
+        .tab-content { display: none; animation: fadeIn 0.3s ease-out; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Scanning Animation */
+        .scan-overlay {
+            position: fixed; inset: 0; background: rgba(1, 49, 95, 0.8);
+            backdrop-filter: blur(4px); z-index: 100; display: none;
+            flex-direction: column; align-items: center; justify-content: center; color: white;
+        }
+        .scan-line {
+            width: 300px; height: 4px; background: #CFA766;
+            box-shadow: 0 0 20px #CFA766; position: relative;
+            animation: scanMove 2s infinite ease-in-out;
+        }
+        @keyframes scanMove {
+            0%, 100% { transform: translateY(-100px); }
+            50% { transform: translateY(100px); }
+        }
+
+        /* Category Card Hover */
+        .cat-card:hover { border-color: #235F94; background-color: #F0F9FF; transform: translateY(-2px); }
+
+        /* Sidebar Style */
+        .nav-item {
+            color: rgba(255, 255, 255, 0.6);
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+        .nav-item:hover { background-color: rgba(255, 255, 255, 0.1); color: #ffffff; }
+        .nav-item.active {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            font-weight: 700;
+            border-left-color: #CFA766;
+        }
+    </style>
+</head>
+<body class="text-gray-700 h-screen flex flex-col overflow-hidden">
+
+    <!-- OCR SCANNING ANIMATION OVERLAY -->
+    <div id="scanOverlay" class="scan-overlay">
+        <div class="relative border-4 border-white/20 p-20 rounded-2xl">
+            <div class="scan-line"></div>
+            <i data-lucide="scan" class="w-24 h-24 text-white opacity-20"></i>
+        </div>
+        <h3 class="text-xl font-display font-bold mt-8 tracking-widest uppercase" id="scanTitle">Memindai Dokumen...</h3>
+        <p class="text-white/60 text-sm mt-2" id="scanDesc">Mengekstrak data menggunakan AI SATUMATA</p>
+    </div>
+
+    <!-- 1. HEADER -->
+    <header class="bg-satu-dark text-white shadow-md sticky top-0 z-40 shrink-0 border-b border-white/10">
+        <div class="w-full px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="h-9 w-auto object-contain rounded-lg bg-white/10 p-1">
+                <div class="flex flex-col">
+                    <span class="font-display font-bold text-lg tracking-wider leading-none text-white">SATUMATA</span>
+                    <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">HRIS & Credentialing</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-full border border-white/10">
+                    <i data-lucide="building" class="w-4 h-4 text-satu-gold"></i>
+                    <span class="text-xs font-medium">RS Mata Sehat Sentosa</span>
+                </div>
+                <div class="w-8 h-8 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold text-xs">AD</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. MAIN LAYOUT -->
+    <div class="flex flex-1 overflow-hidden h-full">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-satu-dark flex flex-col z-20 shadow-xl shrink-0 h-full hidden md:flex text-white overflow-y-auto custom-scroll">
+            <div class="p-5 border-b border-white/10 shrink-0">
+                <h2 class="font-display font-bold text-xs text-white/40 uppercase tracking-wider mb-4">Menu Utama</h2>
+                <nav class="space-y-1">
+                    <button onclick="switchPage('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg group">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> 
+                        <span>Dashboard</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                    <button onclick="switchPage('directory')" id="nav-directory" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg group">
+                        <i data-lucide="users" class="w-4 h-4"></i> 
+                        <span>Direktori Pegawai</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                    <button onclick="switchPage('credential')" id="nav-credential" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg relative group">
+                        <i data-lucide="file-check" class="w-4 h-4"></i> 
+                        <span>Monitoring SIP/STR</span>
+                        <span id="nav-alert-badge" class="absolute right-8 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-satu-error animate-pulse hidden"></span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                    <button onclick="switchPage('users')" id="nav-users" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg group">
+                        <i data-lucide="user-cog" class="w-4 h-4"></i> 
+                        <span>Manajemen User</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                </nav>
+
+                <!-- NEW MENUS SECTION -->
+                <h2 class="font-display font-bold text-xs text-white/40 uppercase tracking-wider mt-6 mb-4">Operasional (Baru)</h2>
+                <nav class="space-y-1">
+                    <button onclick="switchPage('attendance')" id="nav-attendance" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg group">
+                        <i data-lucide="clock" class="w-4 h-4"></i> 
+                        <span>Absensi & Shift</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                    <button onclick="switchPage('leave')" id="nav-leave" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg group">
+                        <i data-lucide="calendar-off" class="w-4 h-4"></i> 
+                        <span>Cuti & Izin</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                </nav>
+
+                <h2 class="font-display font-bold text-xs text-white/40 uppercase tracking-wider mt-6 mb-4">Keuangan (Baru)</h2>
+                <nav class="space-y-1">
+                    <button onclick="switchPage('payroll')" id="nav-payroll" class="nav-item w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-r-lg group">
+                        <i data-lucide="wallet" class="w-4 h-4"></i> 
+                        <span>Payroll & Jasmed</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100 transition-opacity"></i>
+                    </button>
+                </nav>
+            </div>
+             <div class="mt-auto p-5 border-t border-white/10 pb-8">
+                <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-4 py-2 text-sm font-medium text-red-300 hover:bg-white/5 hover:text-red-200 rounded-lg transition-all">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 flex flex-col relative bg-gray-50/50 h-full min-w-0 overflow-hidden">
+            
+            <!-- PAGE: DASHBOARD -->
+            <div id="page-dashboard" class="flex-1 overflow-auto custom-scroll p-8">
+                <div class="mb-6">
+                    <h1 class="font-display font-bold text-2xl text-satu-dark">Ringkasan Eksekutif</h1>
+                    <p class="text-sm text-gray-500 mt-1">Gambaran umum status SDM Rumah Sakit Mata.</p>
+                </div>
+
+                <!-- Stat Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-5 rounded-xl shadow-card border border-gray-100 flex flex-col justify-between h-32 hover:shadow-hover transition-all">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase">Total Pegawai</p>
+                                <h3 class="text-3xl font-display font-bold text-satu-primary mt-1" id="stat-total">0</h3>
+                            </div>
+                            <div class="p-2 bg-blue-50 text-satu-primary rounded-lg"><i data-lucide="users" class="w-5 h-5"></i></div>
+                        </div>
+                        <div class="text-xs text-satu-success font-bold flex items-center gap-1"><i data-lucide="trending-up" class="w-3 h-3"></i> +2 Bulan Ini</div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-card border border-gray-100 flex flex-col justify-between h-32 hover:shadow-hover transition-all">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase">Tenaga Medis</p>
+                                <h3 class="text-3xl font-display font-bold text-satu-dark mt-1" id="stat-medis">0</h3>
+                            </div>
+                            <div class="p-2 bg-blue-50 text-satu-dark rounded-lg"><i data-lucide="stethoscope" class="w-5 h-5"></i></div>
+                        </div>
+                        <div class="w-full bg-gray-100 h-1.5 rounded-full mt-2 overflow-hidden">
+                            <div class="bg-satu-primary h-1.5 rounded-full" style="width: 75%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-card border-l-4 border-l-satu-error flex flex-col justify-between h-32 hover:shadow-hover transition-all cursor-pointer" onclick="switchPage('credential')">
+                         <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase">STR/SIP Expired</p>
+                                <h3 class="text-3xl font-display font-bold text-satu-error mt-1" id="stat-expired">0</h3>
+                            </div>
+                            <div class="p-2 bg-red-50 text-satu-error rounded-lg"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+                        </div>
+                         <div class="text-xs text-satu-error font-medium mt-auto" id="stat-expired-text">Aman</div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl shadow-card border border-gray-100 flex flex-col justify-between h-32 hover:shadow-hover transition-all">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 uppercase">User System</p>
+                                <h3 class="text-3xl font-display font-bold text-gray-700 mt-1" id="stat-system-users">0</h3>
+                            </div>
+                            <div class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+                        </div>
+                        <div class="text-xs text-gray-400 mt-auto">Active Accounts</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Recent Activity -->
+                    <div class="lg:col-span-2 bg-white rounded-xl border border-gray-100 shadow-card p-6">
+                        <div class="flex justify-between items-center mb-5">
+                            <h3 class="font-display font-bold text-lg text-satu-dark">Pegawai Terbaru</h3>
+                            <button onclick="switchPage('directory')" class="text-xs font-bold text-satu-primary hover:text-satu-dark">Lihat Semua</button>
+                        </div>
+                        <div class="space-y-3" id="recent-employees">
+                            <!-- Populated JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Action Card -->
+                    <div class="bg-satu-primary rounded-xl shadow-hover p-6 text-white relative overflow-hidden flex flex-col justify-center">
+                        <div class="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+                        <h3 class="font-display font-bold text-xl relative z-10 mb-2">Input Data Baru</h3>
+                        <p class="text-white/80 text-sm mb-6 relative z-10 leading-relaxed">Gunakan fitur wizard untuk input data pegawai lebih cepat dengan teknologi OCR.</p>
+                        <button onclick="showAddEmployeePage()" class="w-full bg-satu-gold text-satu-dark font-bold py-3 rounded-lg hover:bg-white hover:text-satu-primary transition shadow-lg relative z-10 flex items-center justify-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5"></i> Tambah Pegawai
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: DIRECTORY -->
+            <div id="page-directory" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-end shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Direktori Pegawai</h1>
+                        <p class="text-sm text-gray-500 mt-1">Database lengkap data diri, pendidikan, dan legalitas pegawai.</p>
+                    </div>
+                    <button onclick="showAddEmployeePage()" class="flex items-center gap-2 bg-satu-primary hover:bg-satu-dark text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/30 transition-all active:scale-95">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                        <span>Tambah Pegawai</span>
+                    </button>
+                </div>
+                <div class="px-8 py-4 flex flex-wrap gap-4 items-center bg-gray-50/50 border-b border-gray-200 shrink-0">
+                    <div class="relative w-full md:max-w-md">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        <input type="text" id="searchInput" onkeyup="renderDirectory()" placeholder="Cari Nama, NIP, atau Profesi..." class="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-satu-primary">
+                    </div>
+                </div>
+                <div class="flex-1 overflow-auto custom-scroll px-8 pb-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mt-4">
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Pegawai</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Profesi & Jabatan</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Hak Akses Sistem</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Status STR/SIP</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="directory-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: CREDENTIALING -->
+            <div id="page-credential" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Monitoring Credentialing</h1>
+                        <p class="text-sm text-gray-500 mt-1">Pantau masa berlaku dokumen legalitas medis.</p>
+                    </div>
+                </div>
+                <div class="p-8 grid grid-cols-1 lg:grid-cols-2 gap-6 overflow-auto custom-scroll">
+                    <div class="bg-red-50 border border-red-100 rounded-xl p-5 shadow-sm">
+                        <h3 class="font-bold text-red-800 text-lg mb-3 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-5 h-5"></i> Segera Kedaluwarsa / Expired</h3>
+                        <div class="space-y-3" id="credential-warning-list"></div>
+                    </div>
+                    <div class="bg-green-50 border border-green-100 rounded-xl p-5 shadow-sm">
+                        <h3 class="font-bold text-green-800 text-lg mb-3 flex items-center gap-2"><i data-lucide="check-circle" class="w-5 h-5"></i> Dokumen Valid (> 6 Bulan)</h3>
+                        <div class="space-y-3" id="credential-valid-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: USER MANAGEMENT -->
+            <div id="page-users" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-end shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Manajemen Pengguna</h1>
+                        <p class="text-sm text-gray-500 mt-1">Kelola akses dokter, staf faskes, dan administrator sistem.</p>
+                    </div>
+                    <button onclick="openAddUserModal()" class="flex items-center gap-2 bg-satu-primary hover:bg-satu-dark text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/30 transition-all active:scale-95">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        <span>Tambah User</span>
+                    </button>
+                </div>
+                <div class="flex-1 overflow-auto custom-scroll px-8 pb-8 pt-4">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative min-h-[300px]">
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Identitas Pengguna</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Role & Spesialisasi</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Status Akun</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Afiliasi Faskes</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="userTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: ATTENDANCE (NEW CONTENT ADDED) -->
+            <div id="page-attendance" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Absensi & Shift</h1>
+                        <p class="text-sm text-gray-500 mt-1">Monitoring kehadiran harian dan pengaturan shift staff.</p>
+                    </div>
+                    <div class="flex gap-2">
+                         <button onclick="simulateImportFingerprint()" class="flex items-center gap-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold text-sm px-4 py-2 rounded-lg">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Import Mesin Finger
+                        </button>
+                    </div>
+                </div>
+                <div class="p-8 overflow-auto custom-scroll">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="font-bold text-gray-800">Jadwal Shift: Oktober 2025</h3>
+                            <div class="flex items-center gap-4 text-sm">
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Pagi</span>
+                                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-orange-500"></span> Siang</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-px bg-gray-200 border border-gray-200 rounded-lg overflow-hidden">
+                            <!-- Calendar Headers -->
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500">Senin</div>
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500">Selasa</div>
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500">Rabu</div>
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500">Kamis</div>
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500">Jumat</div>
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500 text-red-500">Sabtu</div>
+                            <div class="bg-gray-50 p-2 text-center text-xs font-bold text-gray-500 text-red-500">Minggu</div>
+                            <!-- Mock Data Cells -->
+                             <div onclick="showToast('Detail Shift Tgl 1')" class="bg-white p-2 h-24 hover:bg-blue-50 cursor-pointer">
+                                <span class="text-xs font-bold mb-1 block">1</span>
+                                <div class="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.5 rounded mb-1">Dr. Handoko (Pagi)</div>
+                                <div class="text-[9px] bg-orange-100 text-orange-800 px-1 py-0.5 rounded">Sr. Siti (Siang)</div>
+                            </div>
+                             <div onclick="showToast('Detail Shift Tgl 2')" class="bg-white p-2 h-24 hover:bg-blue-50 cursor-pointer">
+                                <span class="text-xs font-bold mb-1 block">2</span>
+                                <div class="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.5 rounded mb-1">Opt. Rina (Pagi)</div>
+                            </div>
+                             <div class="bg-white p-2 h-24"> <span class="text-xs font-bold mb-1 block">3</span> </div>
+                             <div class="bg-white p-2 h-24"> <span class="text-xs font-bold mb-1 block">4</span> </div>
+                             <div class="bg-white p-2 h-24"> <span class="text-xs font-bold mb-1 block">5</span> </div>
+                             <div class="bg-white p-2 h-24 bg-gray-50/50"> <span class="text-xs font-bold mb-1 block text-red-400">6</span> </div>
+                             <div class="bg-white p-2 h-24 bg-gray-50/50"> <span class="text-xs font-bold mb-1 block text-red-400">7</span> </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: LEAVE (NEW CONTENT ADDED) -->
+            <div id="page-leave" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Cuti & Izin</h1>
+                        <p class="text-sm text-gray-500 mt-1">Persetujuan cuti dan tukar jaga pegawai.</p>
+                    </div>
+                </div>
+                <div class="p-8 overflow-auto custom-scroll">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                             <div class="text-xs text-gray-400 font-bold uppercase">Pending Approval</div>
+                             <div class="text-2xl font-bold text-satu-warning" id="stat-pending-leave">1 Request</div>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                             <div class="text-xs text-gray-400 font-bold uppercase">Hari Ini Cuti</div>
+                             <div class="text-2xl font-bold text-satu-dark">0 Orang</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase font-bold border-b">
+                                <tr>
+                                    <th class="px-6 py-3">Pegawai</th>
+                                    <th class="px-6 py-3">Jenis Izin</th>
+                                    <th class="px-6 py-3">Tanggal</th>
+                                    <th class="px-6 py-3">Alasan</th>
+                                    <th class="px-6 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="leaveTableBody">
+                                <tr>
+                                    <td class="px-6 py-4 font-bold">Sr. Siti Aminah</td>
+                                    <td class="px-6 py-4"><span class="bg-purple-100 text-purple-700 px-2 py-1 rounded text-xs font-bold">Cuti Tahunan</span></td>
+                                    <td class="px-6 py-4">20 - 22 Okt</td>
+                                    <td class="px-6 py-4">Acara Keluarga</td>
+                                    <td class="px-6 py-4 text-center space-x-2">
+                                        <button onclick="processLeave(this, 'Disetujui')" class="text-green-600 font-bold text-xs border border-green-200 bg-green-50 px-3 py-1 rounded hover:bg-green-600 hover:text-white transition">Setuju</button>
+                                        <button onclick="processLeave(this, 'Ditolak')" class="text-red-600 font-bold text-xs border border-red-200 bg-red-50 px-3 py-1 rounded hover:bg-red-600 hover:text-white transition">Tolak</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: PAYROLL (NEW CONTENT ADDED) -->
+            <div id="page-payroll" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Payroll & Jasmed</h1>
+                        <p class="text-sm text-gray-500 mt-1">Perhitungan gaji, tunjangan shift, dan insentif medis.</p>
+                    </div>
+                      <button onclick="showToast('Proses Hitung Gaji Dimulai...')" class="flex items-center gap-2 bg-green-600 text-white font-semibold text-sm px-4 py-2 rounded-lg hover:bg-green-700">
+                            <i data-lucide="calculator" class="w-4 h-4"></i> Hitung Gaji Bulan Ini
+                    </button>
+                </div>
+                 <div class="p-8 overflow-auto custom-scroll">
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 mb-6 flex items-start gap-3">
+                        <i data-lucide="info" class="text-satu-primary w-5 h-5 shrink-0 mt-0.5"></i>
+                        <p class="text-sm text-blue-900">Perhitungan Jasa Medis (Jasmed) diambil otomatis dari data Rekam Medis Elektronik berdasarkan tindakan yang dilakukan dokter setiap bulan.</p>
+                    </div>
+                      <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-sm text-left text-gray-600">
+                             <thead class="bg-gray-50 text-xs text-gray-500 uppercase font-bold border-b">
+                                <tr>
+                                    <th class="px-6 py-3">Periode</th>
+                                    <th class="px-6 py-3">Total Pegawai</th>
+                                    <th class="px-6 py-3">Total Gaji Pokok</th>
+                                    <th class="px-6 py-3">Total Jasmed</th>
+                                    <th class="px-6 py-3">Status</th>
+                                    <th class="px-6 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                             <tbody class="divide-y divide-gray-100">
+                                <tr>
+                                    <td class="px-6 py-4 font-bold">September 2025</td>
+                                    <td class="px-6 py-4">5</td>
+                                    <td class="px-6 py-4">Rp 45.000.000</td>
+                                    <td class="px-6 py-4 font-bold text-green-600">Rp 12.500.000</td>
+                                    <td class="px-6 py-4"><span class="bg-green-100 text-green-700 px-2 py-1 rounded-full text-xs font-bold">Lunas</span></td>
+                                    <td class="px-6 py-4 text-center">
+                                         <button onclick="viewSlipGaji()" class="text-blue-600 hover:underline">Detail</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                 </div>
+            </div>
+
+            <!-- PAGE: ADD/EDIT EMPLOYEE FORM -->
+            <div id="page-form-employee" class="hidden flex-1 flex flex-col h-full bg-white">
+                <!-- Header Form -->
+                <div class="px-8 py-5 border-b border-gray-200 flex justify-between items-center bg-white shrink-0">
+                    <div class="flex items-center gap-4">
+                        <button onclick="switchPage('directory')" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div>
+                            <h3 class="text-xl font-display font-bold text-satu-dark" id="formPageTitle">Tambah Pegawai Baru</h3>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                         <button id="btn-save" onclick="saveEmployee()" class="px-8 py-2.5 bg-satu-success text-white rounded-xl text-sm font-bold hover:bg-green-600 shadow-md transition-all flex items-center gap-2 hidden">
+                            <i data-lucide="save" class="w-4 h-4"></i> Simpan Pegawai
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 flex flex-col overflow-hidden relative">
+                    <!-- Wizard Step 1 -->
+                    <div id="wizard-step-category" class="flex-1 p-8 flex flex-col justify-center items-center bg-gray-50">
+                        <div class="text-center mb-10">
+                            <h4 class="text-2xl font-bold text-gray-800 mb-2 font-display">Pilih Kategori Pegawai</h4>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-3xl">
+                            <div onclick="selectCategory('medis')" class="cat-card border-2 border-gray-200 rounded-3xl p-10 cursor-pointer bg-white group hover:border-satu-primary hover:shadow-2xl transition-all">
+                                <div class="w-20 h-20 rounded-full bg-blue-50 text-satu-primary flex items-center justify-center mb-6 mx-auto group-hover:bg-satu-primary group-hover:text-white transition-colors">
+                                    <i data-lucide="stethoscope" class="w-10 h-10"></i>
+                                </div>
+                                <h5 class="text-xl font-bold text-center group-hover:text-satu-primary">Tenaga Medis</h5>
+                                <p class="text-sm text-gray-500 text-center mt-2 leading-relaxed">Dokter, Perawat, & Refraksionis. Wajib legalitas STR/SIP & Jadwal Praktik.</p>
+                            </div>
+                            <div onclick="selectCategory('non-medis')" class="cat-card border-2 border-gray-200 rounded-3xl p-10 cursor-pointer bg-white group hover:border-gray-600 hover:shadow-2xl transition-all">
+                                <div class="w-20 h-20 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center mb-6 mx-auto group-hover:bg-gray-800 group-hover:text-white transition-colors">
+                                    <i data-lucide="briefcase" class="w-10 h-10"></i>
+                                </div>
+                                <h5 class="text-xl font-bold text-center group-hover:text-gray-900">Non-Medis</h5>
+                                <p class="text-sm text-gray-500 text-center mt-2 leading-relaxed">Admin, IT, HRD, & Umum. Tanpa legalitas medis.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Wizard Step 2 (Form) -->
+                    <div id="wizard-step-form" class="hidden flex-1 flex flex-col overflow-hidden">
+                        <div class="bg-gray-50 border-b border-gray-200 px-8 py-4 flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <button onclick="resetToCategorySelection()" class="text-xs font-bold text-satu-primary flex items-center gap-1 hover:underline">
+                                    <i data-lucide="refresh-ccw" class="w-3 h-3"></i> Ganti Kategori
+                                </button>
+                                <span id="displayCategory" class="text-xs font-bold text-white bg-satu-primary px-3 py-1 rounded-full">Medis</span>
+                            </div>
+                        </div>
+
+                        <!-- Tab Header -->
+                        <div class="flex px-8 pt-2 overflow-x-auto custom-scroll border-b bg-white">
+                            <button onclick="switchTab('pribadi')" id="btn-pribadi" class="tab-btn active whitespace-nowrap">1. Data Pribadi</button>
+                            <button onclick="switchTab('akun')" id="btn-akun" class="tab-btn whitespace-nowrap">2. Akses Login</button>
+                            <button onclick="switchTab('profesi')" id="btn-profesi" class="tab-btn whitespace-nowrap">3. Profesi & Legal</button>
+                            <button onclick="switchTab('jadwal')" id="btn-jadwal" class="tab-btn whitespace-nowrap hidden">4. Jadwal Praktik</button>
+                            <button onclick="switchTab('pengalaman')" id="btn-pengalaman" class="tab-btn whitespace-nowrap">5. Pendidikan & Kerja</button>
+                            <button onclick="switchTab('dokumen')" id="btn-dokumen" class="tab-btn whitespace-nowrap">6. Berkas</button>
+                        </div>
+
+                        <!-- Tab Content Scrollable -->
+                        <div class="flex-1 overflow-y-auto p-8 custom-scroll bg-white">
+                            <form id="employeeForm" class="max-w-5xl mx-auto space-y-8">
+                                <input type="hidden" id="editEmployeeId">
+                                
+                                <!-- TAB 1: DATA PRIBADI -->
+                                <div id="tab-pribadi" class="tab-content active space-y-6">
+                                    <!-- (Isi form sama seperti sebelumnya) -->
+                                     <div class="border-2 border-indigo-100 bg-indigo-50/50 rounded-2xl p-6">
+                                        <div class="flex items-center justify-between mb-4">
+                                            <div class="flex items-center gap-4">
+                                                <div class="w-12 h-12 rounded-full bg-white text-indigo-600 flex items-center justify-center shadow-sm">
+                                                    <i data-lucide="scan-face" class="w-6 h-6"></i>
+                                                </div>
+                                                <div>
+                                                    <h4 class="text-base font-bold text-indigo-800">Input Data via e-KTP</h4>
+                                                    <p class="text-sm text-indigo-600">Ekstrak data otomatis dari foto KTP.</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="w-full">
+                                            <input type="file" id="ktpUploadInput" class="hidden" accept="image/*" onchange="triggerOCR('ktp', 'upload')">
+                                            <button type="button" onclick="document.getElementById('ktpUploadInput').click()" class="w-full bg-satu-primary text-white px-4 py-3 rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark flex items-center justify-center gap-2 transition-colors">
+                                                <i data-lucide="upload" class="w-4 h-4"></i> Upload e-KTP
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div class="md:col-span-2">
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Nama Lengkap & Gelar</label>
+                                            <input type="text" id="inputName" class="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">NIK (Sesuai KTP)</label>
+                                            <input type="text" id="inputNik" class="w-full px-4 py-3 border rounded-xl outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">No. WhatsApp / Telepon</label>
+                                            <input type="text" id="inputPhone" class="w-full px-4 py-3 border rounded-xl outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Email Pribadi</label>
+                                            <input type="email" id="inputEmailPersonal" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="email@pribadi.com">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Tempat Lahir</label>
+                                            <input type="text" id="inputPob" class="w-full px-4 py-3 border rounded-xl outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Tanggal Lahir</label>
+                                            <input type="date" id="inputDob" class="w-full px-4 py-3 border rounded-xl outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Jenis Kelamin</label>
+                                            <select id="inputGender" class="w-full px-4 py-3 border rounded-xl bg-white outline-none">
+                                                <option>Laki-laki</option><option>Perempuan</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Agama</label>
+                                            <select id="inputReligion" class="w-full px-4 py-3 border rounded-xl bg-white outline-none">
+                                                <option value="">Pilih Agama</option>
+                                                <option>Islam</option>
+                                                <option>Kristen Protestan</option>
+                                                <option>Katolik</option>
+                                                <option>Hindu</option>
+                                                <option>Buddha</option>
+                                                <option>Khonghucu</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Status Perkawinan</label>
+                                            <select id="inputMarital" class="w-full px-4 py-3 border rounded-xl bg-white outline-none">
+                                                <option>Belum Kawin</option><option>Kawin</option><option>Cerai Hidup</option><option>Cerai Mati</option>
+                                            </select>
+                                        </div>
+                                        <div class="md:col-span-2">
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Alamat Lengkap Sesuai KTP</label>
+                                            <textarea id="inputKtpAddress" rows="2" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan..."></textarea>
+                                        </div>
+                                        <div class="md:col-span-2">
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Domisili Saat Ini</label>
+                                            <textarea id="inputAddress" rows="2" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="Jika berbeda dengan KTP"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 2: AKSES LOGIN -->
+                                <div id="tab-akun" class="tab-content space-y-6">
+                                    <div class="bg-blue-50 p-6 rounded-2xl border border-blue-100">
+                                        <label class="block text-sm font-bold text-satu-dark mb-3">Hak Akses Sistem (Multi-Role)</label>
+                                        <div class="relative">
+                                            <div class="flex flex-wrap gap-2 p-3 border border-blue-200 rounded-xl bg-white min-h-[50px] cursor-text" onclick="document.getElementById('roleInput').focus()">
+                                                <div id="roleCapsules" class="flex flex-wrap gap-2"></div>
+                                                <input type="text" id="roleInput" class="flex-1 min-w-[120px] outline-none text-sm" placeholder="Pilih role akses..." onkeyup="filterRoles()" onfocus="filterRoles()">
+                                            </div>
+                                            <div id="roleDropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-white border rounded-xl shadow-xl z-50 max-h-48 overflow-y-auto p-2"></div>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mt-2 italic">* Role dapat dipilih lebih dari satu (baik medis maupun non-medis).</p>
+                                    </div>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Email (Username)</label>
+                                            <input type="email" id="inputEmail" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="pegawai@instansi.com">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Password Awal</label>
+                                            <input type="password" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="●●●●●●●●">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 3: PROFESI & LEGAL -->
+                                <div id="tab-profesi" class="tab-content space-y-8">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Profesi Utama</label>
+                                            <select id="inputProfession" class="w-full px-4 py-3 border rounded-xl bg-white outline-none"></select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Jabatan</label>
+                                            <input type="text" id="inputJobTitle" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="Contoh: Kepala Unit">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Bidang Keahlian</label>
+                                            <input type="text" id="inputExpertise" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="Contoh: Katarak & Bedah Refraktif">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">NIP / Nomor Internal</label>
+                                            <input type="text" id="inputNip" class="w-full px-4 py-3 border rounded-xl outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Status Kepegawaian</label>
+                                            <select id="inputEmpStatus" class="w-full px-4 py-3 border rounded-xl bg-white outline-none">
+                                                <option>Tetap</option>
+                                                <option>Kontrak</option>
+                                                <option>Paruh Waktu</option>
+                                                <option>Magang</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-bold text-gray-700 mb-2">Lama Pengalaman Kerja (Tahun)</label>
+                                            <input type="number" id="inputExpYears" class="w-full px-4 py-3 border rounded-xl outline-none" placeholder="0">
+                                        </div>
+                                    </div>
+
+                                    <!-- LEGALITAS UMUM & MEDIS -->
+                                    <div class="space-y-6">
+                                        <h4 class="font-display font-bold text-lg text-gray-800 border-b pb-2">Data Legalitas & Administrasi</h4>
+                                        
+                                        <!-- NPWP Section -->
+                                        <div class="p-6 border-2 border-gray-200 rounded-2xl bg-gray-50/50">
+                                            <div class="flex items-center gap-2 mb-4">
+                                                <i data-lucide="file-text" class="w-5 h-5 text-gray-600"></i>
+                                                <h4 class="text-sm font-bold text-gray-800 uppercase">Data NPWP</h4>
+                                            </div>
+                                            <div class="grid grid-cols-1 gap-4">
+                                                <label class="block text-sm font-bold text-gray-700 mb-1">Nomor NPWP</label>
+                                                <input type="text" id="inputNpwp" class="w-full px-4 py-3 border rounded-xl bg-white outline-none" placeholder="XX.XXX.XXX.X-XXX.XXX">
+                                            </div>
+                                        </div>
+
+                                        <div id="medicalLegalSection" class="space-y-6">
+                                            <!-- STR Section -->
+                                            <div class="p-6 border-2 border-blue-100 rounded-2xl bg-blue-50/30">
+                                                <div class="flex items-center justify-between mb-4">
+                                                    <h4 class="text-sm font-bold text-blue-800 uppercase flex items-center gap-2"><i data-lucide="file-check" class="w-4 h-4"></i> Data STR (Surat Tanda Registrasi)</h4>
+                                                    <button type="button" onclick="triggerOCR('str')" class="text-xs bg-white text-blue-600 px-4 py-2 rounded-lg font-bold border hover:bg-blue-600 hover:text-white transition">Scan STR</button>
+                                                </div>
+                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    <input type="text" id="inputStr" class="w-full px-4 py-3 border rounded-xl bg-white outline-none" placeholder="Nomor STR">
+                                                    <input type="date" id="inputStrExp" class="w-full px-4 py-3 border rounded-xl bg-white outline-none" title="Masa Berlaku STR">
+                                                </div>
+                                            </div>
+                                            <!-- SIP Section -->
+                                            <div class="p-6 border-2 border-indigo-100 rounded-2xl bg-indigo-50/30">
+                                                <div class="flex items-center justify-between mb-4">
+                                                    <h4 class="text-sm font-bold text-indigo-800 uppercase flex items-center gap-2"><i data-lucide="file-signature" class="w-4 h-4"></i> Data SIP (Surat Izin Praktik)</h4>
+                                                    <button type="button" onclick="triggerOCR('sip')" class="text-xs bg-white text-indigo-600 px-4 py-2 rounded-lg font-bold border hover:bg-indigo-600 hover:text-white transition">Scan SIP</button>
+                                                </div>
+                                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                                    <input type="text" id="inputSip" class="w-full px-4 py-3 border rounded-xl bg-white outline-none" placeholder="Nomor SIP">
+                                                    <input type="date" id="inputSipExp" class="w-full px-4 py-3 border rounded-xl bg-white outline-none" title="Masa Berlaku SIP">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 4: JADWAL PRAKTIK -->
+                                <div id="tab-jadwal" class="tab-content space-y-6">
+                                    <div class="flex justify-between items-center mb-4 border-b border-gray-100 pb-3">
+                                        <div>
+                                            <h4 class="font-display font-bold text-lg text-gray-800">Manajemen Jadwal Praktik</h4>
+                                            <p class="text-sm text-gray-500 mt-1">Atur sesi konsultasi dan biaya jasa medis dokter.</p>
+                                        </div>
+                                    </div>
+                                    <div id="schedule-container" class="space-y-4"></div>
+                                </div>
+
+                                <!-- TAB 5: RIWAYAT PENDIDIKAN & KERJA -->
+                                <div id="tab-pengalaman" class="tab-content space-y-10">
+                                    <!-- Pendidikan -->
+                                    <div class="space-y-4">
+                                        <div class="flex items-center justify-between border-b pb-2">
+                                            <h4 class="font-display font-bold text-lg text-gray-800">Riwayat Pendidikan</h4>
+                                            <div class="flex gap-2">
+                                                <button type="button" onclick="triggerOCR('ijazah')" class="text-xs bg-green-50 text-green-700 px-3 py-1.5 rounded-lg border border-green-200 font-bold hover:bg-green-100 transition">Scan Ijazah</button>
+                                                <button type="button" onclick="addEducationRow()" class="text-xs bg-satu-primary text-white px-3 py-1.5 rounded-lg font-bold hover:bg-satu-dark transition">+ Tambah</button>
+                                            </div>
+                                        </div>
+                                        <div id="educationList" class="space-y-3"></div>
+                                    </div>
+
+                                    <!-- Pekerjaan -->
+                                    <div class="space-y-4">
+                                        <div class="flex items-center justify-between border-b pb-2">
+                                            <h4 class="font-display font-bold text-lg text-gray-800">Pengalaman Kerja</h4>
+                                            <div class="flex gap-2">
+                                                <button type="button" onclick="triggerOCR('pengalaman')" class="text-xs bg-orange-50 text-orange-700 px-3 py-1.5 rounded-lg border border-orange-200 font-bold hover:bg-orange-100 transition">Scan Paklaring</button>
+                                                <button type="button" onclick="addExperienceRow()" class="text-xs bg-satu-primary text-white px-3 py-1.5 rounded-lg font-bold hover:bg-satu-dark transition">+ Tambah</button>
+                                            </div>
+                                        </div>
+                                        <div id="experienceList" class="space-y-3"></div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 6: DOKUMEN -->
+                                <div id="tab-dokumen" class="tab-content space-y-6">
+                                     <!-- (Isi form sama seperti sebelumnya) -->
+                                     <h4 class="font-display font-bold text-lg text-gray-800 border-b pb-2">Dokumen Digital</h4>
+                                    <div class="grid grid-cols-2 md:grid-cols-3 gap-6">
+                                        <div class="p-4 border rounded-2xl bg-gray-50 flex flex-col items-center justify-center gap-2 border-dashed h-40">
+                                            <i data-lucide="credit-card" class="w-8 h-8 text-gray-300"></i>
+                                            <span class="text-xs font-bold text-gray-500">Scan KTP</span>
+                                            <button type="button" class="text-[10px] bg-white border px-3 py-1 rounded-lg font-bold">Upload</button>
+                                        </div>
+                                        <div class="p-4 border rounded-2xl bg-gray-50 flex flex-col items-center justify-center gap-2 border-dashed h-40">
+                                            <i data-lucide="file-text" class="w-8 h-8 text-gray-300"></i>
+                                            <span class="text-xs font-bold text-gray-500">NPWP</span>
+                                            <button type="button" class="text-[10px] bg-white border px-3 py-1 rounded-lg font-bold">Upload</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Footer Form -->
+                        <div class="px-8 py-5 bg-white border-t border-gray-100 shrink-0 flex justify-between">
+                            <button onclick="navigateTab(-1)" id="btn-prev" class="px-6 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold invisible flex items-center gap-2"><i data-lucide="chevron-left" class="w-4 h-4"></i> Sebelumnya</button>
+                            <button onclick="navigateTab(1)" id="btn-next" class="px-8 py-3 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-lg flex items-center gap-2">Lanjut <i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL: VIEW EMPLOYEE -->
+    <div id="viewEmployeeModal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+            <div class="px-6 py-5 border-b bg-gray-50 flex justify-between items-center shrink-0">
+                <h3 class="text-lg font-display font-bold text-satu-dark">Detail Pegawai</h3>
+                <button onclick="closeModal('viewEmployeeModal')" class="p-2 rounded-full hover:bg-gray-200 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-8 overflow-y-auto custom-scroll flex-1" id="viewEmployeeContent"></div>
+            <div class="px-6 py-4 border-t bg-gray-50 shrink-0 flex justify-end">
+                <button onclick="closeModal('viewEmployeeModal')" class="px-6 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md">Tutup</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- MODAL: DELETE CONFIRMATION -->
+    <div id="deleteConfirmModal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden p-6 text-center" onclick="event.stopPropagation()">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600">
+                <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-display font-bold text-gray-900 mb-2">Hapus Data Pegawai?</h3>
+            <p class="text-sm text-gray-500 mb-6">Tindakan ini tidak dapat dibatalkan. Data yang dihapus akan hilang dari sistem.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('deleteConfirmModal')" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold">Batal</button>
+                <button id="confirmDeleteBtn" class="px-5 py-2.5 bg-red-600 text-white rounded-xl text-sm font-bold shadow-md hover:bg-red-700">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: RESET PASSWORD CONFIRMATION -->
+    <div id="resetPasswordModal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden p-6 text-center" onclick="event.stopPropagation()">
+            <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4 text-orange-600">
+                <i data-lucide="key-round" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-display font-bold text-gray-900 mb-2">Reset Password?</h3>
+            <p class="text-sm text-gray-500 mb-6">Link reset password akan dikirim ke email user: <br><span id="resetTargetEmail" class="font-bold text-gray-700"></span></p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('resetPasswordModal')" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold">Batal</button>
+                <button id="confirmResetBtn" class="px-5 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-orange-600">Kirim Link</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- ADD USER MODAL (Untuk Halaman User Management) -->
+    <div id="addUserModal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
+            <div class="px-6 py-5 border-b bg-gray-50/50 flex justify-between items-center">
+                <div><h3 class="text-lg font-display font-bold text-satu-dark" id="userModalTitle">Kelola Akun System</h3></div>
+                <button onclick="closeModal('addUserModal')" class="p-2 rounded-full hover:bg-gray-200 transition-colors"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="addUserForm" onsubmit="handleUserFormSubmit(event)" class="p-6 space-y-5">
+                <input type="hidden" id="editSystemUserId">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1.5">Nama & Role</label>
+                    <input type="text" id="newUserName" required placeholder="Nama Lengkap" class="w-full px-4 py-2.5 border rounded-xl bg-gray-50 outline-none text-sm mb-3">
+                    <select id="newUserRole" class="w-full px-4 py-2.5 border rounded-xl bg-gray-50 outline-none text-sm">
+                        <option>Super Admin</option><option>Admin Faskes</option><option>Verifikator</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-1.5">Email Akses</label>
+                    <input type="email" id="newUserEmail" required placeholder="admin@rs.id" class="w-full px-4 py-2.5 border rounded-xl bg-gray-50 outline-none text-sm">
+                </div>
+                <div class="pt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeModal('addUserModal')" class="px-5 py-2.5 bg-white border rounded-xl text-sm font-bold">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md">Simpan User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL SLIP GAJI -->
+    <div id="slipGajiModal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden" onclick="event.stopPropagation()">
+            <div class="bg-satu-primary p-6 text-white text-center relative">
+                <h3 class="font-display font-bold text-xl uppercase tracking-widest">Slip Gaji Elektronik</h3>
+                <p class="text-xs opacity-70 mt-1">Periode: September 2025</p>
+                <button onclick="closeModal('slipGajiModal')" class="absolute top-4 right-4 p-2 bg-white/20 rounded-full hover:bg-white/30 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-8 space-y-4">
+                <div class="flex justify-between border-b pb-4">
+                    <div>
+                        <p class="text-xs text-gray-400 font-bold uppercase">Nama Pegawai</p>
+                        <p class="font-bold text-gray-800">Dr. Handoko Sentosa</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-gray-400 font-bold uppercase">Jabatan</p>
+                        <p class="font-bold text-gray-800">Dokter Spesialis</p>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Gaji Pokok</span>
+                        <span class="font-bold text-gray-900">Rp 15.000.000</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Tunjangan Medis</span>
+                        <span class="font-bold text-gray-900">Rp 5.000.000</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-gray-600">Jasa Medis (Jasmed)</span>
+                        <span class="font-bold text-green-600">Rp 8.500.000</span>
+                    </div>
+                    <div class="border-t pt-2 mt-2 flex justify-between font-bold text-lg text-satu-primary">
+                        <span>Total Diterima</span>
+                        <span>Rp 28.500.000</span>
+                    </div>
+                </div>
+                <button onclick="showToast('Slip Gaji Diunduh (PDF)')" class="w-full mt-4 bg-gray-100 text-gray-700 py-3 rounded-xl font-bold hover:bg-gray-200 transition flex items-center justify-center gap-2">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl bg-satu-dark text-white border-l-4 border-satu-success max-w-sm">
+        <i data-lucide="check-circle" class="text-satu-success w-5 h-5"></i>
+        <div id="toast-text" class="text-sm font-bold">Operasi Berhasil</div>
+    </div>
+
+    <script>
+        // --- DATA MOCK (SIMULATED) ---
+        let systemUsers = [
+            { id: 1, name: "Admin Utama", email: "admin@satumata.id", role: "Super Admin", status: "Verified", clinic: "Global Access", avatar: "AU", color: "red" },
+            { id: 2, name: "Dr. Budi Sentosa", email: "budi@satumata.id", role: "Dr. Spesialis Mata", status: "Verified", clinic: "RS Sehat Sentosa", avatar: "BS", color: "blue" }
+        ];
+
+        let employees = [
+            { 
+                id: 1, name: "Dr. Handoko Sentosa, Sp.M", nip: "19800101", profession: "Dokter Spesialis", jobTitle: "Kepala Poli Mata", category: 'medis', status: "Active", img: "HS", email: "handoko@rs.id", phone: "08123456789", str: "1234567890", strExp: "2023-01-01", sip: "SIP.123.456", sipExp: "2025-12-31",
+                pob: "Surabaya", dob: "1980-01-01", gender: "Laki-laki", religion: "Islam", marital: "Kawin", ktpAddress: "Jl. Mawar No. 10", address: "Jl. Melati No. 5", expertise: "Retina", empStatus: "Tetap", expYears: "15", npwp: "123.456.789"
+            },
+            { 
+                id: 2, name: "Sr. Siti Aminah, S.Kep", nip: "19900202", profession: "Perawat", jobTitle: "Kepala Perawat", category: 'medis', status: "Active", img: "SA", email: "siti@rs.id", phone: "08129876543", str: "STR.PERAWAT.01", strExp: "2028-11-20", sip: "SIP.PERAWAT.01", sipExp: "2028-11-20",
+                pob: "Bandung", dob: "1990-02-02", gender: "Perempuan", religion: "Islam", marital: "Belum Kawin", ktpAddress: "Jl. Dago No. 88", address: "Jl. Dago No. 88", expertise: "ICU", empStatus: "Kontrak", expYears: "5", npwp: "987.654.321"
+            },
+            { 
+                id: 3, name: "Budi Santoso, S.Kom", nip: "19920303", profession: "IT Support", jobTitle: "Staf IT", category: 'non-medis', status: "Active", img: "BS", email: "budi.it@rs.id", phone: "08134567890",
+                pob: "Jakarta", dob: "1992-03-03", gender: "Laki-laki", religion: "Kristen Protestan", marital: "Belum Kawin", ktpAddress: "Jl. Sudirman", address: "Jl. Thamrin", expertise: "Networking", empStatus: "Tetap", expYears: "3", npwp: "111.222.333"
+            },
+            { 
+                id: 4, name: "Dr. Andi Retinawan, Sp.M", nip: "19880404", profession: "Dokter Spesialis", jobTitle: "Dokter Mata", category: 'medis', status: "Active", img: "AR", email: "andi@rs.id", phone: "08111222333", str: "STR.MATA.002", strExp: "2025-02-15", sip: "SIP.MATA.002", sipExp: "2027-02-15",
+                pob: "Medan", dob: "1988-04-04", gender: "Laki-laki", religion: "Katolik", marital: "Kawin", ktpAddress: "Jl. Diponegoro", address: "Jl. Imam Bonjol", expertise: "Glaukoma", empStatus: "Paruh Waktu", expYears: "8", npwp: "444.555.666"
+            },
+             { 
+                id: 5, name: "Opt. Rina Wati, RO", nip: "19950505", profession: "Refraksionis Optisien", jobTitle: "Staf Refraksi", category: 'medis', status: "Active", img: "RW", email: "rina@rs.id", phone: "08199887766",
+                pob: "Yogyakarta", dob: "1995-05-05", gender: "Perempuan", religion: "Islam", marital: "Belum Kawin", ktpAddress: "Jl. Malioboro", address: "Jl. Solo", expertise: "Refraksi", empStatus: "Tetap", expYears: "4", npwp: "777.888.999", str: "STR.RO.005", strExp: "2026-05-05", sip: "SIP.RO.005", sipExp: "2026-05-05"
+            }
+        ];
+
+        let deleteTargetId = null;
+        let resetTargetId = null; // Store ID for reset
+
+        const roleData = {
+            medis: ["Dokter Spesialis", "Perawat", "Refraksionis Optisien", "Farmasi"],
+            'non-medis': ["Admin Faskes", "Kasir", "HRD", "Keuangan", "IT Support"]
+        };
+
+        let selectedRoles = [];
+        let currentTabIdx = 0;
+        let tabs = ['pribadi', 'akun', 'profesi', 'pengalaman', 'dokumen'];
+        let currentCategory = 'medis'; // default category
+
+        // --- CORE NAVIGATION ---
+        function switchPage(pageId) {
+            ['dashboard', 'directory', 'credential', 'users', 'form-employee', 'attendance', 'leave', 'payroll'].forEach(id => {
+                const el = document.getElementById(`page-${id}`);
+                if(el) {
+                     el.classList.add('hidden');
+                     el.scrollTop = 0; // Reset scroll position
+                }
+            });
+            const target = document.getElementById(`page-${pageId}`);
+            if(target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const activeNav = document.getElementById(`nav-${pageId}`);
+            if(activeNav) activeNav.classList.add('active');
+
+            if(pageId === 'users') renderUserTable();
+            if(pageId === 'directory') renderDirectory();
+            if(pageId === 'dashboard') updateDashboard();
+            if(pageId === 'credential') renderCredentialing(); 
+        }
+
+        // --- CREDENTIALING LOGIC ---
+        function renderCredentialing() {
+            const warningList = document.getElementById('credential-warning-list');
+            const validList = document.getElementById('credential-valid-list');
+            warningList.innerHTML = '';
+            validList.innerHTML = '';
+
+            const today = new Date();
+            const warningLimit = new Date();
+            warningLimit.setMonth(today.getMonth() + 3);
+
+            employees.forEach(emp => {
+                if (emp.category !== 'medis') return; 
+                checkDoc(emp, 'STR', emp.str, emp.strExp, today, warningLimit, warningList, validList);
+                checkDoc(emp, 'SIP', emp.sip, emp.sipExp, today, warningLimit, warningList, validList);
+            });
+        }
+
+        function checkDoc(emp, docType, docNum, expDateStr, today, warningLimit, warningContainer, validContainer) {
+            if (!expDateStr) return; 
+            const expDate = new Date(expDateStr);
+            const isExpired = expDate < today;
+            const isWarning = expDate < warningLimit && !isExpired;
+            const daysLeft = Math.ceil((expDate - today) / (1000 * 60 * 60 * 24));
+            
+            const itemHTML = `
+                <div class="flex items-start justify-between p-3 bg-white rounded-lg border ${isExpired ? 'border-red-200' : (isWarning ? 'border-orange-200' : 'border-green-100')} hover:shadow-sm">
+                    <div class="flex gap-3">
+                         <div class="w-10 h-10 rounded-full ${isExpired ? 'bg-red-50 text-red-600' : (isWarning ? 'bg-orange-50 text-orange-600' : 'bg-green-50 text-green-600')} flex items-center justify-center font-bold text-xs">${emp.img}</div>
+                         <div>
+                            <div class="font-bold text-sm text-gray-800">${emp.name}</div>
+                            <div class="text-xs text-gray-500">${docType}: ${docNum || '-'}</div>
+                         </div>
+                    </div>
+                    <div class="text-right">
+                         <div class="text-xs font-bold ${isExpired ? 'text-red-600' : (isWarning ? 'text-orange-500' : 'text-green-600')}">
+                            ${isExpired ? 'EXPIRED' : (isWarning ? 'SEGERA HABIS' : 'VALID')}
+                         </div>
+                         <div class="text-[10px] text-gray-400">${expDateStr} (${daysLeft > 0 ? daysLeft + ' hari lagi' : 'Lewat ' + Math.abs(daysLeft) + ' hari'})</div>
+                    </div>
+                </div>
+            `;
+            if (isExpired || isWarning) warningContainer.innerHTML += itemHTML;
+            else validContainer.innerHTML += itemHTML;
+        }
+
+        // --- DASHBOARD LOGIC ---
+        function updateDashboard() {
+            document.getElementById('stat-total').innerText = employees.length;
+            const medisCount = employees.filter(e => e.category === 'medis').length;
+            document.getElementById('stat-medis').innerText = medisCount;
+
+            const today = new Date();
+            const warningLimit = new Date();
+            warningLimit.setMonth(today.getMonth() + 3);
+
+            let alertCount = 0;
+            employees.forEach(emp => {
+                if (emp.category === 'medis') {
+                    if (emp.strExp && new Date(emp.strExp) < warningLimit) alertCount++;
+                    if (emp.sipExp && new Date(emp.sipExp) < warningLimit) alertCount++;
+                }
+            });
+
+            document.getElementById('stat-expired').innerText = alertCount;
+            const alertText = document.getElementById('stat-expired-text');
+            alertText.innerText = alertCount > 0 ? "Perlu tindakan segera" : "Aman";
+            alertText.className = `text-xs font-medium mt-auto ${alertCount > 0 ? 'text-satu-error' : 'text-green-600'}`;
+            
+            const badge = document.getElementById('nav-alert-badge');
+            if(badge) {
+                 if(alertCount > 0) badge.classList.remove('hidden');
+                 else badge.classList.add('hidden');
+            }
+
+            document.getElementById('stat-system-users').innerText = systemUsers.length;
+            
+            const recent = document.getElementById('recent-employees');
+            recent.innerHTML = employees.slice(-3).reverse().map(e => `
+                <div class="flex items-center justify-between p-4 bg-white rounded-xl border border-gray-100 hover:shadow-md transition-shadow">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 text-satu-primary flex items-center justify-center font-bold text-xs">${e.img}</div>
+                        <div><div class="font-bold text-gray-800 text-sm">${e.name}</div><div class="text-xs text-gray-400">${e.profession}</div></div>
+                    </div>
+                    <span class="text-[10px] font-bold text-satu-success bg-green-50 px-2 py-1 rounded-full uppercase">Baru</span>
+                </div>
+            `).join('');
+        }
+
+        // --- USER MANAGEMENT & SYSTEM ROLE ---
+        function renderUserTable() {
+            const tbody = document.getElementById('userTableBody');
+            tbody.innerHTML = systemUsers.map(user => `
+                <tr class="table-row-hover transition-colors border-b">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center gap-3">
+                            <div class="h-10 w-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">${user.avatar}</div>
+                            <div>
+                                <div class="font-bold text-gray-900">${user.name}</div>
+                                <div class="text-xs text-gray-400">${user.email}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4"><span class="px-2 py-1 bg-gray-100 rounded-md text-xs font-bold">${user.role}</span></td>
+                    <td class="px-6 py-4"><span class="text-green-600 text-xs font-bold">● ${user.status}</span></td>
+                    <td class="px-6 py-4 text-xs font-medium">${user.clinic}</td>
+                    <td class="px-6 py-4 text-center">
+                        <div class="flex justify-center gap-2">
+                            <button onclick="resetPassword(${user.id})" class="p-1.5 text-orange-400 hover:text-orange-600 hover:bg-orange-50 rounded-lg" title="Reset Password"><i data-lucide="key-round" class="w-4 h-4"></i></button>
+                            <button onclick="editSystemUser(${user.id})" class="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="deleteSystemUser(${user.id})" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function resetPassword(id) {
+            const user = systemUsers.find(u => u.id === id);
+            if(!user) return;
+            
+            resetTargetId = id;
+            document.getElementById('resetTargetEmail').innerText = user.email;
+            openModal('resetPasswordModal');
+            
+            // Bind click event
+            document.getElementById('confirmResetBtn').onclick = function() {
+                performResetPassword();
+            };
+        }
+
+        function performResetPassword() {
+            const user = systemUsers.find(u => u.id === resetTargetId);
+            if(user) {
+                // Simulate processing
+                const btn = document.getElementById('confirmResetBtn');
+                const originalText = btn.innerText;
+                btn.innerText = "Mengirim...";
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    closeModal('resetPasswordModal');
+                    showToast(`Sukses! Link reset terkirim ke ${user.email}`);
+                    
+                    // Reset button state
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                    resetTargetId = null;
+                }, 1000);
+            }
+        }
+
+        function deleteSystemUser(id) {
+            if(confirm('Hapus akses user ini dari sistem?')) {
+                systemUsers = systemUsers.filter(u => u.id !== id);
+                renderUserTable();
+                updateDashboard();
+                showToast('User berhasil dihapus');
+            }
+        }
+
+        function editSystemUser(id) {
+            const user = systemUsers.find(u => u.id === id);
+            if(!user) return;
+            document.getElementById('editSystemUserId').value = user.id;
+            document.getElementById('newUserName').value = user.name;
+            document.getElementById('newUserEmail').value = user.email;
+            document.getElementById('newUserRole').value = user.role;
+            document.getElementById('userModalTitle').innerText = "Edit User System";
+            openModal('addUserModal');
+        }
+
+        function openAddUserModal() {
+            document.getElementById('addUserForm').reset();
+            document.getElementById('editSystemUserId').value = "";
+            document.getElementById('userModalTitle').innerText = "Kelola Akun System";
+            openModal('addUserModal');
+        }
+
+        function handleUserFormSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('editSystemUserId').value;
+            const name = document.getElementById('newUserName').value;
+            const email = document.getElementById('newUserEmail').value;
+            const role = document.getElementById('newUserRole').value;
+            
+            if (id) {
+                // Edit existing
+                const idx = systemUsers.findIndex(u => u.id == id);
+                if(idx !== -1) {
+                    systemUsers[idx] = { ...systemUsers[idx], name, email, role };
+                    showToast("User berhasil diperbarui!");
+                }
+            } else {
+                // Add new
+                const newUser = {
+                    id: Date.now(), name, email, role,
+                    status: "Pending", clinic: "RS Sehat Sentosa",
+                    avatar: name.substring(0, 2).toUpperCase(), color: "blue"
+                };
+                systemUsers.unshift(newUser);
+                showToast("User baru berhasil ditambahkan!");
+            }
+            
+            renderUserTable();
+            updateDashboard();
+            closeModal('addUserModal');
+        }
+
+        // --- EMPLOYEE ACTIONS (CRUD) ---
+        function viewEmployee(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+
+            const content = `
+                <div class="space-y-6">
+                    <div class="flex items-center gap-4 border-b pb-4">
+                        <div class="w-16 h-16 rounded-full bg-satu-primary text-white flex items-center justify-center font-bold text-xl">${emp.img}</div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900">${emp.name}</h2>
+                            <p class="text-sm text-gray-500">${emp.jobTitle || emp.profession}</p>
+                            <span class="inline-block mt-1 px-2 py-0.5 rounded text-xs font-bold bg-green-100 text-green-700">${emp.status}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 text-sm">
+                        <div><span class="block text-gray-400 text-xs uppercase font-bold">NIP</span><span class="font-medium text-gray-800">${emp.nip || '-'}</span></div>
+                        <div><span class="block text-gray-400 text-xs uppercase font-bold">Kategori</span><span class="font-medium text-gray-800 capitalize">${emp.category}</span></div>
+                        <div><span class="block text-gray-400 text-xs uppercase font-bold">Email Pribadi</span><span class="font-medium text-gray-800">${emp.emailPersonal || '-'}</span></div>
+                        <div><span class="block text-gray-400 text-xs uppercase font-bold">Telepon</span><span class="font-medium text-gray-800">${emp.phone || '-'}</span></div>
+                    </div>
+
+                    ${emp.category === 'medis' ? `
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                        <h4 class="font-bold text-blue-900 mb-3 flex items-center gap-2"><i data-lucide="stethoscope" class="w-4 h-4"></i> Data Medis</h4>
+                        <div class="grid grid-cols-2 gap-4 text-sm">
+                            <div><span class="block text-blue-400 text-xs">No. STR</span><span class="font-medium">${emp.str || '-'}</span></div>
+                            <div><span class="block text-blue-400 text-xs">Exp. STR</span><span class="font-medium">${emp.strExp || '-'}</span></div>
+                            <div><span class="block text-blue-400 text-xs">No. SIP</span><span class="font-medium">${emp.sip || '-'}</span></div>
+                            <div><span class="block text-blue-400 text-xs">Exp. SIP</span><span class="font-medium">${emp.sipExp || '-'}</span></div>
+                        </div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+            document.getElementById('viewEmployeeContent').innerHTML = content;
+            openModal('viewEmployeeModal');
+            lucide.createIcons();
+        }
+
+        function editEmployee(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+            
+            showAddEmployeePage(); 
+            document.getElementById('formPageTitle').innerText = "Edit Data Pegawai";
+            document.getElementById('editEmployeeId').value = emp.id;
+            selectCategory(emp.category); // Init form structure
+
+            // Populate all fields
+            document.getElementById('inputName').value = emp.name || "";
+            document.getElementById('inputNik').value = "3171..."; // Mock
+            document.getElementById('inputPhone').value = emp.phone || "";
+            document.getElementById('inputEmailPersonal').value = emp.emailPersonal || "";
+            document.getElementById('inputPob').value = emp.pob || "";
+            document.getElementById('inputDob').value = emp.dob || "";
+            document.getElementById('inputGender').value = emp.gender || "Laki-laki";
+            document.getElementById('inputReligion').value = emp.religion || "";
+            document.getElementById('inputMarital').value = emp.marital || "Belum Kawin";
+            document.getElementById('inputKtpAddress').value = emp.ktpAddress || "";
+            document.getElementById('inputAddress').value = emp.address || "";
+            document.getElementById('inputEmail').value = emp.email || "";
+            
+            // Set profession value properly after selectCategory populates options
+            const profSelect = document.getElementById('inputProfession');
+            profSelect.value = emp.profession || "";
+            
+            document.getElementById('inputJobTitle').value = emp.jobTitle || "";
+            document.getElementById('inputExpertise').value = emp.expertise || "";
+            document.getElementById('inputNip').value = emp.nip || "";
+            document.getElementById('inputEmpStatus').value = emp.empStatus || "Tetap";
+            document.getElementById('inputExpYears').value = emp.expYears || "";
+            document.getElementById('inputNpwp').value = emp.npwp || "";
+
+            if(emp.category === 'medis') {
+                document.getElementById('inputStr').value = emp.str || "";
+                document.getElementById('inputStrExp').value = emp.strExp || "";
+                document.getElementById('inputSip').value = emp.sip || "";
+                document.getElementById('inputSipExp').value = emp.sipExp || "";
+            }
+        }
+
+        function confirmDeleteEmployee(id) {
+            deleteTargetId = id;
+            openModal('deleteConfirmModal');
+            document.getElementById('confirmDeleteBtn').onclick = function() { deleteEmployee(); };
+        }
+
+        function deleteEmployee() {
+            if (deleteTargetId) {
+                employees = employees.filter(e => e.id !== deleteTargetId);
+                renderDirectory();
+                updateDashboard(); 
+                closeModal('deleteConfirmModal');
+                showToast("Data pegawai berhasil dihapus");
+                deleteTargetId = null;
+            }
+        }
+
+        // --- EMPLOYEE FORM WIZARD ---
+        function showAddEmployeePage() {
+            document.getElementById('formPageTitle').innerText = "Tambah Pegawai Baru";
+            document.getElementById('employeeForm').reset();
+            document.getElementById('editEmployeeId').value = ""; 
+            
+            // FIX: Clear dynamic rows to prevent ghost data
+            document.getElementById('educationList').innerHTML = '';
+            document.getElementById('experienceList').innerHTML = '';
+            
+            document.getElementById('wizard-step-category').classList.remove('hidden');
+            document.getElementById('wizard-step-form').classList.add('hidden');
+            document.getElementById('btn-save').classList.add('hidden');
+            
+            selectedRoles = [];
+            renderCapsules();
+            currentTabIdx = 0;
+            switchPage('form-employee');
+        }
+
+        function selectCategory(cat) {
+            currentCategory = cat; // Update current category for roles
+            
+            document.getElementById('wizard-step-category').classList.add('hidden');
+            document.getElementById('wizard-step-form').classList.remove('hidden');
+            document.getElementById('displayCategory').innerText = cat === 'medis' ? 'Tenaga Medis' : 'Non-Medis';
+            document.getElementById('medicalLegalSection').classList.toggle('hidden', cat !== 'medis');
+            
+            const btnJadwal = document.getElementById('btn-jadwal');
+            if (cat === 'medis') {
+                btnJadwal.classList.remove('hidden');
+                tabs = ['pribadi', 'akun', 'profesi', 'jadwal', 'pengalaman', 'dokumen']; 
+                // FIX: Add missing options for mock data consistency
+                document.getElementById('inputProfession').innerHTML = 
+                    '<option>Dokter Spesialis</option><option>Dokter Umum</option><option>Refraksionis Optisien</option><option>Perawat</option><option>Teknisi Elektromedis</option>';
+            } else {
+                btnJadwal.classList.add('hidden');
+                tabs = ['pribadi', 'akun', 'profesi', 'pengalaman', 'dokumen'];
+                document.getElementById('inputProfession').innerHTML = 
+                    '<option>Staf Admin</option><option>IT Support</option><option>Keuangan</option><option>HRD</option>';
+            }
+            initRoleOptions(cat);
+            if(cat === 'medis') renderScheduleForm();
+            currentTabIdx = 0;
+            switchTab('pribadi');
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            document.getElementById(`btn-${tabId}`).classList.add('active');
+            currentTabIdx = tabs.indexOf(tabId);
+            updateNavButtons();
+        }
+
+        function navigateTab(dir) {
+            const newIdx = currentTabIdx + dir;
+            if(newIdx >= 0 && newIdx < tabs.length) switchTab(tabs[newIdx]);
+        }
+
+        function updateNavButtons() {
+            document.getElementById('btn-prev').classList.toggle('invisible', currentTabIdx === 0);
+            const isLast = currentTabIdx === tabs.length - 1;
+            document.getElementById('btn-next').classList.toggle('hidden', isLast);
+            document.getElementById('btn-save').classList.toggle('hidden', !isLast);
+        }
+
+        function resetToCategorySelection() {
+            document.getElementById('wizard-step-form').classList.add('hidden');
+            document.getElementById('wizard-step-category').classList.remove('hidden');
+        }
+
+        // --- SCHEDULE LOGIC (RESTORED) ---
+        const scheduleData = {
+            Senin: { active: true, slots: [{start: '08:00', end: '12:00'}, {start: '16:00', end: '20:00'}] },
+            Selasa: { active: true, slots: [{start: '09:00', end: '17:00'}] },
+            Rabu: { active: true, slots: [{start: '09:00', end: '17:00'}] },
+            Kamis: { active: true, slots: [{start: '09:00', end: '17:00'}] },
+            Jumat: { active: true, slots: [{start: '09:00', end: '17:00'}] },
+            Sabtu: { active: false, slots: [{start: '10:00', end: '14:00'}] },
+            Minggu: { active: false, slots: [] },
+        };
+
+        function renderScheduleForm() {
+            const container = document.getElementById('schedule-container');
+            container.innerHTML = '';
+            
+            Object.entries(scheduleData).forEach(([day, data]) => {
+                const isActive = data.active;
+                const dayWrapper = document.createElement('div');
+                dayWrapper.className = `p-4 rounded-xl border transition-all ${isActive ? 'bg-blue-50/50 border-blue-100 shadow-sm' : 'bg-gray-50 border-gray-100 opacity-60'}`;
+                
+                const headerDiv = document.createElement('div');
+                headerDiv.className = "flex items-center justify-between mb-2";
+                headerDiv.innerHTML = `
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" ${isActive ? 'checked' : ''} class="w-5 h-5 text-satu-primary rounded focus:ring-satu-primary" onchange="toggleDayActive('${day}', this)">
+                        <span class="font-bold text-gray-800 ${isActive ? 'text-satu-primary' : ''}">${day}</span>
+                    </label>
+                    <button type="button" onclick="addTimeSlot('${day}')" ${!isActive ? 'disabled' : ''} class="text-xs flex items-center gap-1 font-bold ${isActive ? 'text-satu-primary hover:text-satu-dark' : 'text-gray-400 cursor-not-allowed'}">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Sesi
+                    </button>
+                `;
+                dayWrapper.appendChild(headerDiv);
+
+                const slotsDiv = document.createElement('div');
+                slotsDiv.className = "space-y-2 pl-8";
+                
+                if (data.slots.length === 0 && isActive) slotsDiv.innerHTML = `<p class="text-xs text-red-400 italic">Belum ada jam praktek.</p>`;
+
+                data.slots.forEach((slot, index) => {
+                    const slotRow = document.createElement('div');
+                    slotRow.className = "flex items-center gap-2";
+                    slotRow.innerHTML = `
+                        <input type="time" value="${slot.start}" ${!isActive ? 'disabled' : ''} class="w-24 px-2 py-1.5 border rounded-lg text-sm bg-white focus:border-satu-primary outline-none">
+                        <span class="text-gray-400 text-xs">s/d</span>
+                        <input type="time" value="${slot.end}" ${!isActive ? 'disabled' : ''} class="w-24 px-2 py-1.5 border rounded-lg text-sm bg-white focus:border-satu-primary outline-none">
+                        <button type="button" onclick="removeTimeSlot('${day}', ${index})" ${!isActive ? 'disabled' : ''} class="p-1.5 text-gray-400 hover:text-red-500 rounded-md hover:bg-red-50 transition-colors"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    `;
+                    slotsDiv.appendChild(slotRow);
+                });
+                dayWrapper.appendChild(slotsDiv);
+                container.appendChild(dayWrapper);
+            });
+            lucide.createIcons();
+        }
+
+        window.toggleDayActive = function(day, el) {
+            scheduleData[day].active = el.checked;
+            if (el.checked && scheduleData[day].slots.length === 0) scheduleData[day].slots.push({start: '09:00', end: '12:00'});
+            renderScheduleForm();
+        }
+        window.addTimeSlot = function(day) {
+            scheduleData[day].slots.push({start: '', end: ''});
+            renderScheduleForm();
+        }
+        window.removeTimeSlot = function(day, index) {
+            scheduleData[day].slots.splice(index, 1);
+            renderScheduleForm();
+        }
+
+        // --- ROLE MULTI-SELECT (FIXED) ---
+        function initRoleOptions(cat) {
+            // Initial render - just clears or sets default based on current filters
+            filterRoles(); 
+        }
+        
+        function filterRoles() {
+            const search = document.getElementById('roleInput').value.toLowerCase();
+            const dropdown = document.getElementById('roleDropdown');
+            const roles = roleData[currentCategory] || [];
+            
+            // Filter: must match search text AND not be already selected
+            const filtered = roles.filter(r => 
+                r.toLowerCase().includes(search) && !selectedRoles.includes(r)
+            );
+
+            if (filtered.length > 0) {
+                dropdown.innerHTML = filtered.map(r => 
+                    `<div onclick="addRole('${r}')" class="px-3 py-2 hover:bg-blue-50 cursor-pointer text-sm rounded-lg transition-colors">${r}</div>`
+                ).join('');
+            } else {
+                dropdown.innerHTML = `<div class="px-3 py-2 text-gray-400 text-xs italic">Tidak ada role yang cocok</div>`;
+            }
+            
+            dropdown.classList.remove('hidden');
+        }
+
+        function addRole(role) {
+            if(!selectedRoles.includes(role)) {
+                selectedRoles.push(role);
+                renderCapsules();
+                document.getElementById('roleInput').value = '';
+                // Refresh list to remove the added item
+                filterRoles();
+                document.getElementById('roleInput').focus();
+            }
+        }
+
+        function removeRole(role) {
+            selectedRoles = selectedRoles.filter(r => r !== role);
+            renderCapsules();
+            // Refresh list to add the item back
+            filterRoles();
+        }
+
+        function renderCapsules() {
+            const container = document.getElementById('roleCapsules');
+            container.innerHTML = selectedRoles.map(r => `<span class="inline-flex items-center gap-1 bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold border border-blue-200">${r} <button type="button" onclick="removeRole('${r}')"><i data-lucide="x" class="w-3 h-3"></i></button></span>`).join('');
+            lucide.createIcons();
+        }
+
+        // Click outside to close dropdown
+        document.addEventListener('click', function(e) {
+            const dropdown = document.getElementById('roleDropdown');
+            const input = document.getElementById('roleInput');
+            
+            if (!dropdown || !input) return;
+            
+            // If click is outside the dropdown AND the input
+            if (!dropdown.contains(e.target) && !input.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        // --- MULTI-ENTRY ---
+        function addEducationRow(data = { level: '', univ: '', year: '' }) {
+            const container = document.getElementById('educationList');
+            const div = document.createElement('div');
+            div.className = "flex gap-2 p-4 bg-gray-50 border rounded-2xl animate-in slide-in-from-left-2";
+            div.innerHTML = `
+                <div class="flex-1 grid grid-cols-3 gap-4">
+                    <input type="text" placeholder="Jenjang (S1/Sp)" value="${data.level}" class="px-3 py-2 border rounded-xl bg-white text-sm outline-none">
+                    <input type="text" placeholder="Institusi" value="${data.univ}" class="px-3 py-2 border rounded-xl bg-white text-sm outline-none">
+                    <input type="text" placeholder="Tahun Lulus" value="${data.year}" class="px-3 py-2 border rounded-xl bg-white text-sm outline-none">
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+            `;
+            container.appendChild(div);
+            lucide.createIcons();
+        }
+
+        function addExperienceRow(data = { role: '', instansi: '', thn: '' }) {
+            const container = document.getElementById('experienceList');
+            const div = document.createElement('div');
+            div.className = "flex gap-2 p-4 bg-gray-50 border rounded-2xl animate-in slide-in-from-left-2";
+            div.innerHTML = `
+                <div class="flex-1 grid grid-cols-3 gap-4">
+                    <input type="text" placeholder="Jabatan" value="${data.role}" class="px-3 py-2 border rounded-xl bg-white text-sm outline-none">
+                    <input type="text" placeholder="Instansi" value="${data.instansi}" class="px-3 py-2 border rounded-xl bg-white text-sm outline-none">
+                    <input type="text" placeholder="Periode" value="${data.thn}" class="px-3 py-2 border rounded-xl bg-white text-sm outline-none">
+                </div>
+                <button type="button" onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+            `;
+            container.appendChild(div);
+            lucide.createIcons();
+        }
+
+        // --- OCR LOGIC ---
+        function triggerOCR(type, source = 'scan') {
+            const overlay = document.getElementById('scanOverlay');
+            const overlayTitle = overlay.querySelector('h3');
+            const originalTitle = overlayTitle.innerText;
+            if (source === 'upload') overlayTitle.innerText = "Mengunggah & Memproses...";
+
+            overlay.style.display = 'flex';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                overlayTitle.innerText = originalTitle; 
+                const msgPrefix = source === 'upload' ? "File berhasil diunggah" : "Scan berhasil";
+                showToast(`${msgPrefix} & data diekstrak!`);
+
+                if(type === 'ktp') {
+                    document.getElementById('inputName').value = "Dr. Handoko Sentosa, Sp.M";
+                    document.getElementById('inputNik').value = "31710200330005";
+                    document.getElementById('inputPob').value = "Jakarta";
+                    document.getElementById('inputDob').value = "1980-05-15";
+                    document.getElementById('inputGender').value = "Laki-laki";
+                } else if(type === 'str') {
+                    document.getElementById('inputStr').value = "1234.STR.2023";
+                    document.getElementById('inputStrExp').value = "2028-12-31";
+                } else if(type === 'sip') {
+                    document.getElementById('inputSip').value = "503/001/SIP.D/2023";
+                    document.getElementById('inputSipExp').value = "2028-12-31";
+                } else if(type === 'ijazah') {
+                    addEducationRow({ level: 'Sp.M', univ: 'Universitas Indonesia', year: '2015' });
+                } else if(type === 'pengalaman') {
+                    addExperienceRow({ role: 'Dokter Mata', instansi: 'RS Mata JEC', thn: '2016 - 2021' });
+                }
+            }, 1500);
+        }
+
+        // --- ACTION SIMULATION FUNCTIONS ---
+        function processLeave(btn, status) {
+            const row = btn.closest('tr');
+            // Animate removal
+            row.style.transition = "all 0.5s ease";
+            row.style.opacity = '0';
+            row.style.transform = "translateX(20px)";
+            
+            setTimeout(() => {
+                row.remove();
+                // Update stats simulation
+                const statEl = document.getElementById('stat-pending-leave');
+                if(statEl) statEl.innerText = '0 Request';
+                showToast(`Permintaan Cuti Telah ${status}`);
+                
+                // Show empty state if needed
+                const tbody = document.getElementById('leaveTableBody');
+                if(tbody.children.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-8 text-center text-gray-400 italic">Tidak ada permintaan cuti pending.</td></tr>`;
+                }
+            }, 500);
+        }
+
+        function viewSlipGaji() {
+            openModal('slipGajiModal');
+        }
+
+        function simulateImportFingerprint() {
+            const overlay = document.getElementById('scanOverlay');
+            document.getElementById('scanTitle').innerText = "Import Data Mesin...";
+            document.getElementById('scanDesc').innerText = "Menghubungkan ke Mesin Fingerprint 192.168.1.200";
+            overlay.style.display = 'flex';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                showToast("Data Absensi Berhasil Di-update!");
+            }, 2000);
+        }
+
+        function handleLogout() {
+            showToast("Logout Berhasil. Mengalihkan...");
+            setTimeout(() => {
+                location.reload(); // Refresh page to simulate logout
+            }, 1500);
+        }
+
+        // --- UTILS ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.classList.add('overflow-hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.body.classList.remove('overflow-hidden'); }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-text').innerText = msg;
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // SAVE & UPDATE LOGIC
+        function saveEmployee() {
+            const id = document.getElementById('editEmployeeId').value;
+            const name = document.getElementById('inputName').value || "Pegawai Baru";
+            const prof = document.getElementById('inputProfession').value;
+            const category = document.getElementById('displayCategory').innerText === 'Tenaga Medis' ? 'medis' : 'non-medis';
+            
+            // Biodata
+            const phone = document.getElementById('inputPhone').value;
+            const emailPersonal = document.getElementById('inputEmailPersonal').value;
+            const pob = document.getElementById('inputPob').value;
+            const dob = document.getElementById('inputDob').value;
+            const gender = document.getElementById('inputGender').value;
+            const religion = document.getElementById('inputReligion').value;
+            const marital = document.getElementById('inputMarital').value;
+            const ktpAddress = document.getElementById('inputKtpAddress').value;
+            const address = document.getElementById('inputAddress').value;
+            const email = document.getElementById('inputEmail').value;
+
+            // Profesi
+            const jobTitle = document.getElementById('inputJobTitle').value;
+            const expertise = document.getElementById('inputExpertise').value;
+            const nip = document.getElementById('inputNip').value;
+            const empStatus = document.getElementById('inputEmpStatus').value;
+            const expYears = document.getElementById('inputExpYears').value;
+            const npwp = document.getElementById('inputNpwp').value;
+
+            // Legal
+            const str = document.getElementById('inputStr').value;
+            const strExp = document.getElementById('inputStrExp').value;
+            const sip = document.getElementById('inputSip').value;
+            const sipExp = document.getElementById('inputSipExp').value;
+
+            const newEmpData = { 
+                name, nip, profession: prof, category, status: "Active", img: name.substring(0, 2).toUpperCase(),
+                phone, emailPersonal, pob, dob, gender, religion, marital, ktpAddress, address, email,
+                jobTitle, expertise, empStatus, expYears, npwp, str, strExp, sip, sipExp
+            };
+
+            if (id) {
+                const index = employees.findIndex(e => e.id == id);
+                if (index !== -1) {
+                    employees[index] = { ...employees[index], ...newEmpData };
+                    showToast("Data Pegawai berhasil diperbarui!");
+                }
+            } else {
+                employees.push({ id: Date.now(), ...newEmpData });
+                showToast("Data Pegawai berhasil disimpan!");
+            }
+            
+            setTimeout(() => switchPage('directory'), 1000);
+        }
+
+        function renderDirectory() {
+            const tbody = document.getElementById('directory-table-body');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            
+            const filtered = employees.filter(e => e.name.toLowerCase().includes(search));
+
+            tbody.innerHTML = filtered.map(e => `
+                <tr class="table-row-hover transition-colors border-b">
+                    <td class="px-6 py-4 whitespace-nowrap font-bold text-satu-dark text-sm">${e.name}</td>
+                    <td class="px-6 py-4 text-xs font-medium text-gray-500">${e.profession}</td>
+                    <td class="px-6 py-4 text-xs italic text-gray-400">System Role: N/A</td>
+                    <td class="px-6 py-4"><span class="text-green-600 text-xs font-bold">● Aktif</span></td>
+                    <td class="px-6 py-4 text-center">
+                        <div class="flex justify-center gap-2">
+                            <button onclick="viewEmployee(${e.id})" class="p-1.5 text-gray-400 hover:text-blue-600"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                            <button onclick="editEmployee(${e.id})" class="p-1.5 text-gray-400 hover:text-satu-gold"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="confirmDeleteEmployee(${e.id})" class="p-1.5 text-gray-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            switchPage('dashboard');
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA Marketplace - Add-On Center</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',  // Primary Blue
+                            dark: '#01315F',     // Dark Blue
+                            gold: '#CFA766',     // Secondary Gold
+                            surface: '#F8F9FA',  // Surface Off-White
+                            error: '#B00020',    // Error Red
+                            success: '#10B981',  // Success Green
+                            warning: '#F59E0B',  // Warning Orange
+                            white: '#FFFFFF'     // Background Pure White
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 4px 20px rgba(35, 95, 148, 0.08)',
+                        'hover': '0 10px 25px rgba(35, 95, 148, 0.15)',
+                        'premium': '0 20px 50px rgba(1, 49, 95, 0.12)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .module-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .module-card:hover { transform: translateY(-4px); }
+        
+        .modal-active { overflow: hidden; }
+
+        @keyframes scaleIn {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-modal { animation: scaleIn 0.3s ease-out forwards; }
+
+        @keyframes pulse-gold {
+            0% { box-shadow: 0 0 0 0 rgba(207, 167, 102, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(207, 167, 102, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(207, 167, 102, 0); }
+        }
+        .highlight-card { animation: pulse-gold 2s infinite; border: 2px solid #CFA766 !important; }
+        
+        .plan-card input:checked + div {
+            border-color: #235F94;
+            background-color: #f0f7ff;
+            ring: 2px;
+            ring-color: #235F94;
+        }
+
+        .payment-method-card input:checked + div {
+            border-color: #CFA766;
+            background-color: #fffaf0;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-satu-surface min-h-screen font-body text-gray-700 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-satu-dark text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="location.reload()">
+                <div class="bg-white rounded-lg p-1.5 flex items-center justify-center shadow-sm">
+                    <img src="https://rajonet.com/wp-content/uploads/2026/01/SATUMATA-1.png" alt="Satumata Logo" class="h-6 w-auto">
+                </div>
+                <div class="flex flex-col">
+                    <span class="font-display font-bold text-lg tracking-wider leading-none">Satumata</span>
+                    <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Professional Hub</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p class="font-display font-bold text-sm leading-tight">Dr. Handoko, Sp.M(K)</p>
+                    <p class="text-[10px] text-satu-gold font-bold tracking-wide uppercase">Add-On Marketplace</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold overflow-hidden shadow-sm">
+                    <img src="https://ui-avatars.com/api/?name=Handoko+Sentosa&background=CFA766&color=01315F&bold=true" class="w-full h-full object-cover" alt="Dr Profile">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
+            <div>
+                <h1 class="font-display font-bold text-2xl text-satu-dark">Add-Ons Marketplace</h1>
+                <p class="text-gray-500 text-sm mt-1">Upgrade kapabilitas praktik Anda dengan modul spesialisasi.</p>
+            </div>
+            <div class="relative w-full md:w-64">
+                <input type="text" id="addon-search" onkeyup="searchAddOns()" placeholder="Cari modul..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-satu-primary/20 text-sm shadow-sm transition-all">
+                <svg class="w-4 h-4 absolute left-3.5 top-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+        </div>
+
+        <!-- CATEGORY FILTERS -->
+        <div class="flex overflow-x-auto no-scrollbar gap-3 mb-10 pb-2" id="filter-container">
+            <button onclick="filterAddOns('all', this)" class="px-6 py-2.5 rounded-xl bg-satu-dark text-white text-xs font-bold shadow-md transition-all whitespace-nowrap">Semua Modul</button>
+            <button onclick="filterAddOns('riset', this)" class="px-6 py-2.5 rounded-xl bg-white text-gray-500 border border-gray-100 text-xs font-bold hover:bg-gray-50 hover:text-satu-dark transition-all whitespace-nowrap shadow-sm">Riset & Registry</button>
+            <button onclick="filterAddOns('ai', this)" class="px-6 py-2.5 rounded-xl bg-white text-gray-500 border border-gray-100 text-xs font-bold hover:bg-gray-50 hover:text-satu-dark transition-all whitespace-nowrap shadow-sm">Kecerdasan Buatan (AI)</button>
+            <button onclick="filterAddOns('praktik', this)" class="px-6 py-2.5 rounded-xl bg-white text-gray-500 border border-gray-100 text-xs font-bold hover:bg-gray-50 hover:text-satu-dark transition-all whitespace-nowrap shadow-sm">Manajemen Praktik</button>
+        </div>
+
+        <div id="marketplace-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <!-- Content Injected via JS -->
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full border-t border-gray-200 mt-auto bg-white">
+        <div class="flex flex-col md:flex-row items-center justify-between text-[11px] text-gray-400 font-bold uppercase tracking-widest">
+            <div class="mb-4 md:mb-0">© 2026 SATUMATA Professional Ecosystem</div>
+            <div class="flex gap-8">
+                <a href="#" class="hover:text-satu-primary transition-colors">Bantuan IT</a>
+                <a href="#" class="hover:text-satu-primary transition-colors">Keamanan Data</a>
+                <a href="#" class="hover:text-satu-primary transition-colors">Ketentuan Layanan</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL: DESCRIPTION -->
+    <div id="desc-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-satu-dark/80 backdrop-blur-sm" onclick="closeModal('desc-modal')"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden animate-modal" id="desc-panel">
+            <div class="bg-gradient-to-br from-satu-dark to-satu-primary p-8 text-white relative">
+                <div class="absolute top-0 right-0 p-8 opacity-10">
+                    <svg class="w-24 h-24" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                </div>
+                <div class="relative z-10">
+                    <h3 class="text-2xl font-display font-bold" id="desc-title">Judul Modul</h3>
+                    <p class="text-white/60 text-xs mt-1 uppercase tracking-widest font-bold" id="desc-category">Kategori Modul</p>
+                </div>
+            </div>
+            <div class="p-8">
+                <div class="prose prose-sm text-gray-600 max-h-[300px] overflow-y-auto no-scrollbar mb-8 leading-relaxed" id="desc-content">
+                    <!-- Content Injected -->
+                </div>
+                <div class="flex gap-4">
+                    <button onclick="closeModal('desc-modal')" class="flex-1 py-3.5 bg-gray-50 hover:bg-gray-100 text-gray-500 font-bold rounded-2xl text-sm transition-all border border-gray-100">Batal</button>
+                    <button id="modal-action-btn" class="flex-1 py-3.5 bg-satu-primary hover:bg-satu-dark text-white font-bold rounded-2xl text-sm shadow-lg transition-all">Lanjutkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CLEAN CHECKOUT (REFINED) -->
+    <div id="payment-modal" class="fixed inset-0 z-[150] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-satu-dark/95 backdrop-blur-md" onclick="closeModal('payment-modal')"></div>
+        <div class="relative bg-white rounded-[2rem] shadow-premium w-full max-w-4xl overflow-hidden animate-modal flex flex-col md:flex-row" id="payment-panel">
+            
+            <!-- Area Konfigurasi (Kiri) -->
+            <div class="flex-1 p-8 md:p-10 space-y-8 bg-white">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="font-display font-bold text-2xl text-satu-dark">Checkout Aman</h3>
+                        <p class="text-sm text-gray-400">Konfigurasi paket langganan profesional Anda.</p>
+                    </div>
+                    <button onclick="closeModal('payment-modal')" class="p-2 text-gray-300 hover:text-gray-600 transition-colors">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Info Modul Mini -->
+                <div id="payment-module-info" class="flex items-center gap-5 p-5 bg-satu-surface rounded-2xl border border-gray-100">
+                    <!-- Injected -->
+                </div>
+
+                <!-- Pilihan Paket -->
+                <div class="space-y-4">
+                    <h4 class="text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em]">1. Pilih Durasi Layanan</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Bulanan -->
+                        <label class="plan-card relative cursor-pointer group">
+                            <input type="radio" name="plan" value="monthly" checked onchange="updatePaymentTotal()" class="hidden">
+                            <div class="p-5 border-2 border-gray-100 rounded-2xl transition-all group-hover:border-satu-primary/30">
+                                <p class="text-sm font-bold text-satu-dark mb-1">Bulanan</p>
+                                <p class="text-xs text-gray-500" id="price-monthly-label">Rp 0</p>
+                            </div>
+                        </label>
+                        <!-- Tahunan -->
+                        <label class="plan-card relative cursor-pointer group">
+                            <input type="radio" name="plan" value="yearly" onchange="updatePaymentTotal()" class="hidden">
+                            <div class="p-5 border-2 border-gray-100 rounded-2xl transition-all group-hover:border-satu-primary/30 relative overflow-hidden">
+                                <div class="absolute top-0 right-0 bg-satu-gold text-white text-[9px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-tighter">Hemat 15%</div>
+                                <p class="text-sm font-bold text-satu-dark mb-1">Tahunan</p>
+                                <p class="text-xs text-gray-500" id="price-yearly-label">Rp 0</p>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Metode Pembayaran -->
+                <div class="space-y-4">
+                    <h4 class="text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em]">2. Metode Pembayaran</h4>
+                    <div class="grid grid-cols-3 gap-3">
+                        <label class="payment-method-card cursor-pointer">
+                            <input type="radio" name="paymethod" value="qris" checked onchange="togglePaymentVisual()" class="hidden">
+                            <div class="p-4 border-2 border-gray-100 rounded-2xl text-center transition-all flex flex-col items-center gap-2">
+                                <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                                <span class="text-[10px] font-bold uppercase text-gray-500">QRIS</span>
+                            </div>
+                        </label>
+                        <label class="payment-method-card cursor-pointer">
+                            <input type="radio" name="paymethod" value="va" onchange="togglePaymentVisual()" class="hidden">
+                            <div class="p-4 border-2 border-gray-100 rounded-2xl text-center transition-all flex flex-col items-center gap-2">
+                                <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                <span class="text-[10px] font-bold uppercase text-gray-500">VA Bank</span>
+                            </div>
+                        </label>
+                        <label class="payment-method-card cursor-pointer">
+                            <input type="radio" name="paymethod" value="saldo" onchange="togglePaymentVisual()" class="hidden">
+                            <div class="p-4 border-2 border-gray-100 rounded-2xl text-center transition-all flex flex-col items-center gap-2">
+                                <svg class="w-6 h-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.407 2.651 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.407-2.651-1M12 16H8a4 4 0 114-4v1"></path></svg>
+                                <span class="text-[10px] font-bold uppercase text-gray-500">Saldo Hub</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Ringkasan Struk (Kanan) -->
+            <div class="w-full md:w-[340px] bg-gray-50 p-8 md:p-10 border-l border-gray-100 flex flex-col">
+                <h4 class="text-[11px] font-bold text-gray-400 uppercase tracking-[0.2em] mb-8">Ringkasan Biaya</h4>
+                
+                <!-- Visual Konfirmasi (QR/VA) -->
+                <div id="payment-visual-area" class="mb-8">
+                     <!-- Injected via JS -->
+                </div>
+
+                <div class="space-y-4 text-xs flex-1">
+                    <div class="flex justify-between items-center text-gray-500">
+                        <span>Harga Paket</span>
+                        <span id="summary-subtotal" class="font-medium">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center text-gray-500">
+                        <span>PPN (11%)</span>
+                        <span id="summary-tax" class="font-medium">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center text-satu-dark font-bold text-lg pt-4 border-t border-dashed border-gray-200">
+                        <span>Total Bayar</span>
+                        <span id="summary-total">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="mt-10 space-y-3">
+                    <button onclick="processFinalPayment()" id="final-pay-btn" class="w-full py-4 bg-satu-primary hover:bg-satu-dark text-white font-bold rounded-2xl transition-all shadow-xl shadow-satu-primary/20 text-sm">
+                        Bayar Sekarang
+                    </button>
+                    <p class="text-[9px] text-gray-400 text-center leading-relaxed">Transaksimu dilindungi dengan enkripsi keamanan tingkat lanjut SATUMATA.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SUCCESS -->
+    <div id="success-modal" class="fixed inset-0 z-[200] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-satu-dark/95 backdrop-blur-xl"></div>
+        <div class="relative bg-white rounded-[2.5rem] shadow-2xl w-full max-w-sm p-10 text-center animate-modal">
+            <div class="w-24 h-24 bg-green-50 text-satu-success rounded-full flex items-center justify-center mx-auto mb-8 relative">
+                <div class="absolute inset-0 rounded-full bg-satu-success animate-ping opacity-10"></div>
+                <svg class="w-12 h-12 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h3 class="text-2xl font-display font-bold text-gray-800">Pembayaran Berhasil</h3>
+            <p class="text-gray-400 text-sm mt-2 mb-8" id="success-msg">Lisensi profesional Anda telah diperbarui.</p>
+            
+            <div class="bg-gray-50 rounded-2xl p-5 text-left text-xs mb-8 border border-gray-100 space-y-2">
+                <div class="flex justify-between">
+                    <span class="text-gray-400">Order ID:</span>
+                    <span class="font-mono font-bold text-gray-700 uppercase">STM-INV-${Math.floor(Math.random() * 90000) + 10000}</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400">Berlaku Hingga:</span>
+                    <span class="font-bold text-satu-primary" id="active-until-label">12 Mar 2027</span>
+                </div>
+            </div>
+
+            <button onclick="location.reload()" class="w-full py-4 bg-satu-dark hover:bg-black text-white font-bold rounded-2xl transition-all shadow-xl">Kembali ke Dashboard</button>
+        </div>
+    </div>
+
+    <script>
+        // DATA ADD-ONS
+        const addOnsData = [
+            {
+                id: 'netralog_core',
+                name: "NetraLog Registry",
+                category: "riset",
+                parent: "Pusat Riset",
+                desc: "Instrumen riset digital & bank data kasus dokter mata untuk publikasi ilmiah.",
+                longDesc: "NetraLog adalah instrumen riset digital untuk dokter spesialis mata yang mengubah data pasien harian menjadi aset penelitian yang valid dan terstruktur. Mengumpulkan data klinis granular yang tidak tertampung di SIMRS umum secara detail dan sistematis.",
+                type: 'free',
+                status: 'inactive',
+                price: 0,
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>`
+            },
+            {
+                id: 'ai_retina',
+                name: "AI Diagnostik Retina",
+                category: "ai",
+                parent: "Klinis AI",
+                desc: "Analisis citra fundus otomatis untuk deteksi DR & AMD dengan akurasi 98%.",
+                longDesc: "Modul kecerdasan buatan canggih yang menganalisis citra fundus retina untuk mendeteksi tanda-tanda awal Retinopati Diabetik secara otomatis dan cepat.",
+                type: 'paid',
+                status: 'active',
+                price: 750000,
+                pricing: { monthly: 750000, yearly: 7650000 }, 
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>`
+            },
+            {
+                id: 'praktek_mandiri',
+                name: "Praktek Mandiri",
+                category: "praktik",
+                parent: "Profesional",
+                desc: "Manajemen jadwal, tarif, dan rekam medis di lokasi praktik pribadi secara mandiri.",
+                longDesc: "Modul lengkap untuk praktik mandiri. Mencakup pengaturan jadwal praktik dan manajemen tarif jasa medis pribadi yang sepenuhnya di bawah kendali Anda.",
+                type: 'paid',
+                status: 'inactive',
+                price: 150000,
+                pricing: { monthly: 150000, yearly: 1530000 },
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>`,
+                promo: true
+            },
+            {
+                id: 'reg_uveitis',
+                name: "Registry Uveitis",
+                category: "riset",
+                parent: "Pusat Riset",
+                desc: "Pencatatan terstandar internasional (SUN Group) khusus untuk kasus inflamasi Uveitis.",
+                longDesc: "Formulir digital khusus untuk mendokumentasikan kasus Uveitis sesuai standar internasional untuk sinkronisasi data riset global.",
+                type: 'paid',
+                status: 'inactive',
+                price: 250000,
+                pricing: { monthly: 250000, yearly: 2550000 },
+                icon: `<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`
+            }
+        ];
+
+        let currentActiveAddonId = null;
+
+        function renderMarketplace(filter = 'all') {
+            const grid = document.getElementById('marketplace-grid');
+            grid.innerHTML = '';
+            addOnsData.forEach(item => {
+                if (filter !== 'all' && item.category !== filter) return;
+                const isActive = item.status === 'active';
+                const card = document.createElement('div');
+                card.className = `module-card bg-white rounded-3xl p-6 border ${isActive ? 'border-satu-success/30 ring-1 ring-satu-success/10' : 'border-gray-100'} shadow-card hover:shadow-hover flex flex-col h-full relative ${item.promo ? 'highlight-card' : ''}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-5">
+                        <div class="p-3.5 rounded-2xl ${isActive ? 'bg-satu-success/10 text-satu-success' : 'bg-satu-surface text-satu-primary'} transition-colors">
+                            ${item.icon}
+                        </div>
+                        <button onclick="showDetails('${item.id}')" class="text-gray-300 hover:text-satu-primary transition-colors p-1">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </button>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-display font-bold text-gray-800 text-base leading-tight">${item.name}</h3>
+                        <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1 mb-4">${item.parent}</p>
+                        <p class="text-xs text-gray-500 mb-6 leading-relaxed line-clamp-2">${item.desc}</p>
+                    </div>
+                    <div class="pt-5 border-t border-gray-100 flex items-center justify-between mt-auto">
+                        <div>
+                            <p class="text-[9px] text-gray-400 uppercase font-bold tracking-tight">Biaya Lisensi</p>
+                            <p class="text-sm font-display font-bold text-satu-dark">
+                                ${item.price === 0 ? '<span class="text-satu-success">Gratis</span>' : 'Rp ' + item.price.toLocaleString('id-ID')}
+                            </p>
+                        </div>
+                        <button onclick="handleAction('${item.id}')" class="px-5 py-2.5 text-xs font-bold rounded-xl transition-all shadow-sm ${isActive ? 'bg-satu-success text-white btn-active-toggle' : 'bg-satu-primary text-white hover:bg-satu-dark'}">
+                            <span>${isActive ? 'Aktif' : (item.price === 0 ? 'Aktifkan' : 'Beli')}</span>
+                        </button>
+                    </div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        function handleAction(id) {
+            const item = addOnsData.find(i => i.id === id);
+            if (!item) return;
+
+            if (item.status === 'active') {
+                if (confirm(`Nonaktifkan modul ${item.name}? Layanan Anda akan segera dihentikan.`)) {
+                    item.status = 'inactive';
+                    renderMarketplace();
+                }
+            } else {
+                if (item.type === 'paid') openPaymentModal(id);
+                else processFreeActivation(id);
+            }
+        }
+
+        function openPaymentModal(id) {
+            currentActiveAddonId = id;
+            const item = addOnsData.find(i => i.id === id);
+            const modal = document.getElementById('payment-modal');
+            
+            document.getElementById('payment-module-info').innerHTML = `
+                <div class="p-2.5 bg-white rounded-xl text-satu-primary shadow-sm border border-gray-50">${item.icon}</div>
+                <div>
+                    <p class="text-sm font-bold text-gray-800">${item.name}</p>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">${item.parent}</p>
+                </div>
+            `;
+
+            document.getElementById('price-monthly-label').innerText = `Rp ${item.pricing.monthly.toLocaleString('id-ID')} / bln`;
+            document.getElementById('price-yearly-label').innerText = `Rp ${item.pricing.yearly.toLocaleString('id-ID')} / thn`;
+
+            updatePaymentTotal();
+            togglePaymentVisual();
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+        }
+
+        function updatePaymentTotal() {
+            const item = addOnsData.find(i => i.id === currentActiveAddonId);
+            const plan = document.querySelector('input[name="plan"]:checked').value;
+            
+            const subtotal = item.pricing[plan];
+            const tax = Math.round(subtotal * 0.11);
+            const total = subtotal + tax;
+
+            document.getElementById('summary-subtotal').innerText = `Rp ${subtotal.toLocaleString('id-ID')}`;
+            document.getElementById('summary-tax').innerText = `Rp ${tax.toLocaleString('id-ID')}`;
+            document.getElementById('summary-total').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+        }
+
+        function togglePaymentVisual() {
+            const method = document.querySelector('input[name="paymethod"]:checked').value;
+            const visualArea = document.getElementById('payment-visual-area');
+            
+            if (method === 'qris') {
+                visualArea.innerHTML = `
+                    <div class="bg-white p-5 rounded-3xl border border-gray-100 flex flex-col items-center shadow-sm">
+                        <div class="w-40 h-40 bg-gray-50 flex items-center justify-center border-4 border-white shadow-inner rounded-2xl overflow-hidden">
+                           <svg class="w-32 h-32 text-gray-200" fill="currentColor" viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v2h-3v-2zm-3 0h2v2h-2v-2zM13 13h2v2h-2v-2zm0 3h2v2h-2v-2zm0 3h2v2h-2v-2z"/></svg>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-4 text-center uppercase font-bold tracking-widest">Pindai QR Kode Satumata</p>
+                    </div>
+                `;
+            } else if (method === 'va') {
+                visualArea.innerHTML = `
+                    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm space-y-3">
+                        <p class="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Nomor VA BCA</p>
+                        <div class="flex items-center justify-between">
+                            <p class="text-base font-bold text-satu-dark tracking-widest">8830 0821 9901 221</p>
+                            <svg class="w-4 h-4 text-satu-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </div>
+                    </div>
+                `;
+            } else {
+                visualArea.innerHTML = `
+                    <div class="bg-gradient-to-br from-satu-primary to-satu-dark p-6 rounded-3xl text-white shadow-xl">
+                        <p class="text-[10px] opacity-70 uppercase font-bold tracking-widest mb-1">Saldo Tersedia</p>
+                        <p class="text-xl font-display font-bold">Rp 2.450.000</p>
+                        <div class="mt-4 pt-4 border-t border-white/10 flex items-center gap-2">
+                             <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                             <span class="text-[9px] font-bold uppercase tracking-tight">Cukup untuk Transaksi</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function processFinalPayment() {
+            const btn = document.getElementById('final-pay-btn');
+            const plan = document.querySelector('input[name="plan"]:checked').value;
+            const item = addOnsData.find(i => i.id === currentActiveAddonId);
+
+            btn.disabled = true;
+            btn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+
+            setTimeout(() => {
+                item.status = 'active';
+                closeModal('payment-modal');
+                
+                const expDate = new Date();
+                if(plan === 'monthly') expDate.setMonth(expDate.getMonth() + 1);
+                else expDate.setFullYear(expDate.getFullYear() + 1);
+                
+                document.getElementById('active-until-label').innerText = expDate.toLocaleDateString('id-ID', {day: 'numeric', month: 'short', year: 'numeric'});
+                document.getElementById('success-msg').innerText = `Modul ${item.name} paket ${plan === 'monthly' ? 'Bulanan' : 'Tahunan'} telah aktif.`;
+                document.getElementById('success-modal').classList.remove('hidden');
+            }, 2000);
+        }
+
+        function processFreeActivation(id) {
+            const item = addOnsData.find(i => i.id === id);
+            item.status = 'active';
+            document.getElementById('active-until-label').innerText = "Berlaku Selamanya";
+            document.getElementById('success-msg').innerText = `Modul ${item.name} telah diaktifkan secara gratis.`;
+            document.getElementById('success-modal').classList.remove('hidden');
+            document.body.classList.add('modal-active');
+        }
+
+        function showDetails(id) {
+            const item = addOnsData.find(i => i.id === id);
+            document.getElementById('desc-title').innerText = item.name;
+            document.getElementById('desc-category').innerText = item.parent;
+            document.getElementById('desc-content').innerHTML = `<p>${item.longDesc}</p>`;
+            document.getElementById('modal-action-btn').onclick = () => { closeModal('desc-modal'); handleAction(id); };
+            document.getElementById('desc-modal').classList.remove('hidden');
+            document.body.classList.add('modal-active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.body.classList.remove('modal-active');
+            if(modalId === 'payment-modal') {
+                document.getElementById('final-pay-btn').disabled = false;
+                document.getElementById('final-pay-btn').innerText = "Bayar Sekarang";
+            }
+        }
+
+        function filterAddOns(cat, btn) {
+            renderMarketplace(cat);
+            document.querySelectorAll('#filter-container button').forEach(b => b.className = "px-6 py-2.5 rounded-xl bg-white text-gray-500 border border-gray-100 text-xs font-bold hover:bg-gray-50 hover:text-satu-dark transition-all whitespace-nowrap shadow-sm");
+            btn.className = "px-6 py-2.5 rounded-xl bg-satu-dark text-white text-xs font-bold shadow-md transition-all whitespace-nowrap";
+        }
+
+        function searchAddOns() {
+            const q = document.getElementById('addon-search').value.toLowerCase();
+            const grid = document.getElementById('marketplace-grid');
+            grid.innerHTML = '';
+            addOnsData.filter(i => i.name.toLowerCase().includes(q)).forEach(item => {
+                // Simplified render for search
+                const isActive = item.status === 'active';
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl p-6 border border-gray-100 shadow-sm flex flex-col";
+                card.innerHTML = `<h3 class="font-bold text-sm mb-2">${item.name}</h3><button onclick="handleAction('${item.id}')" class="mt-auto py-2 bg-satu-primary text-white text-[10px] font-bold rounded-lg">${isActive ? 'Aktif' : 'Pilih'}</button>`;
+                grid.appendChild(card);
+            });
+        }
+
+        window.onload = () => renderMarketplace();
+    </script>
+</body>
+</html>

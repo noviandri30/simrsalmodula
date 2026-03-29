@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - Modul Penagihan & Keuangan</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F3F4F6',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body { height: 100%; overflow: hidden; }
+        .custom-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { display: none; }
+        .table-row-hover:hover { background-color: #F0F9FF; }
+        
+        /* Sidebar active state */
+        .nav-item { border-left: 3px solid transparent; transition: all 0.2s; }
+        .nav-item.active { background-color: #EFF6FF; border-left-color: #235F94; color: #235F94; font-weight: 600; }
+        
+        /* Custom Checkbox */
+        .satu-checkbox:checked { background-color: #235F94; border-color: #235F94; }
+        
+        /* Setelan Khusus Cetak PDF */
+        @media print {
+            body * { 
+                visibility: hidden; 
+            }
+            #invoice-print-area, #invoice-print-area * { 
+                visibility: visible; 
+            }
+            #invoice-print-area { 
+                position: absolute; 
+                left: 0; 
+                top: 0; 
+                width: 100%; 
+                margin: 0; 
+                padding: 20px; 
+                box-shadow: none; 
+                border: none;
+            }
+            /* Memaksa browser mencetak warna background */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-satu-surface font-body text-gray-700 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-satu-dark text-white shadow-md z-50 shrink-0 h-16 flex items-center px-6 justify-between border-b border-white/10">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
+                <i data-lucide="wallet" class="w-5 h-5 text-satu-gold"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-display font-bold text-lg tracking-wider leading-none text-white">SATUMATA</span>
+                <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Ecosystem Control Center</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-full border border-white/10">
+                <i data-lucide="shield-check" class="w-4 h-4 text-satu-gold"></i>
+                <span class="text-xs font-medium">Finance Admin</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold text-xs cursor-pointer">FA</div>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <div class="flex flex-1 overflow-hidden h-full w-full">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0 h-full z-20 shadow-sm">
+            <div class="p-5 border-b border-gray-100 bg-gray-50/50">
+                <h2 class="font-display font-bold text-sm text-gray-400 uppercase tracking-wider">Modul Penagihan</h2>
+            </div>
+            <nav class="flex-1 overflow-y-auto custom-scroll py-3 space-y-1">
+                <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-item active w-full flex items-center gap-3 px-6 py-3 text-sm text-gray-600 hover:bg-gray-50">
+                    <i data-lucide="pie-chart" class="w-5 h-5"></i> Dashboard Finansial
+                </button>
+                <button onclick="switchView('invoices')" id="nav-invoices" class="nav-item w-full flex items-center justify-between px-6 py-3 text-sm text-gray-600 hover:bg-gray-50">
+                    <div class="flex items-center gap-3"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i> Faktur Tagihan</div>
+                    <span class="bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-[10px] font-bold" id="sidebar-inv-badge">2</span>
+                </button>
+                <button onclick="switchView('subscriptions')" id="nav-subscriptions" class="nav-item w-full flex items-center gap-3 px-6 py-3 text-sm text-gray-600 hover:bg-gray-50">
+                    <i data-lucide="repeat" class="w-5 h-5"></i> Daftar Langganan
+                </button>
+                <button onclick="switchView('settings')" id="nav-settings" class="nav-item w-full flex items-center gap-3 px-6 py-3 text-sm text-gray-600 hover:bg-gray-50">
+                    <i data-lucide="landmark" class="w-5 h-5"></i> Pengaturan & Pajak
+                </button>
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 flex flex-col relative bg-gray-50/50 h-full min-w-0 overflow-hidden">
+            
+            <!-- VIEW 1: DASHBOARD -->
+            <div id="view-dashboard" class="flex-1 flex flex-col h-full overflow-y-auto custom-scroll">
+                <div class="p-8 space-y-6">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Dashboard Finansial</h1>
+                        <p class="text-sm text-gray-500 mt-1">Ringkasan pendapatan bulanan (MRR) dan status penagihan klien B2B.</p>
+                    </div>
+
+                    <!-- Metric Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                            <div class="flex justify-between items-start mb-2">
+                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">MRR (Monthly Recurring)</p>
+                                <div class="p-2 bg-blue-50 text-satu-primary rounded-lg"><i data-lucide="trending-up" class="w-4 h-4"></i></div>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-satu-dark mb-1">Rp 145.500.000</h3>
+                            <p class="text-[10px] text-green-600 font-bold flex items-center gap-1"><i data-lucide="arrow-up-right" class="w-3 h-3"></i> +12% dari bulan lalu</p>
+                        </div>
+                        
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                            <div class="flex justify-between items-start mb-2">
+                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Pendapatan Bulan Ini</p>
+                                <div class="p-2 bg-green-50 text-green-600 rounded-lg"><i data-lucide="credit-card" class="w-4 h-4"></i></div>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-satu-dark mb-1">Rp 120.000.000</h3>
+                            <p class="text-[10px] text-gray-400 font-bold">Sudah terbayar lunas</p>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-red-100 bg-red-50/30 flex flex-col relative overflow-hidden">
+                            <div class="absolute right-0 top-0 w-24 h-24 bg-red-100 rounded-bl-full -mr-4 -mt-4 z-0"></div>
+                            <div class="flex justify-between items-start mb-2 relative z-10">
+                                <p class="text-xs font-bold text-red-600 uppercase tracking-wider">Menunggu Pembayaran</p>
+                                <div class="p-2 bg-red-100 text-red-600 rounded-lg"><i data-lucide="alert-circle" class="w-4 h-4"></i></div>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-red-700 mb-1 relative z-10" id="dash-pending-amount">Rp 16.750.000</h3>
+                            <p class="text-[10px] text-red-500 font-bold relative z-10" id="dash-pending-count">Dari 2 Faktur Tagihan</p>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                            <div class="flex justify-between items-start mb-2">
+                                <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Biaya Overage Faskes</p>
+                                <div class="p-2 bg-orange-50 text-orange-600 rounded-lg"><i data-lucide="gauge" class="w-4 h-4"></i></div>
+                            </div>
+                            <h3 class="font-display font-bold text-2xl text-satu-dark mb-1">Rp 8.750.000</h3>
+                            <p class="text-[10px] text-gray-400 font-bold">Ekstra dari kuota API & User</p>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity / Invoices Chart Placeholder -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col justify-center items-center h-80 relative overflow-hidden">
+                            <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+                            <i data-lucide="bar-chart-3" class="w-16 h-16 text-gray-300 mb-4 z-10"></i>
+                            <p class="text-gray-500 font-bold z-10">Grafik Tren Pendapatan 12 Bulan Terakhir</p>
+                            <p class="text-xs text-gray-400 z-10">(Membutuhkan Data Historis & Library Eksternal)</p>
+                        </div>
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 flex flex-col">
+                            <h3 class="font-bold text-gray-800 mb-4 text-sm border-b pb-2">Jatuh Tempo Mendekat (Action Needed)</h3>
+                            <div class="space-y-4 flex-1" id="dash-action-needed">
+                                <div class="flex items-center justify-between" id="alert-inv-1">
+                                    <div>
+                                        <p class="font-bold text-sm text-satu-dark">RS Mata Cemerlang</p>
+                                        <p class="text-xs text-gray-500">INV-2603-001</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-bold text-sm text-red-600" id="alert-inv-1-amount">Rp 12.626.250</p>
+                                        <p class="text-[10px] text-red-500 bg-red-50 px-2 py-0.5 rounded inline-block mt-1">Jatuh Tempo: Hari Ini</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between" id="alert-inv-3">
+                                    <div>
+                                        <p class="font-bold text-sm text-satu-dark">RS Kasih Bunda</p>
+                                        <p class="text-xs text-gray-500">INV-2602-142</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="font-bold text-sm text-gray-800">Rp 4.250.000</p>
+                                        <p class="text-[10px] text-orange-600 bg-orange-50 px-2 py-0.5 rounded inline-block mt-1">Overdue (Telat)</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <button onclick="switchView('invoices')" class="w-full mt-4 py-2 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl text-xs font-bold text-satu-primary transition-colors mt-auto">Lihat Semua Tagihan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: DAFTAR TAGIHAN (INVOICES) -->
+            <div id="view-invoices" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Faktur Tagihan (Invoices)</h1>
+                        <p class="text-sm text-gray-500 mt-1">Kelola dan pantau tagihan langganan SaaS klinik secara berkala.</p>
+                    </div>
+                    <button onclick="generateMonthlyInvoices()" class="flex items-center gap-2 bg-satu-primary hover:bg-satu-dark text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-md transition-all active:scale-95">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Generate Tagihan Bulan Ini
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">
+                        <!-- Toolbar Filter -->
+                        <div class="px-6 py-4 border-b border-gray-100 flex flex-wrap gap-4 items-center justify-between bg-gray-50/50">
+                            <div class="relative w-full md:w-80">
+                                <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                                <input type="text" placeholder="Cari No. Faktur atau Nama Faskes..." class="w-full pl-9 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-satu-primary transition-all">
+                            </div>
+                            <div class="flex gap-2">
+                                <select class="bg-white border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-600 outline-none">
+                                    <option>Semua Status</option>
+                                    <option>Menunggu Pembayaran</option>
+                                    <option>Lunas</option>
+                                    <option>Terlambat (Overdue)</option>
+                                </select>
+                                <select class="bg-white border border-gray-200 rounded-lg px-4 py-2 text-sm text-gray-600 outline-none">
+                                    <option>Bulan Ini (Maret 2026)</option>
+                                    <option>Bulan Lalu (Februari 2026)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Table -->
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">No. Faktur</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Klien (Faskes)</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Tanggal Terbit</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Jatuh Tempo</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-right">Total Tagihan</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center">Status</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100" id="invoice-table-body">
+                                <!-- Row 1 -->
+                                <tr class="table-row-hover transition-colors cursor-pointer" onclick="openInvoiceDetail('INV-2603-001')" id="row-INV-2603-001">
+                                    <td class="px-6 py-4 font-bold text-satu-primary font-mono">INV-2603-001</td>
+                                    <td class="px-6 py-4">
+                                        <p class="font-bold text-gray-800">RS Mata Cemerlang</p>
+                                        <p class="text-xs text-gray-500">Paket Premium Enterprise</p>
+                                    </td>
+                                    <td class="px-6 py-4">01 Mar 2026</td>
+                                    <td class="px-6 py-4 text-red-500 font-bold">10 Mar 2026</td>
+                                    <td class="px-6 py-4 text-right font-bold text-gray-900" id="table-inv-1-total">Rp 12.626.250</td>
+                                    <td class="px-6 py-4 text-center status-cell">
+                                        <span class="px-3 py-1 bg-red-100 text-red-700 border border-red-200 rounded-full text-[10px] font-bold uppercase tracking-wider">Belum Lunas</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
+                                        <button onclick="openInvoiceDetail('INV-2603-001')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Lihat Detail"><i data-lucide="external-link" class="w-4 h-4"></i></button>
+                                    </td>
+                                </tr>
+                                <!-- Row 2 -->
+                                <tr class="table-row-hover transition-colors cursor-pointer" onclick="openInvoiceDetail('INV-2603-002')" id="row-INV-2603-002">
+                                    <td class="px-6 py-4 font-bold text-satu-primary font-mono">INV-2603-002</td>
+                                    <td class="px-6 py-4">
+                                        <p class="font-bold text-gray-800">Klinik Pratama Sehat</p>
+                                        <p class="text-xs text-gray-500">Paket Starter</p>
+                                    </td>
+                                    <td class="px-6 py-4">01 Mar 2026</td>
+                                    <td class="px-6 py-4">10 Mar 2026</td>
+                                    <td class="px-6 py-4 text-right font-bold text-gray-900" id="table-inv-2-total">Rp 555.000</td>
+                                    <td class="px-6 py-4 text-center status-cell">
+                                        <span class="px-3 py-1 bg-green-100 text-green-700 border border-green-200 rounded-full text-[10px] font-bold uppercase tracking-wider">Lunas</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
+                                        <button onclick="openInvoiceDetail('INV-2603-002')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Lihat Detail"><i data-lucide="external-link" class="w-4 h-4"></i></button>
+                                    </td>
+                                </tr>
+                                <!-- Row 3 -->
+                                <tr class="table-row-hover transition-colors cursor-pointer bg-red-50/20" onclick="openInvoiceDetail('INV-2602-142')" id="row-INV-2602-142">
+                                    <td class="px-6 py-4 font-bold text-satu-primary font-mono">INV-2602-142</td>
+                                    <td class="px-6 py-4">
+                                        <p class="font-bold text-gray-800">RS Kasih Bunda</p>
+                                        <p class="text-xs text-gray-500">Paket Pro Hospital</p>
+                                    </td>
+                                    <td class="px-6 py-4">01 Feb 2026</td>
+                                    <td class="px-6 py-4 text-red-600 font-bold">10 Feb 2026</td>
+                                    <td class="px-6 py-4 text-right font-bold text-gray-900" id="table-inv-3-total">Rp 4.250.000</td>
+                                    <td class="px-6 py-4 text-center status-cell">
+                                        <span class="px-3 py-1 bg-orange-100 text-orange-700 border border-orange-200 rounded-full text-[10px] font-bold uppercase tracking-wider">Overdue (Telat)</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center" onclick="event.stopPropagation()">
+                                        <button onclick="openInvoiceDetail('INV-2602-142')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Lihat Detail"><i data-lucide="external-link" class="w-4 h-4"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: DAFTAR LANGGANAN (SUBSCRIPTIONS) -->
+            <div id="view-subscriptions" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Daftar Langganan Aktif</h1>
+                        <p class="text-sm text-gray-500 mt-1">Pemantauan siklus berlangganan (Subscriptions) seluruh Faskes.</p>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <table class="w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Faskes (Tenant)</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Paket Berjalan</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center">Siklus</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Tgl Berlangganan</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark">Perpanjangan (Renewal)</th>
+                                    <th class="px-6 py-4 font-bold text-satu-dark text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                <tr class="table-row-hover transition-colors">
+                                    <td class="px-6 py-4 font-bold text-gray-900">RS Mata Cemerlang</td>
+                                    <td class="px-6 py-4 text-satu-primary font-bold">Premium Enterprise</td>
+                                    <td class="px-6 py-4 text-center"><span class="bg-blue-50 text-blue-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Bulanan</span></td>
+                                    <td class="px-6 py-4 text-xs">15 Jan 2024</td>
+                                    <td class="px-6 py-4 font-bold">15 Apr 2026</td>
+                                    <td class="px-6 py-4 text-center"><span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-bold uppercase tracking-wider">Aktif</span></td>
+                                </tr>
+                                <tr class="table-row-hover transition-colors">
+                                    <td class="px-6 py-4 font-bold text-gray-900">Klinik Pratama Sehat</td>
+                                    <td class="px-6 py-4 text-satu-primary font-bold">Starter Clinic</td>
+                                    <td class="px-6 py-4 text-center"><span class="bg-purple-50 text-purple-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Tahunan</span></td>
+                                    <td class="px-6 py-4 text-xs">01 Mar 2026</td>
+                                    <td class="px-6 py-4 font-bold">01 Mar 2027</td>
+                                    <td class="px-6 py-4 text-center"><span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-bold uppercase tracking-wider">Aktif</span></td>
+                                </tr>
+                                <tr class="table-row-hover transition-colors opacity-60">
+                                    <td class="px-6 py-4 font-bold text-gray-900">Klinik Mata Surya</td>
+                                    <td class="px-6 py-4 text-gray-500 font-bold">Legacy V1</td>
+                                    <td class="px-6 py-4 text-center"><span class="bg-blue-50 text-blue-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Bulanan</span></td>
+                                    <td class="px-6 py-4 text-xs">10 Mei 2022</td>
+                                    <td class="px-6 py-4 font-bold">-</td>
+                                    <td class="px-6 py-4 text-center"><span class="px-3 py-1 bg-gray-200 text-gray-600 rounded-full text-[10px] font-bold uppercase tracking-wider">Dibatalkan</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: PENGATURAN KEUANGAN & PAJAK -->
+            <div id="view-settings" class="flex-1 flex flex-col h-full hidden overflow-y-auto custom-scroll">
+                <div class="bg-white border-b border-gray-200 px-8 py-5 shadow-sm z-10 shrink-0">
+                    <h1 class="font-display font-bold text-2xl text-satu-dark">Pengaturan Keuangan & Pajak</h1>
+                    <p class="text-sm text-gray-500 mt-1">Konfigurasi PPN, Rekening Pembayaran, Gateway API, dan Reminders otomatis.</p>
+                </div>
+                
+                <div class="p-8 max-w-5xl mx-auto w-full space-y-6 pb-20">
+                    
+                    <!-- Pengaturan Pajak (PPN) -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <div class="flex items-center gap-3 border-b border-gray-100 pb-4 mb-5">
+                            <div class="p-2 bg-red-50 text-red-600 rounded-lg"><i data-lucide="percent" class="w-5 h-5"></i></div>
+                            <h3 class="font-display font-bold text-lg text-satu-dark">Layanan Pajak (PPN)</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-6">Pajak ini akan otomatis ditambahkan (kalkulasi *markup*) ke dalam setiap Faktur Tagihan (Invoice) klien.</p>
+                        
+                        <div class="space-y-5">
+                            <label class="flex items-center gap-3 cursor-pointer p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                                <input type="checkbox" id="setting_tax_active" class="satu-checkbox w-5 h-5 rounded" checked onchange="toggleTaxSettings()">
+                                <div>
+                                    <p class="font-bold text-gray-800 text-sm">Aktifkan Pemungutan Pajak pada Tagihan</p>
+                                    <p class="text-xs text-gray-500 mt-0.5">Sistem akan secara otomatis menghitung dan menambahkan baris PPN.</p>
+                                </div>
+                            </label>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="tax_inputs_container">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Persentase PPN (%)</label>
+                                    <div class="flex items-center">
+                                        <input type="number" id="setting_tax_rate" value="11" class="w-full p-3 border border-r-0 border-gray-300 rounded-l-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all font-bold text-gray-800">
+                                        <span class="bg-gray-100 border border-l-0 border-gray-300 rounded-r-xl px-4 py-3 text-sm font-bold text-gray-500">%</span>
+                                    </div>
+                                    <p class="text-[10px] text-gray-400 mt-1">Sesuai UU HPP, tarif PPN saat ini 11% (Dapat diubah ke 12%).</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">NPWP Perusahaan Anda</label>
+                                    <input type="text" id="setting_tax_npwp" value="01.234.567.8-901.000" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all font-mono text-gray-800">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Informasi Rekening Bank -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <div class="flex items-center gap-3 border-b border-gray-100 pb-4 mb-5">
+                            <div class="p-2 bg-blue-50 text-blue-600 rounded-lg"><i data-lucide="landmark" class="w-5 h-5"></i></div>
+                            <h3 class="font-display font-bold text-lg text-satu-dark">Rekening Bank Perusahaan</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Nama Bank</label>
+                                <input type="text" value="Bank Mandiri" class="w-full p-3 border border-gray-300 rounded-xl outline-none" disabled>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Nomor Rekening</label>
+                                <input type="text" value="123-4567-8901-23" class="w-full p-3 border border-gray-300 rounded-xl font-mono outline-none" disabled>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Atas Nama</label>
+                                <input type="text" value="PT Satumata Teknologi Medika" class="w-full p-3 border border-gray-300 rounded-xl outline-none" disabled>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-400 mt-4 italic">* Rekening ini akan ditampilkan di bagian bawah faktur PDF yang dikirim ke klien.</p>
+                    </div>
+
+                    <!-- NEW: Payment Gateway Settings -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <div class="flex items-center gap-3 border-b border-gray-100 pb-4 mb-5">
+                            <div class="p-2 bg-purple-50 text-purple-600 rounded-lg"><i data-lucide="credit-card" class="w-5 h-5"></i></div>
+                            <h3 class="font-display font-bold text-lg text-satu-dark">Integrasi Payment Gateway</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-6">Izinkan klien membayar tagihan secara instan melalui Virtual Account, QRIS, atau Kartu Kredit untuk rekonsiliasi otomatis.</p>
+                        
+                        <div class="space-y-5">
+                            <label class="flex items-center gap-3 cursor-pointer p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                                <input type="checkbox" id="setting_pg_active" class="satu-checkbox w-5 h-5 rounded cursor-pointer" onchange="togglePGSettings()">
+                                <div>
+                                    <p class="font-bold text-gray-800 text-sm">Aktifkan Payment Gateway</p>
+                                    <p class="text-xs text-gray-500 mt-0.5">Tampilkan tombol bayar instan di PDF dan email tagihan klien.</p>
+                                </div>
+                            </label>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5" id="pg_inputs_container" style="opacity: 0.5;">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Penyedia Layanan</label>
+                                    <select id="setting_pg_provider" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all font-bold text-gray-800 bg-white" disabled>
+                                        <option value="midtrans">Midtrans</option>
+                                        <option value="xendit">Xendit</option>
+                                        <option value="stripe">Stripe</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Environment</label>
+                                    <select id="setting_pg_env" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all text-gray-800 bg-white" disabled>
+                                        <option value="production">Production (Live)</option>
+                                        <option value="sandbox">Sandbox (Testing)</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Server Key / Secret Key</label>
+                                    <input type="password" id="setting_pg_serverkey" placeholder="Masukkan API Key rahasia..." class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all font-mono text-gray-800" disabled>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Client Key / Public Key</label>
+                                    <input type="text" id="setting_pg_clientkey" placeholder="Masukkan Client Key publik..." class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all font-mono text-gray-800" disabled>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Auto-Reminders Settings -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                        <div class="flex items-center gap-3 border-b border-gray-100 pb-4 mb-5">
+                            <div class="p-2 bg-yellow-50 text-yellow-600 rounded-lg"><i data-lucide="bell-ring" class="w-5 h-5"></i></div>
+                            <h3 class="font-display font-bold text-lg text-satu-dark">Pengingat Tagihan Otomatis (Auto-Reminders)</h3>
+                        </div>
+                        <p class="text-sm text-gray-500 mb-6">Sistem akan secara otomatis mengirimkan email peringatan kepada Faskes berdasarkan tanggal jatuh tempo faktur untuk mengurangi potensi keterlambatan (overdue).</p>
+
+                        <div class="space-y-4">
+                            <label class="flex items-center justify-between p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-4">
+                                    <div class="p-2 bg-white border border-gray-200 rounded-lg shadow-sm"><i data-lucide="calendar-clock" class="w-5 h-5 text-gray-500"></i></div>
+                                    <div>
+                                        <p class="font-bold text-gray-800 text-sm">Pengingat Awal (H-7)</p>
+                                        <p class="text-xs text-gray-500">Kirim email 7 hari sebelum tagihan jatuh tempo.</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="rem_h7" class="satu-checkbox w-5 h-5 rounded cursor-pointer" checked>
+                            </label>
+                            
+                            <label class="flex items-center justify-between p-4 border border-gray-100 rounded-xl bg-gray-50/50 hover:bg-gray-50 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-4">
+                                    <div class="p-2 bg-white border border-orange-200 rounded-lg shadow-sm"><i data-lucide="alert-circle" class="w-5 h-5 text-orange-500"></i></div>
+                                    <div>
+                                        <p class="font-bold text-gray-800 text-sm">Pengingat Mendesak (H-1)</p>
+                                        <p class="text-xs text-gray-500">Kirim email 1 hari sebelum tagihan jatuh tempo.</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="rem_h1" class="satu-checkbox w-5 h-5 rounded cursor-pointer" checked>
+                            </label>
+                            
+                            <label class="flex items-center justify-between p-4 border border-red-100 rounded-xl bg-red-50/30 hover:bg-red-50/50 cursor-pointer transition-colors">
+                                <div class="flex items-center gap-4">
+                                    <div class="p-2 bg-white border border-red-200 rounded-lg shadow-sm"><i data-lucide="siren" class="w-5 h-5 text-red-600"></i></div>
+                                    <div>
+                                        <p class="font-bold text-red-800 text-sm">Peringatan Overdue (H+3)</p>
+                                        <p class="text-xs text-red-600 mt-0.5">Kirim 3 hari setelah tagihan melewati jatuh tempo (Berisi peringatan keras penangguhan layanan).</p>
+                                    </div>
+                                </div>
+                                <input type="checkbox" id="rem_overdue" class="satu-checkbox w-5 h-5 rounded cursor-pointer" checked>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Simpan Pengaturan -->
+                    <div class="flex justify-end pt-4">
+                        <button onclick="saveFinanceSettings()" class="px-8 py-3 text-sm font-bold text-white bg-satu-primary rounded-xl hover:bg-satu-dark transition-colors shadow-lg flex items-center gap-2">
+                            <i data-lucide="save" class="w-5 h-5"></i> Simpan Semua Pengaturan
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 5: DETAIL INVOICE (Hidden by Default) -->
+            <div id="view-invoice-detail" class="flex-1 flex flex-col h-full hidden absolute inset-0 bg-gray-50 z-30">
+                <div class="bg-white border-b border-gray-200 px-8 py-4 flex justify-between items-center shadow-sm shrink-0">
+                    <div class="flex items-center gap-4">
+                        <button onclick="switchView('invoices')" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500" title="Kembali">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div>
+                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Detail Tagihan</span>
+                            <h1 class="font-display font-bold text-xl text-satu-dark" id="detail-inv-no">INV-XXXX-XXX</h1>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="showToast('Email Tagihan Telah Dikirim', 'success')" class="px-4 py-2 text-sm font-bold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4"></i> Kirim Email</button>
+                        <button onclick="window.print()" class="px-4 py-2 text-sm font-bold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2"><i data-lucide="printer" class="w-4 h-4"></i> Cetak PDF</button>
+                        <button onclick="markAsPaid()" id="btn-mark-paid" class="px-4 py-2 text-sm font-bold text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors shadow-md flex items-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> Tandai Lunas</button>
+                    </div>
+                </div>
+
+                <!-- Kertas Invoice untuk Cetak -->
+                <div class="flex-1 overflow-auto custom-scroll p-8 flex justify-center bg-gray-100/50">
+                    <div id="invoice-print-area" class="bg-white w-full max-w-4xl rounded-xl shadow-lg border border-gray-200 p-12 my-4 h-fit">
+                        
+                        <!-- Header Kertas Invoice -->
+                        <div class="flex justify-between items-start border-b-2 border-satu-primary/20 pb-8 mb-8">
+                            <div>
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-10 h-10 bg-satu-dark rounded-lg flex items-center justify-center">
+                                        <i data-lucide="wallet" class="w-6 h-6 text-satu-gold"></i>
+                                    </div>
+                                    <h1 class="font-display font-bold text-2xl text-satu-dark tracking-wider">SATUMATA</h1>
+                                </div>
+                                <p class="text-sm text-gray-500 leading-relaxed">PT. Satumata Teknologi Medika<br>Gedung Cyber 2, Lantai 12<br>Jakarta Selatan, 12950<br>NPWP: <span id="inv-print-npwp">01.234.567.8-901.000</span></p>
+                            </div>
+                            <div class="text-right">
+                                <h2 class="text-3xl font-bold text-gray-800 mb-2">FAKTUR (INVOICE)</h2>
+                                <p class="text-sm font-bold text-satu-primary font-mono mb-4" id="inv-print-no">INV-XXXX-XXX</p>
+                                
+                                <div id="inv-status-stamp" class="inline-block border-2 border-red-500 text-red-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[-5deg] mb-2">
+                                    BELUM LUNAS
+                                </div>
+
+                                <table class="text-xs text-gray-600 ml-auto mt-2 text-left">
+                                    <tr><td class="font-bold pr-4 py-1">Tanggal Terbit:</td><td id="inv-date">01 Maret 2026</td></tr>
+                                    <tr><td class="font-bold pr-4 py-1 text-red-600">Jatuh Tempo:</td><td class="text-red-600 font-bold" id="inv-due">10 Maret 2026</td></tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Info Klien -->
+                        <div class="mb-10">
+                            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">Ditagihkan Kepada:</p>
+                            <h3 class="text-lg font-bold text-gray-900" id="inv-client-name">Nama Klinik / RS</h3>
+                            <p class="text-sm text-gray-600 mt-1 leading-relaxed" id="inv-client-address">Alamat Klien</p>
+                        </div>
+
+                        <!-- Rincian Item (Kompleksitas SaaS) -->
+                        <div class="mb-8">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-satu-dark text-white text-xs uppercase tracking-wider">
+                                    <tr>
+                                        <th class="px-4 py-3 rounded-tl-lg">Deskripsi Item Layanan</th>
+                                        <th class="px-4 py-3 text-center">Periode</th>
+                                        <th class="px-4 py-3 text-center">Qty</th>
+                                        <th class="px-4 py-3 text-right rounded-tr-lg">Jumlah Harga</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-200 border-b-2 border-gray-800 text-gray-700">
+                                    <!-- Baris Item Tagihan ini dibuat statis untuk simulasi, idealnya dihasilkan secara dinamis -->
+                                    <tr>
+                                        <td class="px-4 py-4">
+                                            <p class="font-bold text-gray-900">Langganan Paket Sistem Informasi Manajemen</p>
+                                            <p class="text-xs text-gray-500 mt-1">Akses modul sesuai kontrak berlangganan.</p>
+                                        </td>
+                                        <td class="px-4 py-4 text-center text-xs">Mar 2026</td>
+                                        <td class="px-4 py-4 text-center">1</td>
+                                        <td class="px-4 py-4 text-right font-bold text-gray-800">Menyesuaikan Klien</td>
+                                    </tr>
+                                    <!-- Biaya Ekstra (Overage) -->
+                                    <tr class="bg-orange-50/50">
+                                        <td class="px-4 py-4">
+                                            <p class="font-bold text-orange-800 flex items-center gap-1"><i data-lucide="alert-circle" class="w-4 h-4"></i> Biaya Ekstra (Overage)</p>
+                                            <p class="text-xs text-orange-600 mt-1">Kelebihan kuota API / User pada pemakaian siklus sebelumnya.</p>
+                                        </td>
+                                        <td class="px-4 py-4 text-center text-xs">-</td>
+                                        <td class="px-4 py-4 text-center font-bold">-</td>
+                                        <td class="px-4 py-4 text-right font-bold text-orange-800">-</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Perhitungan Total -->
+                        <div class="flex justify-end mb-12">
+                            <div class="w-1/2">
+                                <table class="w-full text-sm text-gray-700">
+                                    <tr>
+                                        <td class="py-2 text-right font-bold pr-4">Subtotal:</td>
+                                        <td class="py-2 text-right font-bold" id="inv-subtotal">Rp 0</td>
+                                    </tr>
+                                    <tr id="inv-tax-row" class="border-b border-gray-200">
+                                        <td class="py-2 text-right text-gray-500 pr-4">PPN (<span id="inv-tax-label">11</span>%):</td>
+                                        <td class="py-2 text-right" id="inv-tax-amount">Rp 0</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-4 text-right font-display font-bold text-xl text-satu-dark pr-4">Total Tagihan:</td>
+                                        <td class="py-4 text-right font-display font-bold text-xl text-satu-primary" id="inv-total">Rp 0</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Footer Info Pembayaran -->
+                        <div class="bg-gray-50 border border-gray-200 p-6 rounded-xl flex items-start gap-4">
+                            <div class="p-3 bg-white border border-gray-300 rounded-lg shadow-sm">
+                                <i data-lucide="landmark" class="w-8 h-8 text-satu-primary"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 mb-1">Informasi Pembayaran (Transfer Bank)</h4>
+                                <p class="text-sm text-gray-600 mb-1">Harap melakukan pembayaran penuh ke rekening di bawah ini sebelum tanggal jatuh tempo untuk menghindari penangguhan akses sistem.</p>
+                                <p class="text-sm font-bold text-satu-dark font-mono mt-3">Bank Mandiri (IDR)</p>
+                                <p class="text-sm font-bold text-gray-800 font-mono text-lg">123-4567-8901-23</p>
+                                <p class="text-xs text-gray-500 mt-1">A.N: PT Satumata Teknologi Medika</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl bg-satu-dark text-white border-l-4 border-satu-success max-w-sm">
+        <i data-lucide="check-circle" class="text-satu-success w-5 h-5 shrink-0" id="toast-icon"></i>
+        <div id="toast-text" class="text-sm font-bold">Operasi Berhasil</div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- Mock Data Database Faktur (Invoices) ---
+        const invoiceData = {
+            'INV-2603-001': {
+                client: 'RS Mata Cemerlang',
+                address: 'Attn: Bagian Keuangan<br>Jl. Jend. Sudirman No. 45<br>Jakarta Pusat, 10220',
+                date: '01 Maret 2026',
+                due: '10 Maret 2026',
+                subtotal: 11375000,
+                status: 'unpaid'
+            },
+            'INV-2603-002': {
+                client: 'Klinik Pratama Sehat',
+                address: 'Attn: Dr. Budi Santoso<br>Jl. Melati No. 12<br>Bandung, 40115',
+                date: '01 Maret 2026',
+                due: '10 Maret 2026',
+                subtotal: 500000,
+                status: 'paid'
+            },
+            'INV-2602-142': {
+                client: 'RS Kasih Bunda',
+                address: 'Attn: Administrasi Keuangan<br>Jl. Ahmad Yani No. 8<br>Surabaya, 40221',
+                date: '01 Februari 2026',
+                due: '10 Februari 2026',
+                subtotal: 3828828, // Sekitar Rp 4.25juta (setelah pajak)
+                status: 'overdue'
+            }
+        };
+
+        let currentActiveInvoice = 'INV-2603-001';
+
+        // --- State Management Keuangan & Pajak ---
+        let financeState = {
+            isTaxActive: true,
+            taxRate: 11, // Persen PPN default Indonesia
+            npwp: "01.234.567.8-901.000",
+            rawSubtotal: 0 // Akan di-update sesuai faktur yang diklik
+        };
+
+        // --- Utility Format Rupiah ---
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+        }
+
+        // --- Navigation Logic ---
+        function switchView(viewName) {
+            // Sembunyikan semua views
+            ['dashboard', 'invoices', 'subscriptions', 'settings', 'invoice-detail'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+            
+            // Tampilkan target view
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            // Update Sidebar Navigation state
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if(viewName !== 'invoice-detail') {
+                const navId = `nav-${viewName}`;
+                if(document.getElementById(navId)) {
+                    document.getElementById(navId).classList.add('active');
+                }
+            }
+        }
+
+        // --- Fitur Pengaturan Pajak & Komersial ---
+        function toggleTaxSettings() {
+            const isActive = document.getElementById('setting_tax_active').checked;
+            const container = document.getElementById('tax_inputs_container');
+            const inputs = container.querySelectorAll('input');
+            
+            if(isActive) {
+                container.style.opacity = '1';
+                inputs.forEach(el => el.disabled = false);
+            } else {
+                container.style.opacity = '0.5';
+                inputs.forEach(el => el.disabled = true);
+            }
+        }
+        
+        function togglePGSettings() {
+            const isActive = document.getElementById('setting_pg_active').checked;
+            const container = document.getElementById('pg_inputs_container');
+            const inputs = container.querySelectorAll('input, select');
+            
+            if(isActive) {
+                container.style.opacity = '1';
+                inputs.forEach(el => el.disabled = false);
+            } else {
+                container.style.opacity = '0.5';
+                inputs.forEach(el => el.disabled = true);
+            }
+        }
+
+        function saveFinanceSettings() {
+            // Update State dari input form
+            financeState.isTaxActive = document.getElementById('setting_tax_active').checked;
+            financeState.taxRate = parseFloat(document.getElementById('setting_tax_rate').value) || 0;
+            financeState.npwp = document.getElementById('setting_tax_npwp').value;
+            
+            // Capture PG & Reminder fields logic (Mock for UI persistence effect)
+            const pgActive = document.getElementById('setting_pg_active').checked;
+            const remH7 = document.getElementById('rem_h7').checked;
+
+            // Recalculate Invoice & Dashboard values based on new tax rules
+            recalculateInvoice();
+
+            if (pgActive) {
+                showToast('Pengaturan Finansial, PPN, dan Payment Gateway Berhasil Disimpan', 'success');
+            } else {
+                showToast('Pengaturan Finansial & Pajak (PPN) Berhasil Disimpan', 'success');
+            }
+        }
+
+        // --- Fungsi Kalkulasi Pajak pada Invoice ---
+        function recalculateInvoice() {
+            const subtotal = financeState.rawSubtotal;
+            let taxAmount = 0;
+            let total = subtotal;
+
+            document.getElementById('inv-subtotal').innerText = formatRupiah(subtotal);
+            document.getElementById('inv-print-npwp').innerText = financeState.npwp;
+
+            if(financeState.isTaxActive && financeState.taxRate > 0) {
+                taxAmount = subtotal * (financeState.taxRate / 100);
+                total = subtotal + taxAmount;
+                
+                document.getElementById('inv-tax-row').classList.remove('hidden');
+                document.getElementById('inv-tax-label').innerText = financeState.taxRate;
+                document.getElementById('inv-tax-amount').innerText = formatRupiah(taxAmount);
+            } else {
+                // Pajak dinonaktifkan
+                document.getElementById('inv-tax-row').classList.add('hidden');
+            }
+
+            document.getElementById('inv-total').innerText = formatRupiah(total);
+
+            // Jika yang sedang aktif adalah row 1 atau 2, update nominalnya di tabel
+            if (currentActiveInvoice === 'INV-2603-001') {
+                document.getElementById('table-inv-1-total').innerText = formatRupiah(total);
+                document.getElementById('alert-inv-1-amount').innerText = formatRupiah(total);
+            } else if (currentActiveInvoice === 'INV-2603-002') {
+                document.getElementById('table-inv-2-total').innerText = formatRupiah(total);
+            } else if (currentActiveInvoice === 'INV-2602-142') {
+                document.getElementById('table-inv-3-total').innerText = formatRupiah(total);
+            }
+
+            // Perbarui Total Dashboard Menunggu Pembayaran (Hanya jika belum lunas)
+            let totalPending = 0;
+            if (invoiceData['INV-2603-001'].status !== 'paid') totalPending += (invoiceData['INV-2603-001'].subtotal * (1 + (financeState.isTaxActive ? financeState.taxRate/100 : 0)));
+            if (invoiceData['INV-2602-142'].status !== 'paid') totalPending += (invoiceData['INV-2602-142'].subtotal * (1 + (financeState.isTaxActive ? financeState.taxRate/100 : 0)));
+            
+            document.getElementById('dash-pending-amount').innerText = formatRupiah(totalPending);
+        }
+
+        // --- Invoice Action Logic ---
+        function generateMonthlyInvoices() {
+            showToast('Memproses penarikan data hit API & User Faskes...', 'info');
+            setTimeout(() => {
+                showToast('27 Faktur Tagihan Bulan Ini Berhasil Di-generate!', 'success');
+                // Simulasi update badge
+                document.getElementById('sidebar-inv-badge').innerText = "29";
+            }, 1500);
+        }
+
+        // Fungsi Membuka Kertas Detail Invoice Dinamis
+        function openInvoiceDetail(invoiceNumber) {
+            currentActiveInvoice = invoiceNumber;
+            const data = invoiceData[invoiceNumber];
+            
+            // Perbarui Elemen Teks Kertas Faktur
+            document.getElementById('detail-inv-no').innerText = invoiceNumber;
+            document.getElementById('inv-print-no').innerText = invoiceNumber;
+            document.getElementById('inv-client-name').innerText = data.client;
+            document.getElementById('inv-client-address').innerHTML = data.address;
+            document.getElementById('inv-date').innerText = data.date;
+            document.getElementById('inv-due').innerText = data.due;
+            
+            // Set Subtotal yang akan dihitung pajaknya
+            financeState.rawSubtotal = data.subtotal;
+
+            const stamp = document.getElementById('inv-status-stamp');
+            const btnMarkPaid = document.getElementById('btn-mark-paid');
+
+            // Logika UI Berdasarkan Status Pembayaran
+            if (data.status === 'paid') {
+                stamp.className = "inline-block border-2 border-green-500 text-green-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[0deg] mb-2";
+                stamp.innerText = "LUNAS (PAID)";
+                btnMarkPaid.classList.add('hidden'); // Sembunyikan Tombol
+            } else if (data.status === 'overdue') {
+                stamp.className = "inline-block border-2 border-orange-500 text-orange-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[-5deg] mb-2";
+                stamp.innerText = "OVERDUE (TELAT)";
+                btnMarkPaid.classList.remove('hidden'); // Tampilkan Tombol
+            } else {
+                stamp.className = "inline-block border-2 border-red-500 text-red-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[-5deg] mb-2";
+                stamp.innerText = "BELUM LUNAS";
+                btnMarkPaid.classList.remove('hidden'); // Tampilkan Tombol
+            }
+
+            // Pastikan data pajak terbaru sudah teraplikasi sebelum ditampilkan
+            recalculateInvoice(); 
+            switchView('invoice-detail');
+        }
+
+        function markAsPaid() {
+            // Update Data Source
+            invoiceData[currentActiveInvoice].status = 'paid';
+            
+            // Ubah UI Kertas Invoice menjadi Lunas 
+            const stamp = document.getElementById('inv-status-stamp');
+            stamp.className = "inline-block border-2 border-green-500 text-green-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[0deg] mb-2";
+            stamp.innerText = "LUNAS (PAID)";
+            
+            // Sembunyikan tombol Tandai Lunas
+            document.getElementById('btn-mark-paid').classList.add('hidden'); 
+
+            // Ubah status di Tabel view-invoices
+            const tableRow = document.getElementById(`row-${currentActiveInvoice}`);
+            if(tableRow) {
+                const statusCell = tableRow.querySelector('.status-cell');
+                statusCell.innerHTML = `<span class="px-3 py-1 bg-green-100 text-green-700 border border-green-200 rounded-full text-[10px] font-bold uppercase tracking-wider">Lunas</span>`;
+            }
+
+            // Hapus notifikasi dari dashboard jika itu adalah invoice 001
+            if(currentActiveInvoice === 'INV-2603-001') {
+                const alertRow = document.getElementById('alert-inv-1');
+                if(alertRow) alertRow.classList.add('hidden');
+                document.getElementById('dash-pending-count').innerText = "Dari 1 Faktur Tagihan";
+                document.getElementById('sidebar-inv-badge').innerText = "1";
+            } else if (currentActiveInvoice === 'INV-2602-142') {
+                const alertRow = document.getElementById('alert-inv-3');
+                if(alertRow) alertRow.classList.add('hidden');
+                document.getElementById('dash-pending-count').innerText = "Dari 1 Faktur Tagihan";
+                document.getElementById('sidebar-inv-badge').innerText = "1";
+            }
+
+            // Hitung ulang dashboard
+            recalculateInvoice();
+
+            showToast('Faktur berhasil ditandai sebagai LUNAS.', 'success');
+        }
+
+        // --- Utils Toast ---
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-text').innerText = msg;
+            
+            t.classList.remove('border-satu-success', 'border-satu-error', 'border-satu-warning');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle');
+                t.classList.add('border-satu-success'); 
+                icon.classList.replace('text-satu-error', 'text-satu-success'); 
+                icon.classList.replace('text-satu-warning', 'text-satu-success'); 
+            } else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info');
+                t.classList.add('border-satu-warning'); 
+                icon.classList.replace('text-satu-success', 'text-satu-warning'); 
+                icon.classList.replace('text-satu-error', 'text-satu-warning'); 
+            } else { 
+                icon.setAttribute('data-lucide', 'x-circle');
+                t.classList.add('border-satu-error'); 
+                icon.classList.replace('text-satu-success', 'text-satu-error'); 
+                icon.classList.replace('text-satu-warning', 'text-satu-error'); 
+            }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Set invoice awal (hanya untuk background calculation awal)
+            financeState.rawSubtotal = invoiceData['INV-2603-001'].subtotal;
+            
+            // Memastikan setelan awal UI ter-apply
+            toggleTaxSettings();
+            togglePGSettings();
+            recalculateInvoice();
+
+            // Set tampilan awal ke Dashboard
+            switchView('dashboard');
+        });
+    </script>
+</body>
+</html>

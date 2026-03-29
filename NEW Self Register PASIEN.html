@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SATUMATA — Registrasi Pasien Baru</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- QRCode.js Library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{
+  colors:{P:'#1A5FA8',D:'#0A2E52',G:'#D4A54A',L:'#E8F2FF',S:'#16A34A'},
+  fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}
+}}}
+</script>
+<style>
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box;}
+html,body{height:100%;width:100%;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#CFE0F0;touch-action:manipulation;user-select:none;scroll-behavior:smooth;}
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+#main{flex:1;overflow:hidden;position:relative;}
+
+/* ── Screens ── */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow:hidden;}
+.screen.active{display:flex;animation:fadeUp .28s ease forwards;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Interactions ── */
+.tap{transition:transform .12s ease,box-shadow .12s ease;cursor:pointer;}
+.tap:active{transform:scale(.97);}
+
+/* ── Spinner ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .7s linear infinite;}
+
+/* ── Pop-in ── */
+@keyframes popIn{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.pop-in{animation:popIn .5s cubic-bezier(.175,.885,.32,1.275) forwards;}
+
+/* ── Progress ── */
+#pbar{transition:width .4s ease;}
+
+/* ── Toast ── */
+#toast{transition:transform .3s ease,opacity .3s ease;transform:translateY(70px);opacity:0;pointer-events:none;}
+#toast.show{transform:translateY(0);opacity:1;}
+
+/* ── Custom Form Styles ── */
+.inp-base {
+    width: 100%; padding: 14px 20px; background-color: #F4F8FC; border: 2px solid transparent;
+    border-radius: 16px; color: #0A2E52; font-weight: 700; font-size: 15px; outline: none; transition: all 0.2s;
+}
+.inp-base:focus { background-color: #ffffff; border-color: #1A5FA8; box-shadow: 0 4px 12px rgba(26,95,168,0.1); }
+.inp-base:disabled { opacity: 0.6; cursor: not-allowed; }
+.inp-error { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
+
+.lbl { display: block; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: #1A5FA8; margin-bottom: 6px; }
+.lbl-req::after { content: ' *'; color: #ef4444; }
+
+.form-part { display: none; animation: fadeUp 0.3s ease; }
+.form-part.active { display: block; }
+
+/* ── Scrollbar Hiding ── */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ── Signature ── */
+.sig-wrap { position: relative; width: 100%; height: 180px; border: 3px dashed #CBD5E1; border-radius: 20px; background: #F8FAFC; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+</style>
+</head>
+<body>
+
+<audio id="snd-ok" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+<audio id="snd-err" src="https://assets.mixkit.co/active_storage/sfx/2570/2570-preview.mp3" preload="auto"></audio>
+<audio id="snd-scan" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
+
+<div id="app">
+
+<!-- ══════════════════════════ HEADER ══════════════════════════ -->
+<header class="bg-[#0A2E52] px-6 md:px-8 py-4 flex items-center justify-between shrink-0 shadow-xl z-20">
+  <div class="flex items-center gap-3 md:gap-4">
+    <div class="w-10 h-10 md:w-12 md:h-12 bg-[#D4A54A] rounded-2xl flex items-center justify-center shrink-0 shadow-lg">
+      <i data-lucide="hospital" class="w-5 h-5 md:w-6 md:h-6 text-[#0A2E52]"></i>
+    </div>
+    <div>
+      <h1 class="font-black text-lg md:text-xl text-white leading-tight tracking-tight">RS UMUM SATUMATA</h1>
+      <p class="text-white/40 text-[9px] md:text-[10px] uppercase tracking-[.22em] leading-none mt-1">Pendaftaran Pasien Baru</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-6">
+    <button onclick="confirmCancel()" id="btn-cancel-global" class="tap bg-red-500/20 hover:bg-red-500 text-red-100 hover:text-white border border-red-500/50 px-4 py-2 rounded-full text-xs font-bold transition-colors flex items-center gap-2">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> <span class="hidden md:inline">Ulang Pendaftaran</span>
+    </button>
+    <div class="text-right border-l border-white/10 pl-6 hidden md:block">
+      <p class="font-black text-xl text-white tabular-nums" id="live-time">08:00:00</p>
+      <p class="text-white/40 text-[10px] uppercase tracking-wider" id="live-date">Minggu, 01 Maret 2026</p>
+    </div>
+  </div>
+</header>
+
+<div class="h-1.5 bg-white/10 shrink-0 relative overflow-hidden">
+  <div id="pbar" class="h-full bg-[#D4A54A] absolute left-0 top-0 rounded-r-full" style="width:0%"></div>
+</div>
+
+<!-- ══════════════════════════ MAIN ══════════════════════════ -->
+<div id="main">
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S3 · SUCCESS (DIRECT TO POLI TICKET)
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-success" class="screen">
+    <div class="w-full max-w-sm bg-white rounded-[2rem] shadow-2xl overflow-hidden pop-in flex flex-col" style="max-height:calc(100vh - 108px);">
+      <div class="bg-[#16A34A] px-7 py-6 text-center shrink-0">
+        <div class="w-16 h-16 bg-white/25 rounded-full flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="check" class="w-9 h-9 text-white"></i>
+        </div>
+        <h2 class="font-black text-2xl text-white leading-tight">Pendaftaran Sukses!</h2>
+        <p class="text-white/80 text-xs mt-1">Data Anda sudah masuk ke sistem poliklinik.</p>
+      </div>
+      
+      <!-- Area E-Ticket -->
+      <div class="flex-1 overflow-y-auto no-scrollbar px-6 py-5">
+        
+        <!-- Digital Ticket Card -->
+        <div class="bg-white border-2 border-gray-200 rounded-3xl p-6 shadow-sm relative overflow-hidden mb-6">
+            <div class="text-center mb-6">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">Nomor Antrean Poli</p>
+                <h1 class="text-7xl font-black text-[#0A2E52] leading-none tracking-tighter" id="ticket-queue-no">A-042</h1>
+                <div class="mt-4 inline-block px-4 py-1.5 bg-[#0A2E52] text-white rounded-lg text-[9px] font-black uppercase tracking-widest" id="ticket-poli-label">POLI MATA</div>
+            </div>
+
+            <div class="space-y-3 pt-5 border-t border-dashed border-gray-200 text-sm">
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400 font-bold text-[10px] uppercase">Pasien</span>
+                    <span class="text-[#0A2E52] font-black truncate max-w-[150px]" id="ticket-nama">HENDRA SETIAWAN</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400 font-bold text-[10px] uppercase">No. RM</span>
+                    <span class="text-[#1A5FA8] font-mono font-bold" id="ticket-rm">00-15-892</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-gray-400 font-bold text-[10px] uppercase">Waktu Daftar</span>
+                    <span class="text-gray-600 font-bold" id="ticket-time">09:15 WIB</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instruksi Langsung ke Poli -->
+        <div class="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex gap-4 items-start shadow-sm">
+            <div class="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center shrink-0">
+                <i data-lucide="bell-ring" class="w-6 h-6 text-[#1A5FA8]"></i>
+            </div>
+            <div>
+                <p class="font-black text-sm text-[#0A2E52] uppercase tracking-wide">Langkah Selanjutnya</p>
+                <p class="text-[11px] text-gray-600 font-medium leading-relaxed mt-1">
+                    Silakan <strong>langsung duduk di Ruang Tunggu Poli</strong> tujuan Anda. Anda tidak perlu melapor ke Kiosk atau Loket lagi.
+                </p>
+            </div>
+        </div>
+        
+      </div>
+
+      <div class="px-6 pb-6 pt-2 shrink-0 bg-white">
+        <button onclick="go('form'); resetForm();" class="w-full py-4 bg-[#0A2E52] text-white rounded-2xl font-black text-base shadow-xl hover:bg-black transition-colors tap flex justify-center items-center gap-2">
+          <i data-lucide="home" class="w-5 h-5"></i> Selesai & Kembali ke Awal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S1 · FORM WIZARD
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-form" class="screen active" style="padding: 12px 16px 16px 16px;">
+    <div class="w-full h-full max-w-5xl bg-white rounded-[2rem] md:rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden">
+        
+        <!-- Stepper Header -->
+        <div class="bg-gray-50 border-b border-gray-100 px-6 md:px-8 py-5 shrink-0 flex justify-between items-center relative">
+            <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-48 md:w-64 h-1 bg-gray-200 z-0"></div>
+            <div id="step-line" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-48 md:w-64 h-1 bg-[#1A5FA8] z-0 transition-all origin-left scale-x-0"></div>
+            
+            <div class="flex justify-between w-full max-w-lg mx-auto relative z-10">
+                <div class="flex flex-col items-center gap-2">
+                    <div id="ind-1" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#1A5FA8] text-white font-black flex items-center justify-center shadow-md border-4 border-white transition-all text-sm md:text-base">1</div>
+                    <span class="text-[9px] md:text-[10px] font-black text-[#0A2E52] uppercase tracking-widest">Identitas</span>
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <div id="ind-2" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-200 text-gray-400 font-black flex items-center justify-center shadow-md border-4 border-white transition-all text-sm md:text-base">2</div>
+                    <span class="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest" id="lbl-ind-2">Domisili</span>
+                </div>
+                <div class="flex flex-col items-center gap-2">
+                    <div id="ind-3" class="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-200 text-gray-400 font-black flex items-center justify-center shadow-md border-4 border-white transition-all text-sm md:text-base">3</div>
+                    <span class="text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest" id="lbl-ind-3">Layanan</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Form Area -->
+        <div class="flex-1 overflow-y-auto no-scrollbar p-6 md:p-10" id="form-scroll-area">
+            
+            <form id="registration-form" onsubmit="event.preventDefault();">
+            
+            <!-- PART 1: IDENTITAS SOSIAL -->
+            <div id="part-1" class="form-part active space-y-6 max-w-4xl mx-auto">
+                <div class="mb-6 border-l-4 border-[#1A5FA8] pl-4 flex flex-col md:flex-row md:justify-between md:items-center gap-4">
+                    <div>
+                        <h3 class="font-black text-xl md:text-2xl text-[#0A2E52]">Data Identitas Diri</h3>
+                        <p class="text-gray-500 text-xs md:text-sm mt-1">Isi sesuai dengan dokumen e-KTP / Kartu Keluarga Anda.</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="md:col-span-2">
+                        <div class="flex justify-between items-end mb-1.5">
+                            <label class="lbl lbl-req !mb-0" style="margin-bottom: 0;">Nomor Induk Kependudukan (NIK)</label>
+                            <span class="text-[9px] md:text-[10px] text-[#1A5FA8] font-bold bg-[#E8F2FF] px-2 py-0.5 rounded flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> Auto-Fill KTP</span>
+                        </div>
+                        <div class="flex gap-2 md:gap-3">
+                            <div class="relative flex-1">
+                                <input type="text" id="f-nik" class="inp-base font-mono tracking-[0.2em] text-lg md:text-xl pr-14 md:pr-16" placeholder="16 Digit NIK" maxlength="16" oninput="this.value=this.value.replace(/\D/g,''); validateNIK(this);">
+                                <span id="nik-counter" class="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] md:text-xs font-black text-gray-400">0/16</span>
+                            </div>
+                            <button type="button" class="shrink-0 bg-[#E8F2FF] border-2 border-[#1A5FA8]/40 text-[#1A5FA8] rounded-xl px-5 md:px-6 flex items-center justify-center hover:bg-blue-100 hover:border-[#1A5FA8] transition-all tap group relative" onclick="document.getElementById('inp-ktp').click()" title="Scan KTP">
+                                <input type="file" id="inp-ktp" accept="image/*" capture="environment" class="hidden" onchange="runOCR()">
+                                <div id="ocr-idle" class="flex items-center justify-center">
+                                    <i data-lucide="camera" class="w-6 h-6 md:w-7 md:h-7 group-hover:scale-110 transition-transform"></i>
+                                </div>
+                                <div id="ocr-loading" class="hidden items-center justify-center">
+                                    <i data-lucide="loader-2" class="w-6 h-6 md:w-7 md:h-7 spin"></i>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="lbl lbl-req">Nama Lengkap</label>
+                        <input type="text" id="f-nama" class="inp-base uppercase" placeholder="Ketik nama lengkap...">
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Tempat Lahir</label>
+                        <input type="text" id="f-tempat" class="inp-base uppercase" placeholder="Contoh: JAKARTA">
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Tanggal Lahir</label>
+                        <div class="flex gap-2 md:gap-3">
+                            <input type="date" id="f-tgl" class="inp-base flex-1" onchange="calcAge()">
+                            <div class="w-20 md:w-24 shrink-0 bg-[#E8F2FF] border-2 border-[#1A5FA8]/20 rounded-2xl flex flex-col items-center justify-center">
+                                <span class="text-[9px] font-black uppercase text-[#1A5FA8] tracking-widest">Usia</span>
+                                <span id="val-usia" class="font-black text-base md:text-lg text-[#0A2E52] leading-none mt-0.5">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Jenis Kelamin</label>
+                        <select id="f-jk" class="inp-base cursor-pointer appearance-none">
+                            <option value="">-- Pilih --</option>
+                            <option value="L">Laki-laki</option>
+                            <option value="P">Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Agama</label>
+                        <select id="f-agama" class="inp-base cursor-pointer appearance-none">
+                            <option value="">-- Pilih --</option>
+                            <option value="Islam">Islam</option>
+                            <option value="Kristen">Kristen</option>
+                            <option value="Katolik">Katolik</option>
+                            <option value="Hindu">Hindu</option>
+                            <option value="Buddha">Buddha</option>
+                            <option value="Konghucu">Konghucu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="lbl">Pendidikan Terakhir</label>
+                        <select id="f-pendidikan" class="inp-base cursor-pointer appearance-none">
+                            <option value="">-- Pilih (Statistik) --</option>
+                            <option value="SD">SD/Sederajat</option>
+                            <option value="SMP">SMP/Sederajat</option>
+                            <option value="SMA">SMA/Sederajat</option>
+                            <option value="D3">Diploma 3</option>
+                            <option value="S1">Sarjana (S1)</option>
+                            <option value="S2">Magister/Doktoral</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="lbl">Pekerjaan</label>
+                        <select id="f-pekerjaan" class="inp-base cursor-pointer appearance-none">
+                            <option value="">-- Pilih (Statistik) --</option>
+                            <option value="PNS">PNS / TNI / Polri</option>
+                            <option value="Swasta">Karyawan Swasta</option>
+                            <option value="Wiraswasta">Wiraswasta / Pengusaha</option>
+                            <option value="Pelajar">Pelajar / Mahasiswa</option>
+                            <option value="IRT">Ibu Rumah Tangga</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="lbl">Status Marital</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-1">
+                            <label class="bg-white border-2 border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all">
+                                <input type="radio" name="f-marital" value="Lajang" class="w-5 h-5 accent-[#1A5FA8]"><span class="font-bold text-sm text-[#0A2E52]">Lajang</span>
+                            </label>
+                            <label class="bg-white border-2 border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all">
+                                <input type="radio" name="f-marital" value="Menikah" class="w-5 h-5 accent-[#1A5FA8]"><span class="font-bold text-sm text-[#0A2E52]">Menikah</span>
+                            </label>
+                            <label class="bg-white border-2 border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all">
+                                <input type="radio" name="f-marital" value="Cerai Hidup" class="w-5 h-5 accent-[#1A5FA8]"><span class="font-bold text-sm text-[#0A2E52]">Cerai Hidup</span>
+                            </label>
+                            <label class="bg-white border-2 border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all">
+                                <input type="radio" name="f-marital" value="Cerai Mati" class="w-5 h-5 accent-[#1A5FA8]"><span class="font-bold text-sm text-[#0A2E52]">Cerai Mati</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 2: DOMISILI -->
+            <div id="part-2" class="form-part space-y-6 hidden max-w-4xl mx-auto">
+                <div class="mb-6 border-l-4 border-[#1A5FA8] pl-4">
+                    <h3 class="font-black text-xl md:text-2xl text-[#0A2E52]">Data Domisili & Kontak</h3>
+                    <p class="text-gray-500 text-xs md:text-sm mt-1">Alamat tempat tinggal saat ini dan nomor yang bisa dihubungi.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="md:col-span-2">
+                        <label class="lbl lbl-req">Alamat Lengkap</label>
+                        <textarea id="f-alamat" class="inp-base resize-none" rows="2" placeholder="Nama Jalan, Blok, Nomor Rumah..."></textarea>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">RT / RW</label>
+                        <div class="flex items-center gap-3">
+                            <input type="text" id="f-rt" class="inp-base text-center" placeholder="RT (001)" maxlength="3" oninput="this.value=this.value.replace(/\D/g,'')">
+                            <span class="text-2xl text-gray-300 font-light">/</span>
+                            <input type="text" id="f-rw" class="inp-base text-center" placeholder="RW (002)" maxlength="3" oninput="this.value=this.value.replace(/\D/g,'')">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Provinsi</label>
+                        <select id="f-prov" class="inp-base cursor-pointer appearance-none" onchange="loadKab()">
+                            <option value="">-- Pilih Provinsi --</option>
+                            <option value="DKI Jakarta">DKI Jakarta</option>
+                            <option value="Jawa Barat">Jawa Barat</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Kabupaten / Kota</label>
+                        <select id="f-kab" class="inp-base cursor-pointer appearance-none" onchange="loadKec()" disabled>
+                            <option value="">-- Pilih Kota/Kab --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Kecamatan</label>
+                        <select id="f-kec" class="inp-base cursor-pointer appearance-none" onchange="loadKel()" disabled>
+                            <option value="">-- Pilih Kecamatan --</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="lbl lbl-req">Kelurahan / Desa</label>
+                        <select id="f-kel" class="inp-base cursor-pointer appearance-none" disabled>
+                            <option value="">-- Pilih Kelurahan/Desa --</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-2 border-t-2 border-dashed border-gray-200 my-2"></div>
+
+                    <div>
+                        <label class="lbl lbl-req">No. Telepon / WhatsApp (Aktif)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <span class="font-black text-[#0A2E52]">+62</span>
+                            </div>
+                            <input type="tel" id="f-wa" class="inp-base pl-14 font-mono text-lg tracking-wider" placeholder="812xxxx" oninput="this.value=this.value.replace(/\D/g,'')">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="lbl lbl-req">Kontak Darurat (Keluarga)</label>
+                        <input type="text" id="f-darurat" class="inp-base" placeholder="Nama (Hubungan) - No HP">
+                    </div>
+                </div>
+            </div>
+
+            <!-- PART 3: LAYANAN & SIGNATURE -->
+            <div id="part-3" class="form-part space-y-6 hidden max-w-4xl mx-auto">
+                <div class="mb-6 border-l-4 border-[#1A5FA8] pl-4">
+                    <h3 class="font-black text-xl md:text-2xl text-[#0A2E52]">Layanan & Skrining</h3>
+                    <p class="text-gray-500 text-xs md:text-sm mt-1">Tujuan poli, metode pembayaran, dan persetujuan rekam medis.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    
+                    <div class="md:col-span-2">
+                        <label class="lbl lbl-req">Poliklinik Tujuan</label>
+                        <select id="f-poli" class="inp-base cursor-pointer appearance-none text-[#1A5FA8] font-black bg-[#E8F2FF]">
+                            <option value="">-- Pilih Poliklinik --</option>
+                            <option value="Poli Mata">Poli Mata</option>
+                            <option value="Poli Penyakit Dalam">Poli Penyakit Dalam</option>
+                            <option value="Poli Jantung">Poli Jantung & Pembuluh Darah</option>
+                            <option value="Poli Saraf">Poli Saraf (Neurologi)</option>
+                            <option value="Poli Anak">Poli Anak (Pediatri)</option>
+                            <option value="Poli Kandungan">Poli Kebidanan (Obgyn)</option>
+                            <option value="Poli Bedah">Poli Bedah Umum</option>
+                        </select>
+                    </div>
+
+                    <!-- Jenis Kedatangan (Rujukan/Sendiri) -->
+                    <div class="md:col-span-2">
+                        <label class="lbl lbl-req">Jenis Kedatangan</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1">
+                            <label class="bg-white border-2 border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all">
+                                <input type="radio" name="f-kedatangan" value="Datang Sendiri" class="w-5 h-5 accent-[#1A5FA8]" checked onchange="toggleRujukan()">
+                                <span class="font-bold text-sm text-[#0A2E52]">Atas Inisiatif Sendiri</span>
+                            </label>
+                            <label class="bg-white border-2 border-gray-200 rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all">
+                                <input type="radio" name="f-kedatangan" value="Rujukan" class="w-5 h-5 accent-[#1A5FA8]" onchange="toggleRujukan()">
+                                <span class="font-bold text-sm text-[#0A2E52]">Rujukan Faskes Lain</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Rujukan Area -->
+                    <div id="area-rujukan" class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 p-5 bg-[#E8F2FF]/50 border border-blue-100 rounded-2xl hidden animate-fadeUp">
+                        <div>
+                            <label class="lbl lbl-req">Asal Faskes Perujuk</label>
+                            <input type="text" id="f-faskes_perujuk" class="inp-base bg-white" placeholder="Contoh: Puskesmas Beji / RSUD">
+                        </div>
+                        <div>
+                            <label class="lbl lbl-req">Nomor Surat Rujukan</label>
+                            <input type="text" id="f-no_rujukan" class="inp-base font-mono bg-white" placeholder="Ketik nomor surat rujukan">
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="lbl lbl-req">Metode Pembayaran</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-1">
+                            <label class="bg-white border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-[#1A5FA8] focus-within:border-[#1A5FA8] focus-within:bg-[#E8F2FF] transition-all text-center group">
+                                <input type="radio" name="f-bayar" value="Umum" class="hidden" onchange="togglePenjamin()">
+                                <i data-lucide="wallet" class="w-8 h-8 text-gray-400 group-focus-within:text-[#1A5FA8]"></i>
+                                <span class="font-black text-sm text-[#0A2E52]">UMUM / PRIBADI</span>
+                            </label>
+                            <label class="bg-white border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-[#16A34A] focus-within:border-[#16A34A] focus-within:bg-green-50 transition-all text-center group">
+                                <input type="radio" name="f-bayar" value="BPJS" class="hidden" onchange="togglePenjamin()">
+                                <i data-lucide="heart-pulse" class="w-8 h-8 text-gray-400 group-focus-within:text-[#16A34A]"></i>
+                                <span class="font-black text-sm text-[#0A2E52]">BPJS KESEHATAN</span>
+                            </label>
+                            <label class="bg-white border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-[#D4A54A] focus-within:border-[#D4A54A] focus-within:bg-amber-50 transition-all text-center group">
+                                <input type="radio" name="f-bayar" value="Asuransi" class="hidden" onchange="togglePenjamin()">
+                                <i data-lucide="shield-check" class="w-8 h-8 text-gray-400 group-focus-within:text-[#D4A54A]"></i>
+                                <span class="font-bold text-sm text-[#0A2E52]">ASURANSI LAIN</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Penjamin Area -->
+                    <div id="area-penjamin" class="md:col-span-2 grid grid-cols-1 gap-5 p-5 bg-gray-50 border border-gray-200 rounded-2xl hidden">
+                        <div>
+                            <label class="lbl lbl-req">Nomor Kartu Penjamin (BPJS/Asuransi)</label>
+                            <input type="text" id="f-nokartu" class="inp-base font-mono bg-white" placeholder="Masukkan nomor kartu aktif" oninput="this.value=this.value.replace(/\D/g,'')">
+                        </div>
+                    </div>
+
+                    <!-- AUTO SEARCH ALERGI -->
+                    <div class="md:col-span-2 relative">
+                        <label class="lbl">Riwayat Alergi Obat / Makanan</label>
+                        <p class="text-[10px] text-gray-500 mb-2">Ketik nama alergi lalu tekan Enter atau pilih dari daftar. Kosongkan jika tidak ada.</p>
+                        
+                        <div class="flex flex-wrap gap-2 mb-3 empty:hidden" id="alergi-tags"></div>
+                        
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
+                            </div>
+                            <input type="text" id="f-alergi-input" class="inp-base pl-11" placeholder="Cari alergi (Seafood, Amoxicillin...)" onkeyup="searchAlergi(event)" onclick="searchAlergi(event)">
+                            
+                            <!-- Dropdown -->
+                            <div id="alergi-dropdown" class="absolute z-50 w-full bg-white border border-gray-200 rounded-xl mt-1 shadow-xl hidden max-h-48 overflow-y-auto no-scrollbar">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+                        <input type="hidden" id="f-alergi-hidden">
+                    </div>
+
+                    <div class="md:col-span-2 mt-4">
+                        <label class="lbl lbl-req">Tanda Tangan Digital Pasien</label>
+                        <div class="bg-yellow-50 border-l-4 border-[#D4A54A] p-3 mb-3">
+                            <p class="text-[10px] md:text-xs text-yellow-800 font-medium">Tanda tangan di bawah ini sebagai bentuk persetujuan umum (General Consent) layanan medis, tata tertib, dan pembuatan Rekam Medis elektronik.</p>
+                        </div>
+                        <div class="sig-wrap shadow-inner" id="sig-box">
+                            <canvas id="f-sigpad"></canvas>
+                            <button type="button" onclick="clearSig()" class="absolute top-3 right-3 text-[10px] bg-white border border-gray-300 px-3 py-1.5 rounded-lg text-red-500 font-bold hover:bg-red-50 z-20 shadow-sm transition-colors">Bersihkan</button>
+                            <div class="absolute bottom-3 left-1/2 transform -translate-x-1/2 text-[10px] text-gray-400 font-bold uppercase tracking-widest pointer-events-none">Area Tanda Tangan</div>
+                        </div>
+                        <p id="err-sig" class="text-xs text-red-500 font-bold mt-2 hidden flex items-center gap-1"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Tanda tangan wajib diisi.</p>
+                    </div>
+
+                </div>
+            </div>
+            </form>
+        </div>
+
+        <!-- Form Footer Actions -->
+        <div class="bg-gray-50 border-t border-gray-100 p-4 md:p-6 lg:px-10 flex justify-between items-center shrink-0 w-full">
+            <button id="btn-prev" onclick="moveStep(-1)" class="px-5 md:px-8 py-3.5 md:py-4 bg-white border-2 border-gray-200 text-gray-500 font-black rounded-xl md:rounded-2xl hover:bg-gray-100 transition-colors hidden tap text-sm md:text-base">
+                Kembali
+            </button>
+            <div class="flex-1"></div>
+            <button id="btn-next" onclick="moveStep(1)" class="px-6 md:px-12 py-3.5 md:py-4 bg-[#1A5FA8] text-white font-black rounded-xl md:rounded-2xl hover:bg-[#0A2E52] shadow-lg shadow-[#1A5FA8]/30 transition-all flex items-center gap-2 tap text-sm md:text-base">
+                Lanjut <i data-lucide="arrow-right" class="w-4 h-4 md:w-5 md:h-5"></i>
+            </button>
+            <button id="btn-submit" onclick="submitForm()" class="px-6 md:px-12 py-3.5 md:py-4 bg-[#16A34A] text-white font-black rounded-xl md:rounded-2xl hover:bg-green-700 shadow-lg shadow-green-500/30 transition-all flex items-center gap-2 hidden tap text-sm md:text-base">
+                <i data-lucide="check-circle" class="w-4 h-4 md:w-5 md:h-5"></i> Simpan Pendaftaran
+            </button>
+        </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S2 · LOADING
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-loading" class="screen gap-5 text-center">
+    <div class="w-20 h-20 md:w-24 md:h-24 rounded-full border-[6px] md:border-[7px] border-[#E8F2FF] border-t-[#1A5FA8] spin shadow-lg"></div>
+    <div>
+      <h2 class="font-black text-2xl md:text-3xl text-[#0A2E52]">Mendaftarkan Pasien...</h2>
+      <p class="text-gray-400 text-xs md:text-sm uppercase tracking-widest mt-1">Sinkronisasi Rekam Medis</p>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<footer class="bg-[#0A2E52] text-white/30 px-6 md:px-8 py-3 flex items-center justify-between text-[9px] md:text-[10px] shrink-0 border-t border-white/5">
+  <span>© 2026 SATUMATA Ecosystem · Standar Kemenkes</span>
+  <div class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3 h-3 text-[#D4A54A]"></i><span class="hidden sm:inline">Data Terenkripsi (E2EE)</span></div>
+</footer>
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-[100] max-w-[90vw] w-max px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold bg-red-600 text-white border-2 border-red-400">
+  <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+  <span id="toast-txt">—</span>
+</div>
+
+<!-- MODAL CANCEL -->
+<div id="m-cancel" class="fixed inset-0 bg-[#0A2E52]/80 backdrop-blur-sm z-[90] hidden items-center justify-center p-8">
+  <div class="bg-white rounded-[2rem] w-full max-w-sm shadow-2xl p-8 text-center animate-fadeUp">
+    <div class="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 border-4 border-red-100">
+      <i data-lucide="alert-circle" class="w-8 h-8 text-red-500"></i>
+    </div>
+    <h3 class="font-black text-2xl text-[#0A2E52] mb-2">Ulang Pendaftaran?</h3>
+    <p class="text-gray-500 text-sm mb-6 leading-relaxed">Semua data yang sudah diisi akan dihapus dan formulir akan di-reset.</p>
+    <div class="flex gap-3">
+      <button onclick="document.getElementById('m-cancel').classList.remove('flex');document.getElementById('m-cancel').classList.add('hidden');" class="flex-1 py-4 bg-gray-100 text-gray-700 rounded-2xl font-black text-sm hover:bg-gray-200 tap">Tidak</button>
+      <button onclick="document.getElementById('m-cancel').classList.remove('flex');document.getElementById('m-cancel').classList.add('hidden'); resetForm();" class="flex-1 py-4 bg-red-500 text-white rounded-2xl font-black text-sm hover:bg-red-600 shadow-lg tap">Ya, Ulangi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Audio Helpers ── */
+function playSound(type) {
+    try {
+        const audio = document.getElementById(type);
+        if (audio) { audio.currentTime = 0; audio.play().catch(e => {}); }
+    } catch (error) {}
+}
+
+/* ── Mock Data Wilayah ── */
+const WILAYAH = {
+    'Jawa Barat': {
+        'Kota Depok': {
+            'Beji': ['Beji', 'Beji Timur', 'Kukusan', 'Pondok Cina', 'Tanah Baru'],
+            'Pancoran Mas': ['Depok', 'Depok Jaya', 'Pancoran Mas', 'Mampang']
+        },
+        'Kab. Bogor': {
+            'Cibinong': ['Cibinong', 'Cirimekar', 'Ciriung', 'Pabuaran'],
+            'Bojonggede': ['Bojonggede', 'Bojong Baru', 'Rawa Panjang']
+        }
+    },
+    'DKI Jakarta': {
+        'Jakarta Selatan': {
+            'Tebet': ['Tebet Barat', 'Tebet Timur', 'Kebon Baru'],
+            'Pasar Minggu': ['Pejaten Barat', 'Pejaten Timur', 'Pasar Minggu']
+        }
+    }
+};
+
+/* ── Alergi DB & State ── */
+const ALERGI_DB = ['Amoxicillin', 'Penisilin', 'Ibuprofen', 'Paracetamol', 'Makanan Laut (Seafood)', 'Kacang-kacangan', 'Susu Sapi', 'Telur', 'Debu', 'Cuaca Dingin', 'Bulu Hewan'];
+let selectedAlergi = [];
+
+let autoTimer=null;
+
+/* ── Navigation ── */
+function go(sid){
+  clearInterval(autoTimer);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const t=document.getElementById('s-'+sid);
+  if(t) t.classList.add('active');
+}
+
+/* ── Wizard Logic ── */
+let step = 1;
+const maxStep = 3;
+
+function resetForm() {
+    step = 1;
+    
+    const form = document.getElementById('registration-form');
+    if (form) form.reset();
+    
+    const usiaEl = document.getElementById('val-usia');
+    if(usiaEl) usiaEl.textContent = '-';
+    const nikCounter = document.getElementById('nik-counter');
+    if(nikCounter) nikCounter.textContent = '0/16';
+    const nikInput = document.getElementById('f-nik');
+    if(nikInput) nikInput.classList.remove('inp-error');
+    
+    // reset hierarchy
+    const kabInput = document.getElementById('f-kab');
+    if(kabInput) {
+        kabInput.innerHTML = '<option value="">-- Pilih Kota/Kab --</option>';
+        kabInput.disabled = true;
+    }
+    const kecInput = document.getElementById('f-kec');
+    if(kecInput) {
+        kecInput.innerHTML = '<option value="">-- Pilih Kecamatan --</option>';
+        kecInput.disabled = true;
+    }
+    const kelInput = document.getElementById('f-kel');
+    if(kelInput) {
+        kelInput.innerHTML = '<option value="">-- Pilih Kelurahan/Desa --</option>';
+        kelInput.disabled = true;
+    }
+
+    // Reset alergi
+    selectedAlergi = [];
+    const dd = document.getElementById('alergi-dropdown');
+    if (dd) dd.classList.add('hidden');
+    // Ensure renderAlergiTags is called after DOM is ready
+    if(document.getElementById('alergi-tags')) {
+         renderAlergiTags();
+    }
+
+    const rbKedatangan = document.querySelector('input[name="f-kedatangan"][value="Datang Sendiri"]');
+    if (rbKedatangan) rbKedatangan.checked = true;
+    
+    toggleRujukan();
+    togglePenjamin();
+    clearSig();
+    
+    updateUI();
+    go('form');
+}
+
+function updateUI() {
+    // Show/hide sections
+    for(let i=1; i<=maxStep; i++) {
+        const el = document.getElementById(`part-${i}`);
+        if(i === step) el.classList.add('active');
+        else el.classList.remove('active');
+        
+        // Update indicators
+        const ind = document.getElementById(`ind-${i}`);
+        const lbl = document.getElementById(`lbl-ind-${i}`);
+        if(i < step) {
+            ind.className = "w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#16A34A] text-white font-black flex items-center justify-center shadow-md border-4 border-white transition-all text-sm md:text-base";
+            ind.innerHTML = '<i data-lucide="check" class="w-4 h-4 md:w-5 md:h-5"></i>';
+            if(lbl) lbl.className = "text-[9px] md:text-[10px] font-black text-[#16A34A] uppercase tracking-widest";
+        } else if (i === step) {
+            ind.className = "w-8 h-8 md:w-10 md:h-10 rounded-full bg-[#1A5FA8] text-white font-black flex items-center justify-center shadow-lg border-4 border-white ring-4 ring-[#E8F2FF] transition-all text-sm md:text-base";
+            ind.innerHTML = i;
+            if(lbl) lbl.className = "text-[9px] md:text-[10px] font-black text-[#0A2E52] uppercase tracking-widest";
+        } else {
+            ind.className = "w-8 h-8 md:w-10 md:h-10 rounded-full bg-gray-200 text-gray-400 font-black flex items-center justify-center shadow-md border-4 border-white transition-all text-sm md:text-base";
+            ind.innerHTML = i;
+            if(lbl) lbl.className = "text-[9px] md:text-[10px] font-black text-gray-400 uppercase tracking-widest";
+        }
+    }
+    
+    const pct = ((step - 1) / (maxStep - 1)) * 100;
+    document.getElementById('step-line').style.transform = `translate(-50%, -50%) scaleX(${pct/100})`;
+
+    // Buttons
+    document.getElementById('btn-prev').style.display = step > 1 ? 'block' : 'none';
+    if (step === maxStep) {
+        document.getElementById('btn-next').classList.add('hidden');
+        document.getElementById('btn-submit').classList.remove('hidden');
+        setTimeout(initSig, 100);
+    } else {
+        document.getElementById('btn-next').classList.remove('hidden');
+        document.getElementById('btn-submit').classList.add('hidden');
+    }
+    
+    lucide.createIcons();
+    document.getElementById('form-scroll-area').scrollTop = 0;
+}
+
+function validatePart() {
+    let valid = true;
+    let firstErr = null;
+    
+    const setErr = (id) => {
+        const el = document.getElementById(id);
+        if(el && !el.value.trim()) {
+            valid = false; el.classList.add('inp-error');
+            if(!firstErr) firstErr = el;
+            el.addEventListener('input', function(){ this.classList.remove('inp-error'); }, {once:true});
+            el.addEventListener('change', function(){ this.classList.remove('inp-error'); }, {once:true});
+        }
+    };
+
+    if (step === 1) {
+        const nik = document.getElementById('f-nik');
+        if(nik.value.length !== 16) {
+            valid = false; nik.classList.add('inp-error');
+            showToast("NIK KTP harus tepat 16 digit angka.");
+            if(!firstErr) firstErr = nik;
+            nik.addEventListener('input', function(){ this.classList.remove('inp-error'); }, {once:true});
+        }
+        ['f-nama','f-tempat','f-tgl','f-jk','f-agama'].forEach(setErr);
+    } else if (step === 2) {
+        ['f-alamat','f-rt','f-rw','f-prov','f-kab','f-kec','f-kel','f-wa','f-darurat'].forEach(setErr);
+    } else if (step === 3) {
+        setErr('f-poli');
+        
+        // Validasi Kedatangan / Rujukan
+        const kedatangan = document.querySelector('input[name="f-kedatangan"]:checked');
+        if(kedatangan && kedatangan.value === 'Rujukan') {
+            setErr('f-faskes_perujuk');
+            setErr('f-no_rujukan');
+        }
+
+        // Validasi Pembayaran
+        const bayar = document.querySelector('input[name="f-bayar"]:checked');
+        if(!bayar) {
+            valid = false; showToast('Pilih Metode Pembayaran.');
+        } else {
+            if (bayar.value === 'Asuransi' || bayar.value === 'BPJS') setErr('f-nokartu');
+        }
+    }
+
+    if(!valid && firstErr) {
+        if(step !== 3 || firstErr.id !== 'f-poli') showToast("Mohon lengkapi isian yang ditandai merah.");
+        firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    return valid;
+}
+
+function moveStep(dir) {
+    if (dir === 1 && !validatePart()) { playSound('snd-err'); return; }
+    step += dir;
+    if (step < 1) step = 1;
+    if (step > maxStep) step = maxStep;
+    updateUI();
+}
+
+function confirmCancel() {
+    const m = document.getElementById('m-cancel');
+    m.classList.remove('hidden'); m.classList.add('flex');
+}
+
+/* ── Logic ── */
+function validateNIK(el) {
+    document.getElementById('nik-counter').textContent = `${el.value.length}/16`;
+    if(el.value.length === 16) el.classList.remove('inp-error');
+}
+
+function calcAge() {
+    const dob = document.getElementById('f-tgl').value;
+    if(!dob) return;
+    const diff_ms = Date.now() - new Date(dob).getTime();
+    const age = Math.abs(new Date(diff_ms).getUTCFullYear() - 1970);
+    document.getElementById('val-usia').textContent = age + " Thn";
+}
+
+function runOCR() {
+    const idle = document.getElementById('ocr-idle');
+    const load = document.getElementById('ocr-loading');
+    idle.classList.add('hidden'); idle.classList.remove('flex');
+    load.classList.remove('hidden'); load.classList.add('flex');
+    playSound('snd-scan');
+
+    setTimeout(() => {
+        idle.classList.remove('hidden'); idle.classList.add('flex');
+        load.classList.add('hidden'); load.classList.remove('flex');
+
+        document.getElementById('f-nik').value = '3271123456789012';
+        document.getElementById('f-nama').value = 'BUDI SANTOSO';
+        document.getElementById('f-tempat').value = 'JAKARTA';
+        document.getElementById('f-tgl').value = '1985-08-17';
+        document.getElementById('f-jk').value = 'L';
+        document.getElementById('f-agama').value = 'Islam';
+        
+        const m = document.querySelector('input[name="f-marital"][value="Menikah"]');
+        if(m) m.checked = true;
+
+        validateNIK(document.getElementById('f-nik'));
+        calcAge();
+        playSound('snd-ok');
+        showToast('Data KTP berhasil dipindai!');
+    }, 2000);
+}
+
+function loadKab() {
+    const p = document.getElementById('f-prov').value;
+    const k = document.getElementById('f-kab');
+    k.innerHTML = '<option value="">-- Pilih Kota/Kab --</option>';
+    document.getElementById('f-kec').innerHTML='<option value="">-- Pilih Kecamatan --</option>';
+    document.getElementById('f-kel').innerHTML='<option value="">-- Pilih Kelurahan/Desa --</option>';
+    k.disabled = true; document.getElementById('f-kec').disabled=true; document.getElementById('f-kel').disabled=true;
+    
+    if(p && WILAYAH[p]) {
+        Object.keys(WILAYAH[p]).forEach(kab => k.innerHTML += `<option value="${kab}">${kab}</option>`);
+        k.disabled = false;
+    }
+}
+function loadKec() {
+    const p = document.getElementById('f-prov').value;
+    const k = document.getElementById('f-kab').value;
+    const c = document.getElementById('f-kec');
+    c.innerHTML = '<option value="">-- Pilih Kecamatan --</option>';
+    document.getElementById('f-kel').innerHTML='<option value="">-- Pilih Kelurahan/Desa --</option>';
+    c.disabled = true; document.getElementById('f-kel').disabled=true;
+    
+    if(p && k && WILAYAH[p][k]) {
+        Object.keys(WILAYAH[p][k]).forEach(kec => c.innerHTML += `<option value="${kec}">${kec}</option>`);
+        c.disabled = false;
+    }
+}
+function loadKel() {
+    const p = document.getElementById('f-prov').value;
+    const k = document.getElementById('f-kab').value;
+    const c = document.getElementById('f-kec').value;
+    const l = document.getElementById('f-kel');
+    l.innerHTML = '<option value="">-- Pilih Kelurahan/Desa --</option>';
+    l.disabled = true;
+    
+    if(p && k && c && WILAYAH[p][k][c]) {
+        WILAYAH[p][k][c].forEach(kel => l.innerHTML += `<option value="${kel}">${kel}</option>`);
+        l.disabled = false;
+    }
+}
+
+function toggleRujukan() {
+    const r = document.querySelector('input[name="f-kedatangan"]:checked')?.value;
+    const area = document.getElementById('area-rujukan');
+    if (r === 'Rujukan') {
+        area.classList.remove('hidden');
+    } else {
+        area.classList.add('hidden');
+    }
+}
+
+function togglePenjamin() {
+    const b = document.querySelector('input[name="f-bayar"]:checked')?.value;
+    const area = document.getElementById('area-penjamin');
+    
+    if (b === 'BPJS' || b === 'Asuransi') {
+        area.classList.remove('hidden');
+    } else {
+        area.classList.add('hidden');
+    }
+}
+
+/* ── Alergi Search Logic ── */
+function searchAlergi(e) {
+    const val = e.target.value.toLowerCase();
+    const dd = document.getElementById('alergi-dropdown');
+    
+    if (e.key === 'Enter' && val.trim() !== '') {
+        addAlergi(e.target.value.trim());
+        e.target.value = '';
+        dd.classList.add('hidden');
+        e.preventDefault();
+        return;
+    }
+
+    const filtered = ALERGI_DB.filter(a => a.toLowerCase().includes(val) && !selectedAlergi.includes(a));
+    
+    if (filtered.length > 0 || val.trim() !== '') {
+        dd.classList.remove('hidden');
+        let html = '';
+        filtered.forEach(a => {
+            html += `<div class="px-4 py-3 hover:bg-gray-50 cursor-pointer text-sm font-bold text-[#0A2E52] border-b border-gray-50 last:border-0" onclick="addAlergi('${a}')">${a}</div>`;
+        });
+        if (val.trim() !== '' && !filtered.some(a => a.toLowerCase() === val.toLowerCase())) {
+            html += `<div class="px-4 py-3 hover:bg-[#E8F2FF] cursor-pointer text-sm font-bold text-[#1A5FA8] border-t border-gray-100" onclick="addAlergi('${val.trim()}')">+ Tambah "${val.trim()}"</div>`;
+        }
+        dd.innerHTML = html;
+    } else {
+        dd.classList.add('hidden');
+    }
+}
+
+function addAlergi(val) {
+    if(!selectedAlergi.includes(val)) {
+        selectedAlergi.push(val);
+        renderAlergiTags();
+    }
+    document.getElementById('f-alergi-input').value = '';
+    document.getElementById('alergi-dropdown').classList.add('hidden');
+}
+
+function removeAlergi(val) {
+    selectedAlergi = selectedAlergi.filter(a => a !== val);
+    renderAlergiTags();
+}
+
+function renderAlergiTags() {
+    const container = document.getElementById('alergi-tags');
+    if(!container) return;
+    container.innerHTML = selectedAlergi.map(a => 
+        `<span class="bg-red-100 text-red-700 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm">${a} <i data-lucide="x" class="w-3.5 h-3.5 cursor-pointer hover:text-red-900" onclick="removeAlergi('${a}')"></i></span>`
+    ).join('');
+    lucide.createIcons();
+    document.getElementById('f-alergi-hidden').value = selectedAlergi.join(', ');
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+    if(!e.target.closest('#f-alergi-input') && !e.target.closest('#alergi-dropdown')) {
+        const dd = document.getElementById('alergi-dropdown');
+        if(dd) dd.classList.add('hidden');
+    }
+});
+
+/* ── Signature ── */
+let isDrawing = false;
+let sigCtx = null;
+function initSig() {
+    const cvs = document.getElementById('f-sigpad');
+    if(!cvs) return;
+    const parent = cvs.parentElement;
+    cvs.width = parent.offsetWidth;
+    cvs.height = parent.offsetHeight;
+    sigCtx = cvs.getContext('2d');
+    sigCtx.lineWidth = 3; sigCtx.lineJoin = 'round'; sigCtx.lineCap = 'round'; sigCtx.strokeStyle = '#0A2E52';
+    
+    sigCtx.fillStyle = "#F8FAFC";
+    sigCtx.fillRect(0,0, cvs.width, cvs.height);
+
+    const getPos = (e) => { 
+        const r = cvs.getBoundingClientRect(); 
+        const cX = e.touches ? e.touches[0].clientX : e.clientX; 
+        const cY = e.touches ? e.touches[0].clientY : e.clientY; 
+        return { x: cX - r.left, y: cY - r.top }; 
+    };
+    
+    const start = (e) => { isDrawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); if(e.cancelable) e.preventDefault(); };
+    const draw = (e) => { if (!isDrawing) return; const p = getPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); if(e.cancelable) e.preventDefault(); };
+    const stop = (e) => { isDrawing = false; sigCtx.closePath(); };
+
+    cvs.onmousedown = start; cvs.onmousemove = draw; cvs.onmouseup = stop; cvs.onmouseout = stop;
+    cvs.addEventListener('touchstart', start, {passive: false});
+    cvs.addEventListener('touchmove', draw, {passive: false});
+    cvs.addEventListener('touchend', stop);
+}
+
+function clearSig() {
+    const cvs = document.getElementById('f-sigpad');
+    if(!cvs || !sigCtx) return;
+    sigCtx.fillStyle = "#F8FAFC";
+    sigCtx.fillRect(0,0, cvs.width, cvs.height);
+    document.getElementById('err-sig').classList.add('hidden');
+    cvs.parentElement.classList.remove('border-red-500');
+}
+
+function isSigBlank() {
+    const cvs = document.getElementById('f-sigpad');
+    const blank = document.createElement('canvas');
+    blank.width = cvs.width; blank.height = cvs.height;
+    const bctx = blank.getContext('2d');
+    bctx.fillStyle = "#F8FAFC";
+    bctx.fillRect(0,0, blank.width, blank.height);
+    return cvs.toDataURL() === blank.toDataURL();
+}
+
+/* ── Submit ── */
+function submitForm() {
+    if(!validatePart()) { playSound('snd-err'); return; }
+    
+    const cvs = document.getElementById('f-sigpad');
+    const err = document.getElementById('err-sig');
+    if(isSigBlank()) {
+        playSound('snd-err');
+        err.classList.remove('hidden');
+        cvs.parentElement.classList.add('border-red-500');
+        cvs.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    err.classList.add('hidden');
+    cvs.parentElement.classList.remove('border-red-500');
+
+    // Proceed
+    go('loading');
+    setTimeout(() => {
+        const nama = document.getElementById('f-nama').value.toUpperCase() || "PASIEN BARU";
+        const poli = document.getElementById('f-poli').value || "PENDAFTARAN UMUM";
+        const rm = "00-" + Math.floor(Math.random()*90+10) + "-" + Math.floor(Math.random()*900+100);
+        const queueNo = "A-" + Math.floor(Math.random()*90+10).toString().padStart(3, '0');
+        const now = new Date();
+        
+        const elNama = document.getElementById('ticket-nama');
+        const elRm = document.getElementById('ticket-rm');
+        const elPoliLabel = document.getElementById('ticket-poli-label');
+        const elQueueNo = document.getElementById('ticket-queue-no');
+        const elTime = document.getElementById('ticket-time');
+
+        if(elNama) elNama.textContent = nama;
+        if(elRm) elRm.textContent = rm;
+        if(elPoliLabel) elPoliLabel.textContent = poli.toUpperCase();
+        if(elQueueNo) elQueueNo.textContent = queueNo;
+        if(elTime) elTime.textContent = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0') + " WIB";
+        
+        playSound('snd-ok');
+        go('success');
+        lucide.createIcons();
+    }, 2000);
+}
+
+/* ── Toast ── */
+let toastTO=null;
+function showToast(msg){
+    clearTimeout(toastTO);
+    const t=document.getElementById('toast'),txt=document.getElementById('toast-txt');
+    if(!t||!txt) return;
+    txt.textContent=msg;
+    t.classList.add('show');
+    toastTO=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ── Clock ── */
+function updateClock(){
+    const now=new Date();
+    const te=document.getElementById('live-time'),de=document.getElementById('live-date');
+    if(te) te.textContent=now.toLocaleTimeString('id-ID',{hour12:false});
+    if(de) de.textContent=now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+/* ── Boot ── */
+document.addEventListener('DOMContentLoaded',()=>{
+    lucide.createIcons();
+    setInterval(updateClock,1000);
+    updateClock();
+    resetForm();
+});
+</script>
+</body>
+</html>

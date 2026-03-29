@@ -1,0 +1,2434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - Manajemen Faskes & Ekosistem</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F3F4F6',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 10px rgba(0, 0, 0, 0.03)',
+                        'hover': '0 10px 30px rgba(35, 95, 148, 0.10)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden; 
+        }
+
+        .custom-scroll {
+            -ms-overflow-style: none;  
+            scrollbar-width: none;  
+        }
+        .custom-scroll::-webkit-scrollbar {
+            display: none; 
+        }
+        
+        .table-row-hover:hover { background-color: #F0F9FF; }
+
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: #fff; animation: spin 1s ease-in-out infinite; width: 1rem; height: 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .form-step { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .package-radio:checked + label {
+            border-color: #235F94;
+            background-color: #EFF6FF;
+            box-shadow: 0 0 0 2px rgba(35, 95, 148, 0.2);
+        }
+
+        .inner-nav-item {
+            display: flex; align-items: center; justify-content: space-between;
+            width: 100%; text-align: left; padding: 0.75rem 1rem;
+            font-size: 0.875rem; color: #4b5563; border-radius: 0.5rem; transition: all 0.2s;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .inner-nav-item:hover { background-color: #f3f4f6; color: #111827; }
+        .inner-nav-item.active { background-color: #EFF6FF; color: #235F94; font-weight: 700; border-left: 4px solid #235F94; border-top-left-radius: 0; border-bottom-left-radius: 0;}
+        
+        .toggle-checkbox:checked { right: 0; border-color: #235F94; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #235F94; }
+
+        /* Tree View Styling for Branches in Datatable */
+        .tree-line::before {
+            content: '';
+            position: absolute;
+            left: 24px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #E5E7EB;
+        }
+        .tree-line::after {
+            content: '';
+            position: absolute;
+            left: 24px;
+            top: 50%;
+            width: 16px;
+            height: 2px;
+            background-color: #E5E7EB;
+        }
+        .tree-line-last::before {
+            bottom: 50%;
+        }
+
+        /* PRINT STYLES */
+        @media print {
+            body * { visibility: hidden; }
+            #print-container, #print-container * { visibility: visible; }
+            #print-container { 
+                position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; 
+                background: white; border: none; box-shadow: none; z-index: 9999;
+            }
+            .no-print { display: none !important; }
+            /* Memaksa background color ikut tercetak */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            .print-exact {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-satu-surface font-body text-gray-700 flex flex-col">
+
+    <!-- 1. HEADER (Fixed Height) -->
+    <header class="bg-satu-dark text-white shadow-md z-50 shrink-0 h-16 flex items-center px-6 justify-between border-b border-white/10 no-print">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
+                <i data-lucide="hospital" class="w-5 h-5 text-satu-gold"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-display font-bold text-lg tracking-wider leading-none text-white">SATUMATA</span>
+                <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Ecosystem Control Center</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-full border border-white/10">
+                <i data-lucide="shield-check" class="w-4 h-4 text-satu-gold"></i>
+                <span class="text-xs font-medium">Super Admin Pusat</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold text-xs cursor-pointer" onclick="handleLogout()">AD</div>
+        </div>
+    </header>
+
+    <!-- 2. MAIN LAYOUT -->
+    <div class="flex flex-1 overflow-hidden h-full no-print">
+        <!-- MAIN CONTENT AREA (Full Width) -->
+        <main class="flex-1 flex flex-col relative bg-gray-50/50 h-full min-w-0 overflow-hidden w-full">
+
+            <!-- ========================================================= -->
+            <!-- PAGE 1: LIST KLINIK (Manajemen Klinik)                    -->
+            <!-- ========================================================= -->
+            <div id="page-klinik-list" class="flex-1 flex flex-col h-full">
+                <!-- Header & Infographic -->
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex flex-col gap-6 shadow-sm z-10 shrink-0">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                            <button onclick="showToast('Kembali ke Menu Modul Utama', 'info')" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500" title="Kembali">
+                                <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                            </button>
+                            <div>
+                                <h1 class="font-display font-bold text-2xl text-satu-dark">Manajemen Faskes</h1>
+                                <p class="text-sm text-gray-500 mt-1">Kelola seluruh fasilitas kesehatan, verifikasi pendaftaran, dan status langganan.</p>
+                            </div>
+                        </div>
+                        <button onclick="switchPage('klinik-register')" class="flex items-center gap-2 bg-satu-primary hover:bg-satu-dark text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg hover:shadow-blue-500/30 transition-all active:scale-95">
+                            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                            <span>Pendaftaran Klinik Baru</span>
+                        </button>
+                    </div>
+
+                    <!-- Infographic Stats -->
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-blue-50/50 border border-blue-100 rounded-xl p-4 flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 text-satu-primary flex items-center justify-center shrink-0">
+                                <i data-lucide="building-2" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Faskes Pusat / Mandiri</p>
+                                <h3 class="text-xl font-display font-bold text-satu-dark leading-none mt-1">124</h3>
+                            </div>
+                        </div>
+                        <div class="bg-purple-50/50 border border-purple-100 rounded-xl p-4 flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="network" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Fasilitas Cabang</p>
+                                <h3 class="text-xl font-display font-bold text-satu-dark leading-none mt-1">45</h3>
+                            </div>
+                        </div>
+                        <div class="bg-green-50/50 border border-green-100 rounded-xl p-4 flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-green-100 text-green-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Klinik Aktif</p>
+                                <h3 class="text-xl font-display font-bold text-satu-dark leading-none mt-1">162</h3>
+                            </div>
+                        </div>
+                        <div class="bg-orange-50/50 border border-orange-100 rounded-xl p-4 flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                                <i data-lucide="clock" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">Menunggu Persetujuan</p>
+                                <h3 class="text-xl font-display font-bold text-satu-dark leading-none mt-1">7</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toolbar & Table -->
+                <div class="flex-1 flex flex-col overflow-hidden">
+                    <div class="px-8 py-4 bg-white border-b border-gray-200 shrink-0 flex gap-4 items-center">
+                        <div class="relative w-full max-w-md">
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                            <input type="text" placeholder="Cari Nama Klinik atau ID..." class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-satu-primary focus:bg-white transition-colors">
+                        </div>
+                        <select class="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-satu-primary font-medium text-gray-600 outline-none">
+                            <option value="">Semua Status</option>
+                            <option value="active">Aktif</option>
+                            <option value="pending">Menunggu Persetujuan</option>
+                        </select>
+                        <select class="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-satu-primary font-medium text-gray-600 outline-none">
+                            <option value="">Semua Tipe</option>
+                            <option value="pusat">Pusat / Mandiri</option>
+                            <option value="cabang">Cabang</option>
+                        </select>
+                    </div>
+
+                    <div class="flex-1 overflow-auto custom-scroll p-8">
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                            <table class="w-full text-sm text-left text-gray-600 border-collapse">
+                                <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200 sticky top-0 z-10 shadow-sm">
+                                    <tr>
+                                        <th class="px-6 py-4 font-bold text-satu-dark">Nama Klinik</th>
+                                        <th class="px-6 py-4 font-bold text-satu-dark">Paket Langganan</th>
+                                        <th class="px-6 py-4 font-bold text-satu-dark text-center">Status Akses</th>
+                                        <th class="px-6 py-4 font-bold text-satu-dark text-center">Tagihan (Bulan Ini)</th>
+                                        <th class="px-6 py-4 font-bold text-satu-dark">Masa Aktif</th>
+                                        <th class="px-6 py-4 font-bold text-satu-dark text-center">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    <!-- Row 1: Induk (Memiliki Cabang) -->
+                                    <tr class="table-row-hover transition-colors bg-white">
+                                        <td class="px-6 py-4">
+                                            <div class="flex items-start gap-2">
+                                                <button onclick="toggleBranch('branch-kmn')" class="p-1 rounded hover:bg-gray-100 text-gray-500 mt-0.5 transition-transform -rotate-90 relative z-20 shrink-0" id="btn-branch-kmn">
+                                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                                </button>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-base flex flex-wrap items-center gap-2">
+                                                        <span class="truncate max-w-[150px] md:max-w-[200px] lg:max-w-xs block" title="Klinik Mata Nusantara">Klinik Mata Nusantara</span>
+                                                        <span class="bg-blue-100 text-satu-primary text-[10px] px-2 py-0.5 rounded-full font-bold border border-blue-200 whitespace-nowrap shrink-0">2 Cabang</span>
+                                                    </div>
+                                                    <div class="text-xs text-gray-500 mt-1"><span class="bg-satu-primary/10 text-satu-primary font-bold px-1.5 py-0.5 rounded mr-1 border border-satu-primary/20">Pusat</span> ID: K-00341 • Klinik Utama</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <div class="font-bold text-satu-gold">Enterprise</div>
+                                            <div class="text-xs text-gray-500">2 Cabang Terhubung</div>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-green-100 text-green-700 border border-green-200">Aktif</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="font-bold text-gray-900 text-sm mb-1">Rp 2.500.000</div>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-50 text-blue-600 border border-blue-100">Lunas</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs font-medium">01 Jun 25 - 01 Jun 26</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="flex items-center justify-center space-x-2">
+                                                <button onclick="switchPage('klinik-detail')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Lihat & Kelola"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                                                <button onclick="confirmSuspendKlinik('Klinik Mata Nusantara')" class="p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors" title="Tangguhkan/Arsipkan"><i data-lucide="archive" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Row 1a: Cabang 1 -->
+                                    <tr class="table-row-hover transition-colors bg-gray-50/80 branch-kmn hidden">
+                                        <td class="px-6 py-4 pl-12 relative tree-line">
+                                            <div class="flex items-start gap-2 relative z-10 pl-2">
+                                                <div>
+                                                    <div class="font-bold text-gray-800 text-sm">KMN Cab. Depok</div>
+                                                    <div class="text-xs text-gray-500 mt-0.5"><span class="bg-gray-200 text-gray-600 font-bold px-1.5 py-0.5 rounded mr-1">Cabang</span> ID: K-00342</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs italic text-gray-400">Mengikuti Pusat</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-green-100 text-green-700 border border-green-200">Aktif</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="font-bold text-gray-700 text-xs mb-1">Rp 500.000</div>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-gray-200 text-gray-600">Via Pusat</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs text-gray-400">-</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="flex items-center justify-center space-x-2 relative z-10">
+                                                <button onclick="openCabangDetail('KMN Cab. Depok')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Kelola Cabang"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Row 1b: Cabang 2 -->
+                                    <tr class="table-row-hover transition-colors bg-gray-50/80 branch-kmn hidden">
+                                        <td class="px-6 py-4 pl-12 relative tree-line tree-line-last">
+                                            <div class="flex items-start gap-2 relative z-10 pl-2">
+                                                <div>
+                                                    <div class="font-bold text-gray-800 text-sm">KMN Cab. Bekasi</div>
+                                                    <div class="text-xs text-gray-500 mt-0.5"><span class="bg-gray-200 text-gray-600 font-bold px-1.5 py-0.5 rounded mr-1">Cabang</span> ID: K-00345</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs italic text-gray-400">Mengikuti Pusat</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-orange-100 text-orange-700 border border-orange-200">Menunggu Verifikasi</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="font-bold text-gray-700 text-xs mb-1">Rp 500.000</div>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-gray-200 text-gray-600">Via Pusat</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs text-gray-400">-</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="flex items-center justify-center space-x-2 relative z-10">
+                                                <button onclick="openCabangDetail('KMN Cab. Bekasi')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Kelola Cabang"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Row 2: Mandiri Aktif -->
+                                    <tr class="table-row-hover transition-colors bg-white border-t border-gray-200">
+                                        <td class="px-6 py-4">
+                                            <div class="flex items-start gap-2">
+                                                <button class="p-1 rounded text-transparent mt-0.5 cursor-default shrink-0">
+                                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                                </button>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-base flex flex-nowrap items-center gap-2">
+                                                        <span class="truncate max-w-[150px] md:max-w-xs block" title="RS Mata Cemerlang">RS Mata Cemerlang</span>
+                                                    </div>
+                                                    <div class="text-xs text-gray-500 mt-1"><span class="bg-satu-primary/10 text-satu-primary font-bold px-1.5 py-0.5 rounded mr-1 border border-satu-primary/20">Mandiri</span> ID: K-00219 • RS Khusus Mata</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <div class="font-bold text-satu-primary">Pro</div>
+                                            <div class="text-xs text-gray-500">Rp 1.500.000 / bln</div>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-green-100 text-green-700 border border-green-200">Aktif</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="font-bold text-gray-900 text-sm mb-1">Rp 1.500.000</div>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-50 text-blue-600 border border-blue-100">Lunas</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs font-medium">01 Jun 25 - 01 Jun 26</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="flex items-center justify-center space-x-2">
+                                                <button onclick="switchPage('klinik-detail')" class="p-1.5 text-gray-500 hover:text-satu-primary hover:bg-blue-50 rounded-lg transition-colors" title="Lihat & Kelola"><i data-lucide="settings" class="w-4 h-4"></i></button>
+                                                <button onclick="confirmSuspendKlinik('RS Mata Cemerlang')" class="p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors" title="Tangguhkan/Arsipkan"><i data-lucide="archive" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    <!-- Row 3: Mandiri Pending -->
+                                    <tr class="table-row-hover transition-colors bg-white">
+                                        <td class="px-6 py-4">
+                                            <div class="flex items-start gap-2">
+                                                <button class="p-1 rounded text-transparent mt-0.5 cursor-default shrink-0">
+                                                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                                                </button>
+                                                <div class="min-w-0">
+                                                    <div class="font-bold text-gray-900 text-base flex flex-nowrap items-center gap-2">
+                                                        <span class="truncate max-w-[150px] md:max-w-xs block" title="Klinik Optik Sejahtera">Klinik Optik Sejahtera</span>
+                                                    </div>
+                                                    <div class="text-xs text-gray-500 mt-1"><span class="bg-satu-primary/10 text-satu-primary font-bold px-1.5 py-0.5 rounded mr-1 border border-satu-primary/20">Mandiri</span> ID: K-00401 • Klinik Pratama</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <div class="font-bold text-satu-primary">Starter</div>
+                                            <div class="text-xs text-gray-500">Rp 500.000 / bln</div>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-orange-100 text-orange-700 border border-orange-200">Menunggu Persetujuan</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="font-bold text-gray-900 text-sm mb-1">Rp 500.000</div>
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-orange-50 text-orange-600 border border-orange-200">Menunggu</span>
+                                        </td>
+                                        <td class="px-6 py-4 text-xs text-gray-400">-</td>
+                                        <td class="px-6 py-4 text-center">
+                                            <div class="flex items-center justify-center space-x-2">
+                                                <button onclick="openKlinikReview('Klinik Optik Sejahtera')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-satu-primary/10 text-satu-primary font-bold text-xs rounded-lg hover:bg-satu-primary hover:text-white transition-colors" title="Tinjau">
+                                                    <i data-lucide="file-search-2" class="w-3.5 h-3.5"></i> Tinjau
+                                                </button>
+                                                <button onclick="confirmSuspendKlinik('Klinik Optik Sejahtera')" class="p-1.5 text-gray-500 hover:text-orange-600 hover:bg-orange-50 rounded-lg transition-colors" title="Arsipkan"><i data-lucide="archive" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- PAGE 2: WIZARD PENDAFTARAN KLINIK BARU (INDUK SAJA)       -->
+            <!-- ========================================================= -->
+            <div id="page-klinik-register" class="flex-1 flex flex-col h-full hidden overflow-y-auto custom-scroll">
+                
+                <div class="px-8 py-6 bg-white border-b border-gray-200 shrink-0 sticky top-0 z-20 flex items-center gap-4">
+                    <button onclick="switchPage('klinik-list')" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500">
+                        <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                    </button>
+                    <div>
+                        <h1 class="font-display font-bold text-2xl text-satu-dark">Pendaftaran Klinik / Faskes Induk Baru</h1>
+                        <p class="text-sm text-gray-500 mt-1">Lengkapi formulir untuk memulai digitalisasi faskes utama di ekosistem SATUMATA.</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 p-8 flex justify-center">
+                    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-sm border border-gray-100 p-8 h-fit">
+                        
+                        <!-- Stepper UI -->
+                        <div class="flex items-center justify-between mb-10 w-full px-4">
+                            <div class="step-item flex flex-col items-center" id="step-nav-1">
+                                <div class="step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-satu-primary text-white shadow-md">1</div>
+                                <div class="step-label mt-2 text-xs font-bold text-satu-primary">Info Klinik</div>
+                            </div>
+                            <div class="flex-1 h-1 bg-gray-200 mx-2 rounded"></div>
+                            
+                            <div class="step-item flex flex-col items-center" id="step-nav-2">
+                                <div class="step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-gray-200 text-gray-500">2</div>
+                                <div class="step-label mt-2 text-xs font-bold text-gray-400">Data PJ</div>
+                            </div>
+                            <div class="flex-1 h-1 bg-gray-200 mx-2 rounded"></div>
+                            
+                            <div class="step-item flex flex-col items-center" id="step-nav-3">
+                                <div class="step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-gray-200 text-gray-500">3</div>
+                                <div class="step-label mt-2 text-xs font-bold text-gray-400">Legalitas</div>
+                            </div>
+                            <div class="flex-1 h-1 bg-gray-200 mx-2 rounded"></div>
+                            
+                            <div class="step-item flex flex-col items-center" id="step-nav-4">
+                                <div class="step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-gray-200 text-gray-500">4</div>
+                                <div class="step-label mt-2 text-xs font-bold text-gray-400">Paket</div>
+                            </div>
+                            <div class="flex-1 h-1 bg-gray-200 mx-2 rounded"></div>
+                            
+                             <div class="step-item flex flex-col items-center" id="step-nav-5">
+                                <div class="step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-gray-200 text-gray-500">5</div>
+                                <div class="step-label mt-2 text-xs font-bold text-gray-400">Konfirmasi</div>
+                            </div>
+                        </div>
+
+                        <!-- Form Steps -->
+                        <form id="form-register">
+                            
+                            <!-- STEP 1 -->
+                            <div id="wizard-step-1" class="form-step">
+                                <h2 class="font-display text-xl font-bold text-gray-800 mb-6 border-b pb-2">1. Informasi Umum Klinik (Induk)</h2>
+                                
+                                <div class="bg-blue-50/50 p-4 border border-blue-100 rounded-xl mb-6 text-sm text-blue-800">
+                                    <i data-lucide="info" class="w-4 h-4 inline mb-0.5"></i> Formulir ini dikhususkan untuk entitas pendaftar baru <b>(Faskes Pusat/Mandiri)</b>. Untuk pendaftaran Cabang, silakan atur melalui menu Kelola Cabang di detail klinik yang sudah aktif.
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Nama Klinik / Fasilitas Utama <span class="text-red-500">*</span></label>
+                                        <input type="text" id="reg_nama" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="Contoh: Klinik Mata Sehat Sentosa">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Tingkatan Faskes (BPJS)</label>
+                                        <select class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all bg-white font-medium">
+                                            <option value="fktp">FKTP (Klinik Pratama / Praktik Mandiri)</option>
+                                            <option value="fkrtl">FKRTL (Klinik Utama / Rumah Sakit)</option>
+                                        </select>
+                                        <p class="text-[10px] text-gray-400 mt-1">Menentukan endpoint API BPJS (P-Care vs V-Claim).</p>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Kode Registrasi Kemenkes</label>
+                                        <input type="text" id="reg_kode_kemenkes" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all font-mono" placeholder="7 atau 14 Digit">
+                                        <p class="text-[10px] text-gray-400 mt-1">Opsional saat ini, namun wajib untuk bridging SATUSEHAT.</p>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Nomor Telepon Klinik</label>
+                                        <input type="tel" id="reg_telp" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="021-xxxxxxx">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Email Resmi Klinik</label>
+                                        <input type="email" id="reg_email" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="info@klinik.com">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Alamat Lengkap</label>
+                                        <textarea id="reg_alamat" rows="2" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="Jalan, Gedung, No..."></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Provinsi</label>
+                                        <select class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all bg-white">
+                                            <option value="" disabled selected>Pilih Provinsi</option>
+                                            <option>DKI Jakarta</option>
+                                            <option>Jawa Barat</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Kota / Kabupaten</label>
+                                        <select class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all bg-white">
+                                            <option value="" disabled selected>Pilih Kota</option>
+                                            <option>Jakarta Selatan</option>
+                                            <option>Kota Depok</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 2 -->
+                            <div id="wizard-step-2" class="form-step hidden">
+                                <h2 class="font-display text-xl font-bold text-gray-800 mb-6 border-b pb-2">2. Data Penanggung Jawab (PIC)</h2>
+                                
+                                <h3 class="font-bold text-satu-dark mb-4 mt-2">A. PIC Operasional / Medis (Akun Utama)</h3>
+                                <div class="bg-blue-50/50 p-4 border border-blue-100 rounded-xl mb-6 text-sm text-blue-800">
+                                    <i data-lucide="info" class="w-4 h-4 inline mb-0.5"></i> Akun Admin Utama Ekosistem akan dibuat berdasarkan email PIC ini.
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 border-b border-gray-100 pb-8">
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Nama Lengkap & Gelar <span class="text-red-500">*</span></label>
+                                        <input type="text" id="reg_pic_nama" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="Dr. Budi, Sp.M">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Jabatan</label>
+                                        <input type="text" id="reg_pic_jabatan" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="Direktur Klinik / Penanggung Jawab">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">NIK KTP <span class="text-red-500">*</span></label>
+                                        <input type="text" id="reg_pic_nik" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="16 Digit NIK">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Nomor HP / WA Aktif <span class="text-red-500">*</span></label>
+                                        <input type="tel" id="reg_pic_hp" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="0812...">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Email Pribadi <span class="text-red-500">*</span></label>
+                                        <input type="email" id="reg_pic_email" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="budi@email.com">
+                                    </div>
+                                </div>
+
+                                <h3 class="font-bold text-satu-dark mb-4">B. PIC Keuangan / Tagihan (Opsional)</h3>
+                                <p class="text-xs text-gray-500 mb-4">Isi jika pengiriman invoice dan urusan billing ditangani oleh staf/divisi yang berbeda (Misal: Manajer Keuangan).</p>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Nama Kontak Billing</label>
+                                        <input type="text" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="Nama Admin Finance">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Email Khusus Tagihan</label>
+                                        <input type="email" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="finance@klinik.com">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 3 -->
+                            <div id="wizard-step-3" class="form-step hidden">
+                                <h2 class="font-display text-xl font-bold text-gray-800 mb-6 border-b pb-2">3. Legalitas Fasilitas Kesehatan</h2>
+                                <div class="bg-orange-50/50 p-4 border border-orange-100 rounded-xl mb-6 text-sm text-orange-800">
+                                    <i data-lucide="alert-triangle" class="w-4 h-4 inline mb-0.5"></i> Pastikan memasukkan **Tanggal Masa Berlaku** untuk memicu Early Warning System sebelum izin habis.
+                                </div>
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700 mb-2">Pilih Jenis Faskes Khusus Legalitas</label>
+                                        <select id="reg_jenis_faskes" onchange="updateLegalForms()" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all bg-white font-bold text-satu-primary">
+                                            <option value="klinik">Klinik (Pratama / Utama)</option>
+                                            <option value="rs">Rumah Sakit Khusus Mata</option>
+                                            <option value="praktek">Praktik Mandiri Dokter</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div id="legal_form_container" class="grid grid-cols-1 gap-6 p-5 bg-gray-50 border border-gray-200 rounded-xl">
+                                        <!-- Injected via JS -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 4 -->
+                            <div id="wizard-step-4" class="form-step hidden">
+                                <h2 class="font-display text-xl font-bold text-gray-800 mb-6 border-b pb-2">4. Paket & Sistem</h2>
+                                
+                                <label class="block text-sm font-bold text-gray-700 mb-4">Pilih Paket Ekosistem</label>
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                                    <input type="radio" name="reg_paket" id="paket-starter" value="Starter" class="hidden package-radio">
+                                    <label for="paket-starter" class="border-2 border-gray-200 rounded-xl p-5 text-center cursor-pointer transition-all hover:border-satu-primary/50 bg-white">
+                                        <div class="w-12 h-12 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-3"><i data-lucide="user" class="w-6 h-6"></i></div>
+                                        <h3 class="font-display font-bold text-lg text-satu-dark">Starter</h3>
+                                        <p class="text-xs text-gray-500 mt-1 h-8">Max 3 User, 1.000 API/bln</p>
+                                        <p class="text-xl font-bold text-satu-primary mt-3">Rp 500rb <span class="text-xs text-gray-400 font-normal">/bln</span></p>
+                                    </label>
+
+                                    <input type="radio" name="reg_paket" id="paket-pro" value="Pro" class="hidden package-radio" checked>
+                                    <label for="paket-pro" class="border-2 border-gray-200 rounded-xl p-5 text-center cursor-pointer transition-all hover:border-satu-primary/50 bg-white relative overflow-hidden">
+                                        <div class="absolute top-0 right-0 bg-satu-gold text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg">POPULER</div>
+                                        <div class="w-12 h-12 bg-satu-primary/10 text-satu-primary rounded-full flex items-center justify-center mx-auto mb-3"><i data-lucide="building" class="w-6 h-6"></i></div>
+                                        <h3 class="font-display font-bold text-lg text-satu-dark">Pro</h3>
+                                        <p class="text-xs text-gray-500 mt-1 h-8">Max 15 User, 10.000 API/bln</p>
+                                        <p class="text-xl font-bold text-satu-primary mt-3">Rp 1.5jt <span class="text-xs text-gray-400 font-normal">/bln</span></p>
+                                    </label>
+
+                                    <input type="radio" name="reg_paket" id="paket-enterprise" value="Enterprise" class="hidden package-radio">
+                                    <label for="paket-enterprise" class="border-2 border-gray-200 rounded-xl p-5 text-center cursor-pointer transition-all hover:border-satu-primary/50 bg-white">
+                                        <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center mx-auto mb-3"><i data-lucide="building-2" class="w-6 h-6"></i></div>
+                                        <h3 class="font-display font-bold text-lg text-satu-dark">Enterprise</h3>
+                                        <p class="text-xs text-gray-500 mt-1 h-8">Unlimited User & API</p>
+                                        <p class="text-xl font-bold text-satu-primary mt-3">Custom</p>
+                                    </label>
+                                </div>
+
+                                <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
+                                    <label class="block text-sm font-bold text-gray-700 mb-2">Akses Sistem Ekosistem</label>
+                                    <div class="flex items-center gap-3 mt-2">
+                                        <i data-lucide="globe" class="text-gray-400 w-5 h-5"></i>
+                                        <div>
+                                            <p class="text-sm font-bold text-gray-800">Subdomain Otomatis</p>
+                                            <p class="text-xs text-gray-500">Alamat login admin (subdomain) akan dibuat secara otomatis berdasarkan nama faskes untuk mencegah duplikasi (Contoh: <span class="text-satu-primary font-mono bg-blue-50 px-1 rounded">klinikmata.satumata.id</span>).</p>
+                                            <p class="text-[10px] text-gray-400 mt-2 italic">*Custom domain mandiri dapat dikoordinasikan dengan tim IT Support pasca pendaftaran.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- STEP 5 -->
+                            <div id="wizard-step-5" class="form-step hidden">
+                                <h2 class="font-display text-xl font-bold text-gray-800 mb-6 border-b pb-2">5. Konfirmasi Pendaftaran</h2>
+                                
+                                <div class="bg-gray-50 rounded-xl p-6 mb-6 border border-gray-200">
+                                    <h3 class="font-bold text-satu-dark mb-4"><i data-lucide="clipboard-list" class="w-4 h-4 inline mr-1 mb-0.5"></i> Ringkasan Data</h3>
+                                    <div class="grid grid-cols-2 gap-y-3 text-sm" id="reg-summary-box">
+                                        <!-- Injected by JS -->
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <label class="flex items-start gap-3 cursor-pointer group">
+                                        <div class="relative flex items-center mt-0.5">
+                                            <input type="checkbox" id="chk-valid" class="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-300 shadow-sm checked:border-satu-primary checked:bg-satu-primary transition-all">
+                                            <i data-lucide="check" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+                                        </div>
+                                        <div>
+                                            <span class="block text-sm font-bold text-gray-800">Validasi Data</span>
+                                            <span class="block text-xs text-gray-500">Saya menyatakan bahwa seluruh data dan dokumen yang dilampirkan adalah benar dan sah secara hukum.</span>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-3 cursor-pointer group">
+                                        <div class="relative flex items-center mt-0.5">
+                                            <input type="checkbox" id="chk-term" class="peer h-5 w-5 cursor-pointer appearance-none rounded border border-gray-300 shadow-sm checked:border-satu-primary checked:bg-satu-primary transition-all">
+                                            <i data-lucide="check" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+                                        </div>
+                                        <div>
+                                            <span class="block text-sm font-bold text-gray-800">Persetujuan Layanan (ToS)</span>
+                                            <span class="block text-xs text-gray-500">Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi ekosistem SATUMATA.</span>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                        </form>
+
+                        <!-- Wizard Footer Buttons -->
+                        <div class="mt-10 pt-6 border-t border-gray-100 flex justify-between items-center">
+                            <button type="button" id="wiz-btn-prev" onclick="navWizard(-1)" class="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 font-bold text-sm rounded-xl hover:bg-gray-50 transition-all invisible flex items-center gap-2">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i> Kembali
+                            </button>
+                            <button type="button" id="wiz-btn-next" onclick="navWizard(1)" class="px-8 py-2.5 bg-satu-primary text-white font-bold text-sm rounded-xl hover:bg-satu-dark transition-all shadow-md flex items-center gap-2">
+                                Lanjutkan <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" id="wiz-btn-submit" onclick="submitRegistration()" class="px-8 py-2.5 bg-satu-success text-white font-bold text-sm rounded-xl hover:bg-green-600 transition-all shadow-md flex items-center gap-2 hidden disabled:opacity-50" disabled>
+                                <i data-lucide="send" class="w-4 h-4"></i> Kirim Pendaftaran
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- PAGE 3: DETAIL & PENGATURAN KLINIK                        -->
+            <!-- ========================================================= -->
+            <div id="page-klinik-detail" class="flex-1 flex flex-col h-full hidden">
+                <!-- Header -->
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div class="flex items-center gap-4">
+                        <button onclick="switchPage('klinik-list')" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[10px] font-bold uppercase tracking-wider bg-gray-100 px-2 py-0.5 rounded text-gray-500">Detail Klien</span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded">Status: Aktif</span>
+                            </div>
+                            <h1 class="font-display font-bold text-2xl text-satu-dark">Klinik Mata Nusantara</h1>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-xl text-xs font-bold hover:bg-gray-50 shadow-sm flex items-center gap-2"><i data-lucide="printer" class="w-4 h-4"></i> Cetak Profil</button>
+                        <button onclick="showToast('Perubahan Disimpan', 'success')" class="px-5 py-2 bg-satu-primary text-white rounded-xl text-xs font-bold hover:bg-satu-dark shadow-md flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i> Simpan</button>
+                    </div>
+                </div>
+
+                <!-- Detail Layout (Sidebar + Content) -->
+                <div class="flex flex-1 overflow-hidden">
+                    <!-- Left Tabs Sidebar -->
+                    <aside class="w-64 bg-white border-r border-gray-200 shrink-0 p-4 overflow-y-auto custom-scroll">
+                        <nav class="space-y-1" id="detail-tab-nav">
+                            <button onclick="switchDetailTab('profil')" class="inner-nav-item active" data-target="profil">
+                                <span class="flex items-center gap-3"><i data-lucide="building-2" class="w-4 h-4"></i> Profil Institusi</span>
+                            </button>
+                            <button onclick="switchDetailTab('cabang')" class="inner-nav-item" data-target="cabang">
+                                <span class="flex items-center gap-3"><i data-lucide="network" class="w-4 h-4"></i> Daftar Cabang</span>
+                                <span class="text-[10px] bg-satu-primary/10 text-satu-primary font-bold px-2 py-0.5 rounded">2</span>
+                            </button>
+                            <button onclick="switchDetailTab('akun')" class="inner-nav-item" data-target="akun">
+                                <span class="flex items-center gap-3"><i data-lucide="user-circle" class="w-4 h-4"></i> Akun & PIC</span>
+                            </button>
+                            <button onclick="switchDetailTab('paket')" class="inner-nav-item" data-target="paket">
+                                <span class="flex items-center gap-3"><i data-lucide="package-check" class="w-4 h-4"></i> Paket & Kuota</span>
+                            </button>
+                            <button onclick="switchDetailTab('tagihan')" class="inner-nav-item" data-target="tagihan">
+                                <span class="flex items-center gap-3"><i data-lucide="receipt" class="w-4 h-4"></i> Tagihan & Pembayaran</span>
+                            </button>
+                            <button onclick="switchDetailTab('pajak')" class="inner-nav-item" data-target="pajak">
+                                <span class="flex items-center gap-3"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Faktur Pajak</span>
+                            </button>
+                            <button onclick="switchDetailTab('modul')" class="inner-nav-item" data-target="modul">
+                                <span class="flex items-center gap-3"><i data-lucide="layers" class="w-4 h-4"></i> Aktivasi Modul</span>
+                            </button>
+                        </nav>
+                    </aside>
+
+                    <!-- Right Content Area -->
+                    <main class="flex-1 overflow-y-auto custom-scroll p-8 bg-gray-50/50">
+                        
+                        <!-- TAB: PROFIL -->
+                        <div id="detail-tab-profil" class="detail-content bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                            <h2 class="font-display text-lg font-bold text-gray-800 mb-6 border-b pb-2">Profil Institusi (Pusat)</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="md:col-span-2 flex items-center gap-6 mb-2">
+                                    <div class="w-20 h-20 bg-blue-50 border-2 border-blue-100 text-satu-primary rounded-xl flex items-center justify-center font-display font-bold text-2xl">KMN</div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 mb-2 uppercase">Logo Institusi</label>
+                                        <input type="file" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-satu-primary hover:file:bg-blue-100 cursor-pointer">
+                                    </div>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nama Lengkap Institusi</label>
+                                    <input type="text" value="Klinik Mata Nusantara" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-bold text-gray-800">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Tingkatan Faskes</label>
+                                    <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none bg-white">
+                                        <option>FKTP (Klinik Pratama)</option>
+                                        <option selected>FKRTL (Klinik Utama / RS)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Kode Registrasi Kemenkes</label>
+                                    <input type="text" value="3271123" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">No. Induk Berusaha (NIB)</label>
+                                    <input type="text" value="9120391203192" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Alamat Lengkap</label>
+                                    <textarea rows="3" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">Jl. Jend. Sudirman No. 45, Jakarta Selatan, 12190</textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: CABANG (TABLE VIEW) -->
+                        <div id="detail-tab-cabang" class="detail-content hidden bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                             <div class="flex justify-between items-center mb-6 border-b pb-4">
+                                <div>
+                                    <h2 class="font-display text-lg font-bold text-gray-800">Manajemen Fasilitas Cabang</h2>
+                                    <p class="text-xs text-gray-500 mt-1">Kelola data cabang dan rincian biaya Add-on (tambahan) per cabang.</p>
+                                </div>
+                                <button onclick="openAddBranch()" class="px-4 py-2 bg-satu-primary text-white text-xs font-bold rounded-lg hover:bg-satu-dark transition-colors shadow-sm flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Cabang</button>
+                            </div>
+                            <div class="overflow-x-auto border border-gray-100 rounded-xl">
+                                <table class="w-full text-sm text-left text-gray-600">
+                                    <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                                        <tr>
+                                            <th class="px-4 py-3">Nama Cabang</th>
+                                            <th class="px-4 py-3">Lokasi / Kota</th>
+                                            <th class="px-4 py-3">Rincian Add-on Paket</th>
+                                            <th class="px-4 py-3 text-center">Status</th>
+                                            <th class="px-4 py-3 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        <tr class="table-row-hover">
+                                            <td class="px-4 py-3 font-bold text-gray-800">KMN Cabang Depok <span class="block text-[10px] text-gray-400 font-normal font-mono mt-0.5">ID: K-00342</span></td>
+                                            <td class="px-4 py-3 text-xs">Kota Depok, Jawa Barat</td>
+                                            <td class="px-4 py-3 text-xs">
+                                                <div class="font-bold text-satu-primary">Rp 500.000 / bln</div>
+                                                <div class="text-[10px] text-gray-500">Ditagihkan ke Induk</div>
+                                            </td>
+                                            <td class="px-4 py-3 text-center"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Aktif</span></td>
+                                            <td class="px-4 py-3 text-center"><button onclick="openCabangDetail('KMN Cabang Depok')" class="text-satu-primary hover:underline text-xs font-bold">Kelola</button></td>
+                                        </tr>
+                                        <tr class="table-row-hover">
+                                            <td class="px-4 py-3 font-bold text-gray-800">KMN Cabang Bekasi <span class="block text-[10px] text-gray-400 font-normal font-mono mt-0.5">ID: K-00345</span></td>
+                                            <td class="px-4 py-3 text-xs">Kota Bekasi, Jawa Barat</td>
+                                            <td class="px-4 py-3 text-xs">
+                                                <div class="font-bold text-satu-primary">Rp 500.000 / bln</div>
+                                                <div class="text-[10px] text-gray-500">Ditagihkan ke Induk</div>
+                                            </td>
+                                            <td class="px-4 py-3 text-center"><span class="bg-orange-100 text-orange-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Verifikasi</span></td>
+                                            <td class="px-4 py-3 text-center"><button onclick="openCabangDetail('KMN Cabang Bekasi')" class="text-satu-primary hover:underline text-xs font-bold">Kelola</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- TAB: AKUN & PIC -->
+                        <div id="detail-tab-akun" class="detail-content hidden bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                            <h2 class="font-display text-lg font-bold text-gray-800 mb-6 border-b pb-2">Manajemen Akun Induk & PIC</h2>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nama Penanggung Jawab Medis</label>
+                                    <input type="text" value="Dr. Rina Hartati, Sp.M" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Jabatan</label>
+                                    <input type="text" value="Direktur Utama" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Email Login Utama</label>
+                                    <input type="email" value="admin@matanusantara.com" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Telepon / WA</label>
+                                    <input type="tel" value="081122334455" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                </div>
+                                <div class="md:col-span-2 pt-4 pb-2 border-t border-gray-100 mt-2">
+                                    <h3 class="font-bold text-gray-700 text-sm mb-4">Kontak Keuangan & Penagihan (Opsional)</h3>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nama Finance/Billing</label>
+                                    <input type="text" value="Ibu Susi Susanti" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Email Invoice</label>
+                                    <input type="email" value="finance@matanusantara.com" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                </div>
+                                <div class="md:col-span-2 pt-4 flex gap-2">
+                                    <button class="px-5 py-2 bg-orange-50 text-orange-600 border border-orange-200 font-bold text-xs rounded-lg hover:bg-orange-100 transition-colors">Kirim Link Reset Password Admin</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: PAKET & SISTEM & KUOTA -->
+                        <div id="detail-tab-paket" class="detail-content hidden space-y-6">
+                            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h2 class="font-display text-lg font-bold text-gray-800 mb-6 border-b pb-2">Status & Paket Berlangganan</h2>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Paket Aktif</label>
+                                        <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-bold text-satu-primary bg-white">
+                                            <option>Starter</option>
+                                            <option>Pro</option>
+                                            <option selected>Enterprise</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Siklus Penagihan</label>
+                                        <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none bg-white">
+                                            <option>Bulanan (Monthly)</option>
+                                            <option selected>Tahunan (Annually)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Mulai Berlangganan</label>
+                                        <input type="date" value="2025-06-01" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Jatuh Tempo (Expired)</label>
+                                        <input type="date" value="2026-06-01" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none text-red-600 font-bold">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pemakaian Kuota Dipisah: Induk vs Cabang -->
+                            <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h2 class="font-display text-lg font-bold text-gray-800 mb-6 border-b pb-2">Rincian Pemakaian Kuota (Induk & Cabang)</h2>
+                                
+                                <div class="overflow-x-auto border border-gray-100 rounded-xl">
+                                    <table class="w-full text-sm text-left text-gray-600">
+                                        <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                                            <tr>
+                                                <th class="px-4 py-3">Fasilitas Terdaftar</th>
+                                                <th class="px-4 py-3">Tipe</th>
+                                                <th class="px-4 py-3 text-center">Pemakaian Akun User</th>
+                                                <th class="px-4 py-3 text-center">Hit API (Bulan Ini)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100">
+                                            <tr class="table-row-hover">
+                                                <td class="px-4 py-4 font-bold text-gray-800">Klinik Mata Nusantara</td>
+                                                <td class="px-4 py-4"><span class="bg-satu-primary/10 text-satu-primary px-2 py-1 rounded text-[10px] font-bold border border-satu-primary/20 uppercase">Pusat / Induk</span></td>
+                                                <td class="px-4 py-4 text-center">
+                                                    <span class="font-bold text-satu-primary">28</span> / Unlimited
+                                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden mt-1 max-w-xs mx-auto"><div class="bg-satu-primary h-1.5 rounded-full" style="width: 25%"></div></div>
+                                                </td>
+                                                <td class="px-4 py-4 text-center">
+                                                    <span class="font-bold text-orange-500">12.500</span> / Unlimited
+                                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden mt-1 max-w-xs mx-auto"><div class="bg-orange-500 h-1.5 rounded-full" style="width: 35%"></div></div>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-row-hover bg-gray-50/50">
+                                                <td class="px-4 py-4 font-bold text-gray-800 pl-8 relative">
+                                                    <i data-lucide="corner-down-right" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i> KMN Cabang Depok
+                                                </td>
+                                                <td class="px-4 py-4"><span class="bg-gray-200 text-gray-600 px-2 py-1 rounded text-[10px] font-bold uppercase">Cabang</span></td>
+                                                <td class="px-4 py-4 text-center">
+                                                    <span class="font-bold text-satu-primary">10</span> / Unlimited
+                                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden mt-1 max-w-xs mx-auto"><div class="bg-satu-primary h-1.5 rounded-full" style="width: 10%"></div></div>
+                                                </td>
+                                                <td class="px-4 py-4 text-center">
+                                                    <span class="font-bold text-orange-500">2.100</span> / Unlimited
+                                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden mt-1 max-w-xs mx-auto"><div class="bg-orange-500 h-1.5 rounded-full" style="width: 5%"></div></div>
+                                                </td>
+                                            </tr>
+                                            <tr class="table-row-hover bg-gray-50/50">
+                                                <td class="px-4 py-4 font-bold text-gray-800 pl-8 relative">
+                                                    <i data-lucide="corner-down-right" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i> KMN Cabang Bekasi
+                                                </td>
+                                                <td class="px-4 py-4"><span class="bg-gray-200 text-gray-600 px-2 py-1 rounded text-[10px] font-bold uppercase">Cabang</span></td>
+                                                <td class="px-4 py-4 text-center">
+                                                    <span class="font-bold text-satu-primary">5</span> / Unlimited
+                                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden mt-1 max-w-xs mx-auto"><div class="bg-satu-primary h-1.5 rounded-full" style="width: 5%"></div></div>
+                                                </td>
+                                                <td class="px-4 py-4 text-center">
+                                                    <span class="font-bold text-orange-500">2.100</span> / Unlimited
+                                                    <div class="w-full bg-gray-100 h-1.5 rounded-full overflow-hidden mt-1 max-w-xs mx-auto"><div class="bg-orange-500 h-1.5 rounded-full" style="width: 5%"></div></div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: MODUL AKTIF -->
+                        <div id="detail-tab-modul" class="detail-content hidden space-y-4">
+                            <h2 class="font-display text-lg font-bold text-gray-800 mb-6 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-b pb-4">Konfigurasi Akses Modul</h2>
+                            
+                            <!-- Grid untuk Modul -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+                                <!-- Card Modul 1 -->
+                                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition-shadow relative group">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-blue-50 text-satu-primary flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></div>
+                                            <div>
+                                                <h4 class="font-bold text-gray-800 text-sm">EMR & Pendaftaran</h4>
+                                            </div>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" checked class="sr-only peer toggle-checkbox">
+                                            <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all toggle-label"></div>
+                                        </label>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mb-4 flex-1">Modul inti SOAP, rekam medis, dan manajemen antrean pasien.</p>
+                                    <div class="border-t border-gray-100 pt-3 flex justify-between items-center">
+                                        <span class="text-[10px] text-gray-400 font-bold bg-gray-100 px-2 py-0.5 rounded">6 Kapabilitas</span>
+                                        <button onclick="openConfigModul('EMR & Pendaftaran')" class="text-xs font-bold text-satu-primary hover:text-satu-dark flex items-center gap-1"><i data-lucide="settings-2" class="w-3 h-3"></i> Konfigurasi</button>
+                                    </div>
+                                </div>
+
+                                <!-- Card Modul 2 -->
+                                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition-shadow relative group">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-green-50 text-satu-success flex items-center justify-center"><i data-lucide="receipt" class="w-5 h-5"></i></div>
+                                            <div>
+                                                <h4 class="font-bold text-gray-800 text-sm">Billing & Farmasi</h4>
+                                            </div>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" checked class="sr-only peer toggle-checkbox">
+                                            <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all toggle-label"></div>
+                                        </label>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mb-4 flex-1">Manajemen inventori obat, resep elektronik, dan kasir.</p>
+                                    <div class="border-t border-gray-100 pt-3 flex justify-between items-center">
+                                        <span class="text-[10px] text-gray-400 font-bold bg-gray-100 px-2 py-0.5 rounded">4 Kapabilitas</span>
+                                        <button onclick="openConfigModul('Billing & Farmasi')" class="text-xs font-bold text-satu-primary hover:text-satu-dark flex items-center gap-1"><i data-lucide="settings-2" class="w-3 h-3"></i> Konfigurasi</button>
+                                    </div>
+                                </div>
+
+                                <!-- Card Modul 3 -->
+                                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition-shadow relative group">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="network" class="w-5 h-5"></i></div>
+                                            <div>
+                                                <h4 class="font-bold text-gray-800 text-sm">Bridging Kemenkes</h4>
+                                            </div>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" class="sr-only peer toggle-checkbox">
+                                            <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all toggle-label"></div>
+                                        </label>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mb-4 flex-1">Koneksi API langsung dengan BPJS V-Claim dan SatuSehat.</p>
+                                    <div class="border-t border-gray-100 pt-3 flex justify-between items-center opacity-50">
+                                        <span class="text-[10px] text-gray-400 font-bold bg-gray-100 px-2 py-0.5 rounded">2 Kapabilitas</span>
+                                        <button disabled class="text-xs font-bold text-gray-400 flex items-center gap-1 cursor-not-allowed"><i data-lucide="settings-2" class="w-3 h-3"></i> Konfigurasi</button>
+                                    </div>
+                                </div>
+
+                                <!-- Card Modul 4 -->
+                                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition-shadow relative group">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center"><i data-lucide="video" class="w-5 h-5"></i></div>
+                                            <div>
+                                                <h4 class="font-bold text-gray-800 text-sm">Telekonsultasi</h4>
+                                            </div>
+                                        </div>
+                                        <label class="relative inline-flex items-center cursor-pointer">
+                                            <input type="checkbox" checked class="sr-only peer toggle-checkbox">
+                                            <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all toggle-label"></div>
+                                        </label>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mb-4 flex-1">Fitur konsultasi jarak jauh (video call) terintegrasi EMR.</p>
+                                    <div class="border-t border-gray-100 pt-3 flex justify-between items-center">
+                                        <span class="text-[10px] text-gray-400 font-bold bg-gray-100 px-2 py-0.5 rounded">3 Kapabilitas</span>
+                                        <button onclick="openConfigModul('Telekonsultasi')" class="text-xs font-bold text-satu-primary hover:text-satu-dark flex items-center gap-1"><i data-lucide="settings-2" class="w-3 h-3"></i> Konfigurasi</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: TAGIHAN (UPDATED WITH SUB-TABS) -->
+                        <div id="detail-tab-tagihan" class="detail-content hidden bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                             <div class="flex justify-between items-center mb-6 border-b pb-4">
+                                <div>
+                                    <h2 class="font-display text-lg font-bold text-gray-800">Manajemen Tagihan & Pembayaran</h2>
+                                    <p class="text-xs text-gray-500 mt-1">Kelola tagihan berjalan dan histori pembayaran untuk faskes induk beserta seluruh cabangnya.</p>
+                                </div>
+                                <button class="px-4 py-2 bg-gray-100 text-gray-700 text-xs font-bold rounded-lg hover:bg-gray-200 transition-colors"><i data-lucide="plus" class="w-3 h-3 inline"></i> Buat Invoice Manual</button>
+                            </div>
+
+                            <!-- Sub-tabs Tagihan -->
+                            <div class="flex gap-4 border-b border-gray-200 mb-6">
+                                <button onclick="switchSubTabTagihan('aktif')" id="subtab-tagihan-aktif" class="pb-2 text-sm font-bold border-b-2 border-satu-primary text-satu-primary px-2 transition-all">Tagihan Aktif (Bulan Ini)</button>
+                                <button onclick="switchSubTabTagihan('histori')" id="subtab-tagihan-histori" class="pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all">Histori Pembayaran</button>
+                            </div>
+
+                            <!-- Konten Sub-tab Tagihan Aktif -->
+                            <div id="content-tagihan-aktif" class="space-y-6">
+                                <div class="bg-blue-50 border border-blue-100 rounded-xl p-5 flex flex-col md:flex-row justify-between items-center gap-4">
+                                    <div>
+                                        <p class="text-xs font-bold text-blue-800 uppercase tracking-widest mb-1">Total Tagihan Dipilih</p>
+                                        <h3 class="font-display text-3xl font-bold text-satu-dark" id="total-tagihan-display">Rp 3.330.000</h3>
+                                        <p class="text-[10px] text-gray-500 mt-1">Pilih rincian di bawah untuk melakukan pembayaran parsial atau penuh.</p>
+                                    </div>
+                                    <div class="flex gap-2 w-full md:w-auto">
+                                        <button onclick="printSelectedInvoice()" class="flex-1 md:flex-none px-6 py-3 bg-white border border-satu-primary text-satu-primary rounded-xl text-sm font-bold shadow-sm hover:bg-blue-50 transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                                            <i data-lucide="download" class="w-4 h-4"></i> Unduh Invoice
+                                        </button>
+                                        <button onclick="paySelectedBills()" class="flex-1 md:flex-none px-6 py-3 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark transition-colors flex items-center justify-center gap-2 whitespace-nowrap">
+                                            Bayar Terpilih (<span id="count-selected">3</span>) <i data-lucide="arrow-right-circle" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <!-- Bill Induk -->
+                                    <div class="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm transition-all hover:border-satu-primary">
+                                        <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center gap-3">
+                                            <input type="checkbox" id="bill-induk" class="bill-checkbox w-5 h-5 text-satu-primary rounded focus:ring-satu-primary border-gray-300 cursor-pointer transition-all" checked onchange="calculateTotalBill()">
+                                            <label for="bill-induk" class="font-bold text-sm text-gray-800 cursor-pointer flex-1 select-none">Tagihan Induk: Klinik Mata Nusantara</label>
+                                            <span class="font-bold text-gray-900 font-mono" data-value="2220000">Rp 2.220.000</span>
+                                            <button onclick="printInvoice('INV-2603-001', '01 Mar 2026', 'Rp 2.220.000')" class="p-1.5 text-satu-primary hover:bg-blue-100 rounded-lg transition-colors ml-2" title="Unduh Invoice">
+                                                <i data-lucide="download" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                        <div class="p-4 text-xs text-gray-600 space-y-3">
+                                            <div class="flex justify-between items-center">
+                                                <span>Paket Langganan "Pro" (Bulanan)</span>
+                                                <span class="font-medium">Rp 1.500.000</span>
+                                            </div>
+                                            <div class="flex justify-between items-center text-orange-700">
+                                                <span>Overage: Kelebihan Kuota (+10 User)</span>
+                                                <span class="font-medium">Rp 500.000</span>
+                                            </div>
+                                            <div class="flex justify-between items-center border-t border-gray-100 pt-3 text-gray-400">
+                                                <span>PPN (11%)</span>
+                                                <span>Rp 220.000</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Bill Cabang 1 -->
+                                    <div class="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm transition-all hover:border-satu-primary">
+                                        <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center gap-3">
+                                            <input type="checkbox" id="bill-cab-1" class="bill-checkbox w-5 h-5 text-satu-primary rounded focus:ring-satu-primary border-gray-300 cursor-pointer transition-all" checked onchange="calculateTotalBill()">
+                                            <label for="bill-cab-1" class="font-bold text-sm text-gray-800 cursor-pointer flex-1 select-none">Tagihan Cabang: KMN Cab. Depok</label>
+                                            <span class="font-bold text-gray-900 font-mono" data-value="555000">Rp 555.000</span>
+                                            <button onclick="printInvoice('INV-2603-001-C1', '01 Mar 2026', 'Rp 555.000')" class="p-1.5 text-satu-primary hover:bg-blue-100 rounded-lg transition-colors ml-2" title="Unduh Invoice">
+                                                <i data-lucide="download" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                        <div class="p-4 text-xs text-gray-600 space-y-3">
+                                            <div class="flex justify-between items-center">
+                                                <span>Add-on Ekstra Cabang (Bulanan)</span>
+                                                <span class="font-medium">Rp 500.000</span>
+                                            </div>
+                                            <div class="flex justify-between items-center border-t border-gray-100 pt-3 text-gray-400">
+                                                <span>PPN (11%)</span>
+                                                <span>Rp 55.000</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Bill Cabang 2 -->
+                                    <div class="border border-gray-200 rounded-xl overflow-hidden bg-white shadow-sm transition-all hover:border-satu-primary">
+                                        <div class="bg-gray-50 px-4 py-3 border-b border-gray-200 flex items-center gap-3">
+                                            <input type="checkbox" id="bill-cab-2" class="bill-checkbox w-5 h-5 text-satu-primary rounded focus:ring-satu-primary border-gray-300 cursor-pointer transition-all" checked onchange="calculateTotalBill()">
+                                            <label for="bill-cab-2" class="font-bold text-sm text-gray-800 cursor-pointer flex-1 select-none">Tagihan Cabang: KMN Cab. Bekasi</label>
+                                            <span class="font-bold text-gray-900 font-mono" data-value="555000">Rp 555.000</span>
+                                            <button onclick="printInvoice('INV-2603-001-C2', '01 Mar 2026', 'Rp 555.000')" class="p-1.5 text-satu-primary hover:bg-blue-100 rounded-lg transition-colors ml-2" title="Unduh Invoice">
+                                                <i data-lucide="download" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                        <div class="p-4 text-xs text-gray-600 space-y-3">
+                                            <div class="flex justify-between items-center">
+                                                <span>Add-on Ekstra Cabang (Bulanan)</span>
+                                                <span class="font-medium">Rp 500.000</span>
+                                            </div>
+                                            <div class="flex justify-between items-center border-t border-gray-100 pt-3 text-gray-400">
+                                                <span>PPN (11%)</span>
+                                                <span>Rp 55.000</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Konten Sub-tab Histori Pembayaran -->
+                            <div id="content-tagihan-histori" class="hidden">
+                                <div class="overflow-x-auto border border-gray-100 rounded-xl">
+                                    <table class="w-full text-sm text-left text-gray-600">
+                                        <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                                            <tr>
+                                                <th class="px-4 py-3">No. Invoice</th>
+                                                <th class="px-4 py-3">Tanggal Bayar</th>
+                                                <th class="px-4 py-3">Keterangan</th>
+                                                <th class="px-4 py-3 text-right">Nominal Tagihan</th>
+                                                <th class="px-4 py-3 text-center">Status</th>
+                                                <th class="px-4 py-3 text-center">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-gray-100">
+                                            <tr class="table-row-hover bg-white">
+                                                <td class="px-4 py-4 font-mono font-bold text-satu-primary text-xs">INV-26-05-001</td>
+                                                <td class="px-4 py-4 text-xs">10 Mei 2026</td>
+                                                <td class="px-4 py-4 text-xs text-gray-500">Tagihan Langganan (Induk + 2 Cabang)</td>
+                                                <td class="px-4 py-4 font-bold text-right text-gray-800">Rp 2.500.000</td>
+                                                <td class="px-4 py-4 text-center"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Lunas</span></td>
+                                                <td class="px-4 py-4 text-center"><button onclick="printInvoice('INV-26-05-001', '10 Mei 2026', 'Rp 2.500.000')" class="text-satu-primary hover:text-satu-dark hover:underline text-xs font-bold">Unduh PDF</button></td>
+                                            </tr>
+                                            <tr class="table-row-hover bg-gray-50/50">
+                                                <td class="px-4 py-4 font-mono font-bold text-satu-primary text-xs">INV-25-06-001</td>
+                                                <td class="px-4 py-4 text-xs">01 Jun 2025</td>
+                                                <td class="px-4 py-4 text-xs text-gray-500">Biaya Setup & Langganan Awal</td>
+                                                <td class="px-4 py-4 font-bold text-right text-gray-800">Rp 5.500.000</td>
+                                                <td class="px-4 py-4 text-center"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Lunas</span></td>
+                                                <td class="px-4 py-4 text-center"><button onclick="printInvoice('INV-25-06-001', '01 Jun 2025', 'Rp 5.500.000')" class="text-satu-primary hover:text-satu-dark hover:underline text-xs font-bold">Unduh PDF</button></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB: FAKTUR PAJAK -->
+                        <div id="detail-tab-pajak" class="detail-content hidden bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                             <div class="flex justify-between items-center mb-6 border-b pb-4">
+                                <div>
+                                    <h2 class="font-display text-lg font-bold text-gray-800">Dokumen Faktur Pajak</h2>
+                                    <p class="text-xs text-gray-500 mt-1">Daftar e-Faktur (Pajak Masukan/Keluaran) yang diterbitkan untuk setiap pembayaran dari Faskes ini.</p>
+                                </div>
+                                <button class="px-4 py-2 bg-satu-primary text-white text-xs font-bold rounded-lg hover:bg-satu-dark transition-colors shadow-sm flex items-center gap-2"><i data-lucide="upload-cloud" class="w-4 h-4"></i> Upload Faktur Manual</button>
+                            </div>
+
+                            <div class="overflow-x-auto border border-gray-100 rounded-xl">
+                                <table class="w-full text-sm text-left text-gray-600">
+                                    <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                                        <tr>
+                                            <th class="px-4 py-3">No. Seri Faktur Pajak (NSFP)</th>
+                                            <th class="px-4 py-3">Masa Pajak</th>
+                                            <th class="px-4 py-3 text-right">DPP (Dasar Pengenaan)</th>
+                                            <th class="px-4 py-3 text-right">PPN (11%)</th>
+                                            <th class="px-4 py-3 text-center">Status</th>
+                                            <th class="px-4 py-3 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-100">
+                                        <tr class="table-row-hover bg-white">
+                                            <td class="px-4 py-4 font-mono font-bold text-gray-800 text-xs">010.000-26.12345678</td>
+                                            <td class="px-4 py-4 text-xs">Mei 2026</td>
+                                            <td class="px-4 py-4 text-right text-gray-500">Rp 2.252.252</td>
+                                            <td class="px-4 py-4 font-bold text-right text-gray-800">Rp 247.748</td>
+                                            <td class="px-4 py-4 text-center"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Terbit</span></td>
+                                            <td class="px-4 py-4 text-center"><button onclick="printTaxInvoice('010.000-26.12345678', '10 Mei 2026', 'Rp 2.252.252', 'Rp 247.748')" class="text-satu-primary hover:underline text-xs font-bold flex items-center justify-center gap-1 mx-auto"><i data-lucide="printer" class="w-3 h-3"></i> Cetak</button></td>
+                                        </tr>
+                                        <tr class="table-row-hover bg-gray-50/50">
+                                            <td class="px-4 py-4 font-mono font-bold text-gray-800 text-xs">010.000-25.98765432</td>
+                                            <td class="px-4 py-4 text-xs">Juni 2025</td>
+                                            <td class="px-4 py-4 text-right text-gray-500">Rp 4.954.954</td>
+                                            <td class="px-4 py-4 font-bold text-right text-gray-800">Rp 545.046</td>
+                                            <td class="px-4 py-4 text-center"><span class="bg-green-100 text-green-700 px-2 py-1 rounded text-[10px] font-bold uppercase">Terbit</span></td>
+                                            <td class="px-4 py-4 text-center"><button onclick="printTaxInvoice('010.000-25.98765432', '01 Juni 2025', 'Rp 4.954.954', 'Rp 545.046')" class="text-satu-primary hover:underline text-xs font-bold flex items-center justify-center gap-1 mx-auto"><i data-lucide="printer" class="w-3 h-3"></i> Cetak</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- TAB: KELOLA CABANG INNER VIEW (New Architecture) -->
+                        <div id="detail-tab-kelola-cabang" class="detail-content hidden flex-col h-full">
+                            <!-- Header Sub-View -->
+                            <div class="mb-6 flex justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <div class="flex items-center gap-4">
+                                    <button onclick="switchDetailTab('cabang')" class="p-2 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 transition-colors" title="Kembali ke Daftar Cabang">
+                                        <i data-lucide="arrow-left" class="w-4 h-4 text-gray-600"></i>
+                                    </button>
+                                    <div>
+                                        <h2 class="font-display text-xl font-bold text-satu-dark" id="inner-cabang-title">Nama Cabang</h2>
+                                        <p class="text-xs text-gray-500 mt-1">Manajemen spesifik untuk fasilitas cabang.</p>
+                                    </div>
+                                </div>
+                                <button onclick="showToast('Perubahan Cabang Disimpan', 'success')" class="px-5 py-2 bg-satu-primary text-white text-xs font-bold rounded-xl hover:bg-satu-dark transition-colors shadow-md flex items-center gap-2">
+                                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Cabang
+                                </button>
+                            </div>
+
+                            <!-- Horizontal Tabs Menu -->
+                            <div class="flex gap-4 border-b border-gray-200 mb-6 px-2">
+                                <button onclick="switchInnerCabangTab('profil')" id="inner-tab-btn-profil" class="pb-2 text-sm font-bold border-b-2 border-satu-primary text-satu-primary px-2 transition-all">Profil Cabang</button>
+                                <button onclick="switchInnerCabangTab('akun')" id="inner-tab-btn-akun" class="pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all">Akun & PIC</button>
+                                <button onclick="switchInnerCabangTab('paket')" id="inner-tab-btn-paket" class="pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all">Add-on & Kuota</button>
+                                <button onclick="switchInnerCabangTab('modul')" id="inner-tab-btn-modul" class="pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all">Aktivasi Modul</button>
+                            </div>
+
+                            <!-- Tab Contents (Inner) -->
+                            
+                            <!-- Inner Tab 1: Profil Cabang -->
+                            <div id="inner-cabang-content-profil" class="inner-cabang-content bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 class="font-bold text-gray-800 mb-6 border-b pb-2">Informasi Profil Cabang</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nama Lengkap Cabang</label>
+                                        <input type="text" id="edit-cabang-nama" value="KMN Cabang Depok" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-bold text-gray-800">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Tingkatan Faskes (Cabang)</label>
+                                        <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none bg-white">
+                                            <option selected>FKTP (Klinik Pratama)</option>
+                                            <option>FKRTL (Klinik Utama / RS)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Kode Kemenkes (Cabang)</label>
+                                        <input type="text" value="3271999" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-mono">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nomor Telepon Cabang</label>
+                                        <input type="tel" value="021-999888" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Alamat Lengkap Cabang</label>
+                                        <textarea rows="3" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">Jl. Margonda Raya No. 100, Depok, Jawa Barat</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Inner Tab 2: Akun Cabang -->
+                            <div id="inner-cabang-content-akun" class="inner-cabang-content hidden bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 class="font-bold text-gray-800 mb-6 border-b pb-2">Manajemen Akun Admin Cabang</h3>
+                                <div class="bg-blue-50/50 p-4 border border-blue-100 rounded-xl mb-6 text-xs text-blue-800">
+                                    <i data-lucide="info" class="w-4 h-4 inline mb-0.5"></i> Akun admin cabang ini hanya memiliki akses untuk mengelola operasional di cabangnya sendiri dan tidak dapat melihat data keuangan Faskes Induk.
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Nama Penanggung Jawab Cabang</label>
+                                        <input type="text" value="Dr. Andi Pratama" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Jabatan</label>
+                                        <input type="text" value="Kepala Cabang" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Email Login Cabang</label>
+                                        <input type="email" value="admin.depok@matanusantara.com" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Telepon / WA PIC</label>
+                                        <input type="tel" value="08199998888" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Inner Tab 3: Paket & Kuota Cabang -->
+                            <div id="inner-cabang-content-paket" class="inner-cabang-content hidden space-y-6">
+                                <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+                                    <h3 class="font-bold text-gray-800 mb-6 border-b pb-2">Biaya Add-on Cabang</h3>
+                                    <p class="text-sm text-gray-600 mb-6">Tentukan biaya tambahan berlangganan (Add-on) yang akan dibebankan ke Faskes Induk untuk operasional cabang ini.</p>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Biaya Ekstra Cabang (Rp / Bulan)</label>
+                                            <div class="relative">
+                                                <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500 font-bold">Rp</span>
+                                                <input type="number" value="500000" class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-bold text-gray-800">
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Metode Penagihan</label>
+                                            <select class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none bg-gray-50 text-gray-600" disabled>
+                                                <option selected>Gabung ke Invoice Induk</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Inner Tab 4: Modul Cabang -->
+                            <div id="inner-cabang-content-modul" class="inner-cabang-content hidden space-y-4">
+                                <h3 class="font-bold text-gray-800 mb-6 bg-white p-6 rounded-2xl shadow-sm border border-gray-100 border-b pb-4">Aktivasi Modul (Khusus Cabang)</h3>
+                                <p class="text-sm text-gray-600 mb-4 px-2">Anda dapat mematikan fitur spesifik di level cabang meskipun fitur tersebut aktif di Induk.</p>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col relative">
+                                        <div class="flex justify-between items-start mb-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-lg bg-blue-50 text-satu-primary flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></div>
+                                                <h4 class="font-bold text-gray-800 text-sm">EMR & Pendaftaran</h4>
+                                            </div>
+                                            <label class="relative inline-flex items-center cursor-not-allowed opacity-50" title="Wajib Aktif">
+                                                <input type="checkbox" checked disabled class="sr-only peer toggle-checkbox">
+                                                <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all toggle-label"></div>
+                                            </label>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mb-4 flex-1">Database RM tergabung dengan Induk. <br><span class="text-red-500 font-bold">*Wajib Aktif</span></p>
+                                    </div>
+
+                                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col relative">
+                                        <div class="flex justify-between items-start mb-4">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-lg bg-green-50 text-satu-success flex items-center justify-center"><i data-lucide="receipt" class="w-5 h-5"></i></div>
+                                                <h4 class="font-bold text-gray-800 text-sm">Billing & Farmasi</h4>
+                                            </div>
+                                            <label class="relative inline-flex items-center cursor-pointer">
+                                                <input type="checkbox" checked class="sr-only peer toggle-checkbox">
+                                                <div class="w-10 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all toggle-label"></div>
+                                            </label>
+                                        </div>
+                                        <p class="text-xs text-gray-500 mb-4 flex-1">Gudang obat & kasir cabang beroperasi terpisah dari pusat.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                        </div>
+
+                    </main>
+                </div>
+            </div>
+            
+            <!-- ========================================================= -->
+            <!-- PAGE 4: TINJAU PENDAFTARAN FASKES BARU (REVIEW)           -->
+            <!-- ========================================================= -->
+            <div id="page-klinik-review" class="flex-1 flex flex-col h-full hidden overflow-y-auto custom-scroll bg-gray-50">
+                <!-- Header Section -->
+                <header class="bg-white border-b border-gray-200 px-8 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between shadow-sm shrink-0 sticky top-0 z-20">
+                    <div>
+                        <nav class="text-sm mb-2" aria-label="Breadcrumb">
+                            <ol class="list-none p-0 inline-flex">
+                                <li class="flex items-center">
+                                    <button onclick="switchPage('klinik-list')" class="text-gray-500 hover:text-satu-primary transition-colors">Manajemen Faskes</button>
+                                    <i data-lucide="chevron-right" class="w-4 h-4 mx-1 text-gray-400"></i>
+                                </li>
+                                <li class="text-gray-700 font-semibold">Konfirmasi Aktivasi</li>
+                            </ol>
+                        </nav>
+                        <h1 class="font-display text-2xl sm:text-3xl font-bold text-satu-dark">Konfirmasi Aktivasi Klinik</h1>
+                    </div>
+                    <button onclick="window.print()" class="mt-4 sm:mt-0 inline-flex items-center justify-center px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-all shadow-sm">
+                        <i data-lucide="printer" class="w-5 h-5 mr-2"></i> Cetak
+                    </button>
+                </header>
+
+                <!-- Main Content Grid -->
+                <div class="p-8 max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    
+                    <!-- Left Column -->
+                    <div class="lg:col-span-2 space-y-8">
+                        <!-- Card: Informasi Umum Klinik -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                            <h2 class="font-display text-xl font-bold text-gray-900 mb-6 border-b pb-3">Informasi Umum Klinik</h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6 text-sm">
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Nama Klinik</p>
+                                    <p class="font-bold text-base text-gray-800">Klinik Mata Nusantara</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Jenis Fasilitas</p>
+                                    <p class="font-bold text-base text-gray-800">Klinik Utama (FKRTL)</p>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Alamat Lengkap</p>
+                                    <p class="font-bold text-base text-gray-800">Jl. Merdeka No. 12, Kel. Babakan, Kec. Ciamis, Kota Bandung, Jawa Barat, 40111, Indonesia</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Telepon / WA</p>
+                                    <p class="font-bold text-base text-gray-800">081234567890</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Email Resmi</p>
+                                    <p class="font-bold text-base text-gray-800">info@matanusantara.com</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card: Data Penanggung Jawab -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+                            <h2 class="font-display text-xl font-bold text-gray-900 mb-6 border-b pb-3">Data Penanggung Jawab (PIC)</h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-6 text-sm">
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Nama Lengkap</p>
+                                    <p class="font-bold text-base text-gray-800">Dr. Rina Hartati, Sp.M</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Jabatan</p>
+                                    <p class="font-bold text-base text-gray-800">Direktur Klinik</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">NIK KTP</p>
+                                    <p class="font-bold text-base text-gray-800 font-mono">3201234567890001</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">NPWP Pribadi</p>
+                                    <p class="font-bold text-base text-gray-800 font-mono">99.888.777.6-543.000</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Nomor HP</p>
+                                    <p class="font-bold text-base text-gray-800">089876543210</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Email (Login Admin)</p>
+                                    <p class="font-bold text-base text-gray-800">rina.h@email.com</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column -->
+                    <div class="lg:col-span-1 space-y-8">
+                        <!-- Card: Dokumen Legalitas -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="font-display text-lg font-bold text-gray-900 mb-4 border-b pb-2">Dokumen & Legalitas</h2>
+                            <ul class="space-y-4 text-sm">
+                                <li class="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-gray-700">KTP Penanggung Jawab</span>
+                                        <a href="#" class="text-satu-primary hover:underline text-xs font-bold"><i data-lucide="eye" class="w-4 h-4"></i></a>
+                                    </div>
+                                    <span class="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase bg-green-100 text-green-800 w-fit">Terverifikasi Sistem</span>
+                                </li>
+                                <li class="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-gray-700">NPWP Klinik</span>
+                                        <a href="#" class="text-satu-primary hover:underline text-xs font-bold"><i data-lucide="eye" class="w-4 h-4"></i></a>
+                                    </div>
+                                    <span class="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase bg-green-100 text-green-800 w-fit">Terverifikasi Sistem</span>
+                                </li>
+                                <li class="flex flex-col gap-2 p-3 bg-gray-50 rounded-xl border border-gray-200">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-gray-700">Akta Pendirian</span>
+                                        <a href="#" class="text-satu-primary hover:underline text-xs font-bold"><i data-lucide="eye" class="w-4 h-4"></i></a>
+                                    </div>
+                                    <span class="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase bg-yellow-100 text-yellow-800 w-fit">Pending Manual Cek</span>
+                                </li>
+                                <li class="flex flex-col gap-2 p-3 bg-red-50/50 rounded-xl border border-red-100">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-bold text-gray-700">Izin Operasional</span>
+                                        <a href="#" class="text-satu-primary hover:underline text-xs font-bold"><i data-lucide="eye" class="w-4 h-4"></i></a>
+                                    </div>
+                                    <span class="inline-flex items-center px-2 py-1 rounded-md text-[10px] font-bold uppercase bg-red-100 text-red-800 w-fit">Tidak Valid / Buram</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Card: Paket & Sistem -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+                            <h2 class="font-display text-lg font-bold text-gray-900 mb-4 border-b pb-2">Paket & Sistem</h2>
+                            <div class="space-y-3 text-sm">
+                                <div class="flex justify-between items-center"><span class="text-gray-500 font-bold text-xs uppercase">Nama Paket</span><span class="font-bold text-satu-primary">Pro</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-500 font-bold text-xs uppercase">Harga Dasar</span><span class="font-bold text-gray-800">Rp 1.500.000</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-500 font-bold text-xs uppercase">Langganan</span><span class="font-bold text-gray-800 bg-gray-100 px-2 py-0.5 rounded">Bulanan</span></div>
+                                <div class="flex justify-between items-center pt-2 border-t"><span class="text-gray-500 font-bold text-xs uppercase">Subdomain</span><span class="font-mono font-bold text-gray-800 text-xs bg-blue-50 px-2 py-1 rounded">matanusantara.satumata.id</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Card: Konfirmasi & Status -->
+                        <div class="bg-satu-primary/5 rounded-2xl shadow-sm border border-satu-primary/20 p-6">
+                            <h2 class="font-display text-lg font-bold text-satu-dark mb-4 border-b border-satu-primary/10 pb-2">Konfirmasi & Status</h2>
+                            <div class="space-y-5">
+                                <div>
+                                    <label for="admin-notes" class="block text-xs font-bold text-gray-500 uppercase mb-2">Catatan Internal Admin</label>
+                                    <textarea id="admin-notes" rows="2" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary outline-none transition-all text-sm" placeholder="Tambahkan catatan hasil review..."></textarea>
+                                </div>
+                                <div class="space-y-3 bg-white p-4 rounded-xl border border-gray-200">
+                                    <label class="flex items-center cursor-pointer group">
+                                        <input type="checkbox" id="check-data" class="satu-checkbox w-4 h-4 rounded text-satu-primary focus:ring-satu-primary border-gray-300 transition-all">
+                                        <span class="ml-3 text-sm font-bold text-gray-700 group-hover:text-satu-primary transition-colors">Data Entitas Sesuai</span>
+                                    </label>
+                                    <label class="flex items-center cursor-pointer group">
+                                        <input type="checkbox" id="check-docs" class="satu-checkbox w-4 h-4 rounded text-satu-primary focus:ring-satu-primary border-gray-300 transition-all">
+                                        <span class="ml-3 text-sm font-bold text-gray-700 group-hover:text-satu-primary transition-colors">Dokumen Legalitas Lengkap & Valid</span>
+                                    </label>
+                                </div>
+                                <div class="flex flex-col space-y-3 pt-2">
+                                    <button id="activate-btn" disabled onclick="approveKlinikReview()" class="w-full inline-flex items-center justify-center px-5 py-3 bg-satu-success text-white rounded-xl font-bold transition-all shadow-md hover:bg-green-600 disabled:bg-gray-300 disabled:shadow-none disabled:cursor-not-allowed">
+                                        <i data-lucide="check-circle" class="w-5 h-5 mr-2"></i> Setujui & Aktifkan Faskes
+                                    </button>
+                                    <button class="w-full inline-flex items-center justify-center px-5 py-3 bg-white border-2 border-red-100 text-red-600 rounded-xl font-bold hover:bg-red-50 transition-all shadow-sm">
+                                        Kembalikan / Tolak Pengajuan
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- AREA HIDDEN UNTUK CETAK INVOICE DAN FAKTUR -->
+    <div id="print-container" class="hidden font-body bg-white text-gray-800 print-exact">
+        <!-- Konten cetak akan diinjeksi via JS -->
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALS                                                    -->
+    <!-- ========================================================= -->
+
+    <!-- MODAL: PILIH METODE PEMBAYARAN -->
+    <div id="payment-method-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-[60] p-4 no-print">
+        <div class="modal-content bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden p-8 text-center" onclick="event.stopPropagation()">
+            <div class="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 text-satu-primary">
+                <i data-lucide="credit-card" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-xl font-display font-bold text-gray-900 mb-2">Metode Pembayaran</h3>
+            <p class="text-sm text-gray-500 mb-6">Total tagihan yang akan dibayar: <br><span id="payment-modal-amount" class="font-display font-bold text-2xl text-satu-primary mt-1 block">Rp 0</span></p>
+
+            <div class="space-y-3 mb-8 text-left">
+                <label class="flex items-center gap-4 p-4 border border-gray-200 rounded-2xl cursor-pointer hover:border-satu-primary hover:bg-blue-50/30 transition-all">
+                    <input type="radio" name="pay_method" value="transfer" class="w-5 h-5 text-satu-primary focus:ring-satu-primary" checked>
+                    <div class="flex-1">
+                        <p class="font-bold text-sm text-gray-800">Transfer Bank Manual</p>
+                        <p class="text-xs text-gray-500 mt-0.5">BCA, Mandiri, BNI, BRI (Butuh konfirmasi admin)</p>
+                    </div>
+                    <i data-lucide="landmark" class="w-6 h-6 text-satu-primary/50"></i>
+                </label>
+                <label class="flex items-center gap-4 p-4 border border-gray-200 rounded-2xl cursor-pointer hover:border-satu-primary hover:bg-blue-50/30 transition-all">
+                    <input type="radio" name="pay_method" value="va" class="w-5 h-5 text-satu-primary focus:ring-satu-primary">
+                    <div class="flex-1">
+                        <p class="font-bold text-sm text-gray-800">Virtual Account</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Verifikasi pembayaran instan 24/7</p>
+                    </div>
+                    <i data-lucide="hash" class="w-6 h-6 text-satu-primary/50"></i>
+                </label>
+                <label class="flex items-center gap-4 p-4 border border-gray-200 rounded-2xl cursor-pointer hover:border-satu-primary hover:bg-blue-50/30 transition-all">
+                    <input type="radio" name="pay_method" value="cc" class="w-5 h-5 text-satu-primary focus:ring-satu-primary">
+                    <div class="flex-1">
+                        <p class="font-bold text-sm text-gray-800">Kartu Kredit / Debit</p>
+                        <p class="text-xs text-gray-500 mt-0.5">Visa, Mastercard, JCB</p>
+                    </div>
+                    <i data-lucide="credit-card" class="w-6 h-6 text-satu-primary/50"></i>
+                </label>
+            </div>
+
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('payment-method-modal')" class="flex-1 px-5 py-3 bg-gray-100 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-200 transition-colors">Batal</button>
+                <button onclick="processPayment()" class="flex-[2] px-5 py-3 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-lg hover:bg-satu-dark transition-colors flex justify-center items-center gap-2">
+                    Lanjutkan Pembayaran <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: TAMBAH CABANG BARU -->
+    <div id="add-branch-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-[60] p-4 no-print">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <!-- Header Modal -->
+            <div class="px-6 py-5 border-b bg-gray-50 flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="text-lg font-display font-bold text-satu-dark" id="modal-branch-title">Pendaftaran Cabang Baru</h3>
+                    <p class="text-xs text-gray-500 mt-1">Induk: <span class="font-bold text-gray-800">Klinik Mata Nusantara</span></p>
+                </div>
+                <button onclick="closeModal('add-branch-modal')" class="p-2 rounded-full hover:bg-gray-200 transition-colors"><i data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+            </div>
+
+            <!-- Isi Modal -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-6 bg-white">
+                <div class="bg-blue-50/50 p-4 border border-blue-100 rounded-xl mb-6 text-xs text-blue-800 leading-relaxed">
+                    <i data-lucide="info" class="w-4 h-4 inline mb-0.5"></i> Cabang baru akan berbagi database EMR (Rekam Medis) dengan Faskes Induk. Penagihan biaya langganan tambahan untuk cabang ini akan <b>digabungkan ke dalam Invoice Induk</b> pada bulan berjalan.
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-gray-700 mb-2">Nama Lengkap Cabang <span class="text-red-500">*</span></label>
+                        <input type="text" id="branch-name-input" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none text-sm font-bold text-gray-800" placeholder="Contoh: Klinik Mata Nusantara Cab. Bogor">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-2">Kode Kemenkes Cabang</label>
+                        <input type="text" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none font-mono text-sm" placeholder="Opsional">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-2">Nomor Telepon Cabang</label>
+                        <input type="tel" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none text-sm" placeholder="0251-xxxxxx">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-gray-700 mb-2">Alamat Lengkap Cabang</label>
+                        <textarea rows="2" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none text-sm"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-2">Nama Penanggung Jawab Cabang</label>
+                        <input type="text" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none text-sm" placeholder="Kepala Cabang">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-2">Email Akun Admin Cabang <span class="text-red-500">*</span></label>
+                        <input type="email" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 outline-none text-sm" placeholder="admin.bogor@matanusantara.com">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-3 shrink-0">
+                <button onclick="closeModal('add-branch-modal')" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors">Batal</button>
+                <button onclick="submitNewBranch()" class="px-6 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark transition-colors flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Simpan Cabang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: TANGGUHKAN / ARSIPKAN KLINIK CONFIRMATION -->
+    <div id="delete-klinik-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 no-print">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden p-6 text-center" onclick="event.stopPropagation()">
+            <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4 text-orange-600">
+                <i data-lucide="archive" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-display font-bold text-gray-900 mb-2">Tangguhkan Data Faskes?</h3>
+            <p class="text-sm text-gray-500 mb-2">Anda akan menangguhkan akses dan data <b id="delKlinikName" class="text-gray-800"></b>.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('delete-klinik-modal')" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50">Batal</button>
+                <button onclick="executeDeleteKlinik()" class="px-5 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-bold shadow-md hover:bg-orange-600">Ya, Tangguhkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIGURASI KAPABILITAS MODUL -->
+    <div id="config-modul-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 no-print">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <div class="px-6 py-5 border-b bg-gray-50 flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="text-lg font-display font-bold text-satu-dark">Konfigurasi Modul</h3>
+                    <p class="text-xs text-gray-500 mt-1">Mengatur kapabilitas spesifik untuk <span id="configModulName" class="font-bold text-gray-800"></span></p>
+                </div>
+                <button onclick="closeModal('config-modul-modal')" class="p-2 rounded-full hover:bg-gray-200 transition-colors"><i data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto custom-scroll p-6 bg-white space-y-4">
+                <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl mb-4">
+                    <p class="text-xs text-blue-800">
+                        <i data-lucide="info" class="w-4 h-4 inline mr-1 mb-0.5"></i> Centang kapabilitas di bawah ini untuk mengaktifkan fitur.
+                    </p>
+                </div>
+                <div class="space-y-3">
+                    <label class="flex items-center justify-between p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" checked class="w-4 h-4 text-satu-primary rounded focus:ring-satu-primary border-gray-300">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">Akses Pendaftaran & Antrean</h4>
+                            </div>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-3 shrink-0">
+                <button onclick="closeModal('config-modul-modal')" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors">Batal</button>
+                <button onclick="saveConfigModul()" class="px-6 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark transition-colors flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Konfigurasi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl bg-satu-dark text-white border-l-4 border-satu-success max-w-sm no-print">
+        <i data-lucide="check-circle" class="text-satu-success w-5 h-5" id="toast-icon"></i>
+        <div id="toast-text" class="text-sm font-bold">Operasi Berhasil</div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- 1. CORE UTILS ---
+        function toggleBranch(className) {
+            const rows = document.querySelectorAll(`.${className}`);
+            const btn = document.getElementById(`btn-${className}`);
+            
+            let isHidden = false;
+            rows.forEach(row => {
+                if (row.classList.contains('hidden')) {
+                    row.classList.remove('hidden');
+                    isHidden = true;
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+
+            if(btn) {
+                if(isHidden) btn.classList.remove('-rotate-90');
+                else btn.classList.add('-rotate-90');
+            }
+        }
+
+        function openModal(id) { 
+            document.getElementById(id).classList.remove('hidden'); 
+            document.body.classList.add('overflow-hidden'); 
+        }
+        function closeModal(id) { 
+            document.getElementById(id).classList.add('hidden'); 
+            document.body.classList.remove('overflow-hidden'); 
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-text').innerText = msg;
+            
+            t.classList.remove('border-satu-success', 'border-satu-error', 'border-satu-warning');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle');
+                t.classList.add('border-satu-success'); 
+                icon.classList.replace('text-satu-error', 'text-satu-success'); 
+                icon.classList.replace('text-satu-warning', 'text-satu-success'); 
+            } else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info');
+                t.classList.add('border-satu-warning'); 
+                icon.classList.replace('text-satu-success', 'text-satu-warning'); 
+                icon.classList.replace('text-satu-error', 'text-satu-warning'); 
+            } else { 
+                icon.setAttribute('data-lucide', 'x-circle');
+                t.classList.add('border-satu-error'); 
+                icon.classList.replace('text-satu-success', 'text-satu-error'); 
+                icon.classList.replace('text-satu-warning', 'text-satu-error'); 
+            }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        function handleLogout() {
+            showToast("Sesi diakhiri.", "success");
+            setTimeout(() => location.reload(), 1000);
+        }
+
+        window.switchPage = function(pageId) {
+            ['klinik-list', 'klinik-register', 'klinik-detail', 'cabang-detail', 'klinik-review'].forEach(id => {
+                const el = document.getElementById(`page-${id}`);
+                if(el) { el.classList.add('hidden'); }
+            });
+            const target = document.getElementById(`page-${pageId}`);
+            if(target) target.classList.remove('hidden');
+        }
+
+        // --- 2. WIZARD REGISTRATION LOGIC ---
+        let currentStep = 1;
+        const totalSteps = 5;
+
+        function navWizard(dir) {
+            if (dir === 1 && !validateStep(currentStep)) return;
+            document.getElementById(`wizard-step-${currentStep}`).classList.add('hidden');
+            currentStep += dir;
+            document.getElementById(`wizard-step-${currentStep}`).classList.remove('hidden');
+            updateStepperUI();
+            if(currentStep === 5) populateSummary();
+        }
+
+        function validateStep(step) {
+            if (step === 1) {
+                const nama = document.getElementById('reg_nama').value;
+                if (!nama) { showToast('Nama Klinik wajib diisi', 'error'); return false; }
+            }
+            if (step === 2) {
+                const pic = document.getElementById('reg_pic_nama').value;
+                if (!pic) { showToast('Nama PIC wajib diisi', 'error'); return false; }
+            }
+            return true;
+        }
+
+        function updateStepperUI() {
+            document.getElementById('wiz-btn-prev').classList.toggle('invisible', currentStep === 1);
+            
+            if (currentStep === totalSteps) {
+                document.getElementById('wiz-btn-next').classList.add('hidden');
+                document.getElementById('wiz-btn-submit').classList.remove('hidden');
+            } else {
+                document.getElementById('wiz-btn-next').classList.remove('hidden');
+                document.getElementById('wiz-btn-submit').classList.add('hidden');
+            }
+
+            for(let i=1; i<=totalSteps; i++) {
+                const node = document.getElementById(`step-nav-${i}`);
+                const circle = node.querySelector('.step-circle');
+                const label = node.querySelector('.step-label');
+
+                if (i < currentStep) {
+                    circle.className = "step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-satu-success text-white shadow-md";
+                    circle.innerHTML = `<i data-lucide="check" class="w-5 h-5"></i>`;
+                    label.className = "step-label mt-2 text-xs font-bold text-satu-success";
+                } else if (i === currentStep) {
+                    circle.className = "step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-satu-primary text-white shadow-md";
+                    circle.innerHTML = i;
+                    label.className = "step-label mt-2 text-xs font-bold text-satu-primary";
+                } else {
+                    circle.className = "step-circle w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors bg-gray-200 text-gray-500";
+                    circle.innerHTML = i;
+                    label.className = "step-label mt-2 text-xs font-bold text-gray-400";
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function updateLegalForms() {
+            const faskes = document.getElementById('reg_jenis_faskes').value;
+            const container = document.getElementById('legal_form_container');
+            let html = '';
+            if (faskes === 'klinik' || faskes === 'rs') {
+                html = `
+                    <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div><label class="block text-xs font-bold text-gray-600 mb-1">Nomor Induk Berusaha (NIB)</label><input type="text" class="w-full p-3 border rounded-lg focus:border-satu-primary outline-none text-sm"></div>
+                        <div><label class="block text-xs font-bold text-gray-600 mb-1">NPWP Faskes</label><input type="text" class="w-full p-3 border rounded-lg focus:border-satu-primary outline-none text-sm"></div>
+                    </div>
+                `;
+            } else {
+                html = `
+                    <div class="bg-white p-4 border border-gray-200 rounded-lg">
+                        <label class="block text-xs font-bold text-gray-600 mb-2">Surat Tanda Registrasi (STR)</label>
+                        <input type="text" placeholder="Nomor STR" class="w-full p-2 border rounded-lg focus:border-satu-primary outline-none text-xs mb-3">
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function populateSummary() {
+            const nama = document.getElementById('reg_nama').value;
+            const faskes = document.getElementById('reg_jenis_faskes').options[document.getElementById('reg_jenis_faskes').selectedIndex].text;
+            const pic = document.getElementById('reg_pic_nama').value;
+            
+            let paketText = "Belum Memilih";
+            const selectedPaket = document.querySelector('input[name="reg_paket"]:checked');
+            if (selectedPaket) paketText = selectedPaket.value;
+
+            document.getElementById('reg-summary-box').innerHTML = `
+                <div><span class="text-gray-500 block text-xs">Tipe Registrasi</span> <span class="font-bold text-satu-primary">Faskes Pusat / Mandiri</span></div>
+                <div><span class="text-gray-500 block text-xs">Nama Klinik</span> <span class="font-bold">${nama}</span></div>
+                <div><span class="text-gray-500 block text-xs">Jenis Faskes</span> <span class="font-bold">${faskes}</span></div>
+                <div><span class="text-gray-500 block text-xs">Penanggung Jawab</span> <span class="font-bold">${pic}</span></div>
+            `;
+        }
+
+        function checkSubmitEligibility() {
+            const btn = document.getElementById('wiz-btn-submit');
+            const v1 = document.getElementById('chk-valid').checked;
+            const v2 = document.getElementById('chk-term').checked;
+            btn.disabled = !(v1 && v2);
+        }
+
+        // T&C Checkbox listener
+        document.getElementById('chk-valid').addEventListener('change', checkSubmitEligibility);
+        document.getElementById('chk-term').addEventListener('change', checkSubmitEligibility);
+
+        function submitRegistration() {
+            const btn = document.getElementById('wiz-btn-submit');
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Memproses...`;
+            btn.disabled = true;
+
+            setTimeout(() => {
+                showToast('Pendaftaran Faskes Induk Berhasil Dikirim!', 'success');
+                document.getElementById('form-register').reset();
+                currentStep = 1;
+                document.querySelectorAll('.form-step').forEach(el => el.classList.add('hidden'));
+                document.getElementById('wizard-step-1').classList.remove('hidden');
+                updateStepperUI();
+                window.switchPage('klinik-list');
+                
+                btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> Kirim Pendaftaran`;
+                btn.disabled = false;
+                lucide.createIcons();
+            }, 1000);
+        }
+
+        // --- 3. REVIEW & CABANG & DELETE MODAL LOGIC ---
+        window.submitNewBranch = function() {
+            closeModal('add-branch-modal');
+            showToast('Data Fasilitas Cabang Berhasil Tersimpan!', 'success');
+        }
+        
+        window.openAddBranch = function() {
+            document.getElementById('modal-branch-title').innerText = "Pendaftaran Cabang Baru";
+            document.getElementById('branch-name-input').value = "";
+            openModal('add-branch-modal');
+        }
+        
+        window.openKlinikReview = function(namaKlinik) {
+            // Reset check buttons
+            const checkData = document.getElementById('check-data');
+            const checkDocs = document.getElementById('check-docs');
+            const btnAct = document.getElementById('activate-btn');
+            
+            if(checkData) checkData.checked = false;
+            if(checkDocs) checkDocs.checked = false;
+            if(btnAct) btnAct.disabled = true;
+            
+            switchPage('klinik-review');
+        }
+
+        window.approveKlinikReview = function() {
+            showToast('Klinik berhasil disetujui & diaktifkan!', 'success');
+            setTimeout(() => switchPage('klinik-list'), 1000);
+        }
+
+        // Setup Checkbox logic on review page
+        document.addEventListener('DOMContentLoaded', () => {
+            const checkData = document.getElementById('check-data');
+            const checkDocs = document.getElementById('check-docs');
+            const activateBtn = document.getElementById('activate-btn');
+
+            function toggleActivateButton() {
+                if(checkData && checkDocs && activateBtn) {
+                    if (checkData.checked && checkDocs.checked) {
+                        activateBtn.disabled = false;
+                    } else {
+                        activateBtn.disabled = true;
+                    }
+                }
+            }
+
+            if(checkData) checkData.addEventListener('change', toggleActivateButton);
+            if(checkDocs) checkDocs.addEventListener('change', toggleActivateButton);
+        });
+
+        window.confirmSuspendKlinik = function(name) {
+            document.getElementById('delKlinikName').innerText = name;
+            openModal('delete-klinik-modal');
+        }
+
+        window.executeDeleteKlinik = function() {
+            closeModal('delete-klinik-modal');
+            showToast('Data Faskes ditangguhkan dan diarsipkan.', 'success');
+        }
+
+        // --- 4. DETAIL KLINIK & CABANG LOGIC ---
+        window.switchDetailTab = function(tabId) {
+            // Aktifkan Menu Sidebar Induk
+            const menuItems = document.querySelectorAll('#detail-tab-nav .inner-nav-item');
+            menuItems.forEach(item => {
+                if(item.dataset.target === tabId || (tabId === 'kelola-cabang' && item.dataset.target === 'cabang')) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+
+            // Ganti Konten Kanan
+            const contents = document.querySelectorAll('#page-klinik-detail .detail-content');
+            contents.forEach(content => {
+                if(content.id === `detail-tab-${tabId}`) content.classList.remove('hidden');
+                else content.classList.add('hidden');
+            });
+        }
+
+        // Fungsi Membuka Inner Tab Kelola Cabang
+        window.openCabangDetail = function(name) {
+            // Ubah Judul Cabang
+            document.getElementById('inner-cabang-title').innerText = name;
+            document.getElementById('edit-cabang-nama').value = name;
+            
+            // Buka Detail Induk -> Panel Kelola Cabang
+            window.switchPage('klinik-detail');
+            window.switchDetailTab('kelola-cabang');
+            
+            // Reset Inner Tab ke Profil Cabang
+            window.switchInnerCabangTab('profil');
+        }
+
+        // Fungsi Navigasi Inner Tab Cabang
+        window.switchInnerCabangTab = function(tabId) {
+            const tabs = ['profil', 'akun', 'paket', 'modul'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`inner-tab-btn-${t}`);
+                const content = document.getElementById(`inner-cabang-content-${t}`);
+                if (t === tabId) {
+                    btn.className = "pb-2 text-sm font-bold border-b-2 border-satu-primary text-satu-primary px-2 transition-all";
+                    content.classList.remove('hidden');
+                } else {
+                    btn.className = "pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all";
+                    content.classList.add('hidden');
+                }
+            });
+        }
+        
+        window.switchSubTabTagihan = function(subtabId) {
+            const btnAktif = document.getElementById('subtab-tagihan-aktif');
+            const btnHistori = document.getElementById('subtab-tagihan-histori');
+            const contentAktif = document.getElementById('content-tagihan-aktif');
+            const contentHistori = document.getElementById('content-tagihan-histori');
+            
+            if(subtabId === 'aktif') {
+                btnAktif.className = "pb-2 text-sm font-bold border-b-2 border-satu-primary text-satu-primary px-2 transition-all";
+                btnHistori.className = "pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all";
+                contentAktif.classList.remove('hidden');
+                contentHistori.classList.add('hidden');
+            } else {
+                btnHistori.className = "pb-2 text-sm font-bold border-b-2 border-satu-primary text-satu-primary px-2 transition-all";
+                btnAktif.className = "pb-2 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-700 px-2 transition-all";
+                contentHistori.classList.remove('hidden');
+                contentAktif.classList.add('hidden');
+            }
+        }
+
+        window.calculateTotalBill = function() {
+            const checkboxes = document.querySelectorAll('.bill-checkbox');
+            let total = 0;
+            let count = 0;
+
+            checkboxes.forEach(chk => {
+                if (chk.checked) {
+                    // Ambil nilai dari element span di sebelahnya
+                    const val = parseFloat(chk.nextElementSibling.nextElementSibling.getAttribute('data-value'));
+                    total += val;
+                    count++;
+                }
+            });
+
+            document.getElementById('total-tagihan-display').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(total);
+            document.getElementById('payment-modal-amount').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(total);
+            document.getElementById('count-selected').innerText = count;
+        }
+
+        window.paySelectedBills = function() {
+            const count = document.getElementById('count-selected').innerText;
+            if(count == 0) {
+                showToast("Pilih minimal 1 tagihan untuk dibayar", "error");
+                return;
+            }
+            openModal('payment-method-modal');
+        }
+        
+        window.processPayment = function() {
+            closeModal('payment-method-modal');
+            showToast('Sedang memproses pembayaran... Mengarahkan ke Payment Gateway.', 'info');
+        }
+
+        // --- PRINT INVOICE LOGIC ---
+        window.printSelectedInvoice = function() {
+            const checkboxes = document.querySelectorAll('.bill-checkbox');
+            let total = 0;
+            let count = 0;
+            let itemsHtml = '';
+
+            checkboxes.forEach(chk => {
+                if (chk.checked) {
+                    const label = chk.nextElementSibling.innerText;
+                    const val = parseFloat(chk.nextElementSibling.nextElementSibling.getAttribute('data-value'));
+                    total += val;
+                    count++;
+                    
+                    itemsHtml += `
+                        <tr class="border-b border-gray-100">
+                            <td class="px-4 py-4">
+                                <p class="font-bold text-gray-900">${label}</p>
+                            </td>
+                            <td class="px-4 py-4 text-center">Bulan Ini</td>
+                            <td class="px-4 py-4 text-center">1</td>
+                            <td class="px-4 py-4 text-right font-bold text-gray-800">${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val)}</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            if(count === 0) {
+                showToast("Pilih minimal 1 tagihan untuk diunduh", "error");
+                return;
+            }
+
+            const formattedTotal = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(total);
+            const date = new Date().toLocaleDateString('id-ID', {day: '2-digit', month: 'long', year: 'numeric'});
+            const due = new Date();
+            due.setDate(due.getDate() + 14); // Set due date to 14 days from now
+            const formattedDue = due.toLocaleDateString('id-ID', {day: '2-digit', month: 'long', year: 'numeric'});
+            const invNo = 'INV-GROUP-' + Date.now().toString().slice(-6);
+
+            const printArea = document.getElementById('print-container');
+            printArea.innerHTML = `
+                <div class="max-w-4xl mx-auto bg-white p-8 print-exact">
+                    <!-- Header -->
+                    <div class="flex justify-between items-start border-b-2 border-satu-primary pb-6 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 bg-satu-dark rounded-lg flex items-center justify-center text-satu-gold font-bold text-xl">SM</div>
+                            <div>
+                                <h1 class="font-display font-bold text-2xl text-satu-dark tracking-wider">SATUMATA</h1>
+                                <p class="text-xs text-gray-500 mt-1">PT. Satumata Teknologi Medika</p>
+                                <p class="text-xs text-gray-500">Gedung Cyber 2, Lantai 12, Jakarta Selatan</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <h2 class="text-3xl font-black text-gray-800 mb-1">INVOICE</h2>
+                            <p class="text-sm font-bold text-satu-primary font-mono mb-3">${invNo}</p>
+                            <div class="inline-block border-2 border-red-500 text-red-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[-5deg]">BELUM LUNAS</div>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="flex justify-between mb-8">
+                        <div>
+                            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Ditagihkan Kepada:</p>
+                            <h3 class="text-lg font-bold text-gray-900">Klinik Mata Nusantara</h3>
+                            <p class="text-sm text-gray-600 mt-1">Jl. Merdeka No. 12, Kel. Babakan<br>Kota Bandung, 40111</p>
+                            <p class="text-xs text-gray-500 mt-1 font-mono">NPWP: 09.876.543.2-109.000</p>
+                        </div>
+                        <div class="text-right text-sm">
+                            <p><span class="font-bold text-gray-500 mr-2">Tanggal Terbit:</span> <span class="font-medium">${date}</span></p>
+                            <p class="mt-1"><span class="font-bold text-gray-500 mr-2">Jatuh Tempo:</span> <span class="font-medium text-gray-800">${formattedDue}</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <table class="w-full text-sm text-left mb-8 border border-gray-200">
+                        <thead class="bg-satu-dark text-white uppercase text-xs">
+                            <tr>
+                                <th class="px-4 py-3">Deskripsi Layanan</th>
+                                <th class="px-4 py-3 text-center">Periode</th>
+                                <th class="px-4 py-3 text-center">Kuantitas</th>
+                                <th class="px-4 py-3 text-right">Total Harga</th>
+                            </tr>
+                        </thead>
+                        <tbody class="border-b-2 border-gray-200">
+                            ${itemsHtml}
+                        </tbody>
+                    </table>
+
+                    <!-- Totals -->
+                    <div class="flex justify-end mb-12">
+                        <div class="w-1/2">
+                            <table class="w-full text-sm text-gray-700">
+                                <tr>
+                                    <td class="py-2 text-right font-bold pr-4">Subtotal:</td>
+                                    <td class="py-2 text-right font-bold text-gray-800">${formattedTotal}</td>
+                                </tr>
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2 text-right text-gray-500 pr-4">PPN (11%):</td>
+                                    <td class="py-2 text-right text-gray-500">Termasuk</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-4 text-right font-display font-bold text-xl text-satu-dark pr-4">Total Pembayaran:</td>
+                                    <td class="py-4 text-right font-display font-bold text-xl text-satu-primary">${formattedTotal}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="bg-blue-50 p-6 rounded-xl border border-blue-100 text-sm">
+                        <h4 class="font-bold text-satu-dark mb-2 flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Informasi Pembayaran</h4>
+                        <p class="text-gray-600 mb-1">Terima kasih atas pembayaran yang telah dilakukan pada rekening berikut:</p>
+                        <p class="font-mono font-bold text-gray-900 mt-2 text-lg">Bank Mandiri (IDR) - 123-4567-8901-23</p>
+                        <p class="text-xs text-gray-500">A.N: PT Satumata Teknologi Medika</p>
+                    </div>
+                </div>
+            `;
+            
+            lucide.createIcons();
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+        }
+
+        window.printInvoice = function(invNo, date, amount) {
+            const printArea = document.getElementById('print-container');
+            printArea.innerHTML = `
+                <div class="max-w-4xl mx-auto bg-white p-8 print-exact">
+                    <!-- Header -->
+                    <div class="flex justify-between items-start border-b-2 border-satu-primary pb-6 mb-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-12 h-12 bg-satu-dark rounded-lg flex items-center justify-center text-satu-gold font-bold text-xl">SM</div>
+                            <div>
+                                <h1 class="font-display font-bold text-2xl text-satu-dark tracking-wider">SATUMATA</h1>
+                                <p class="text-xs text-gray-500 mt-1">PT. Satumata Teknologi Medika</p>
+                                <p class="text-xs text-gray-500">Gedung Cyber 2, Lantai 12, Jakarta Selatan</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <h2 class="text-3xl font-black text-gray-800 mb-1">INVOICE</h2>
+                            <p class="text-sm font-bold text-satu-primary font-mono mb-3">${invNo}</p>
+                            <div class="inline-block border-2 border-green-500 text-green-500 text-sm font-bold uppercase tracking-widest px-4 py-1 rounded-md transform rotate-[-5deg]">LUNAS (PAID)</div>
+                        </div>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="flex justify-between mb-8">
+                        <div>
+                            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Ditagihkan Kepada:</p>
+                            <h3 class="text-lg font-bold text-gray-900">Klinik Mata Nusantara</h3>
+                            <p class="text-sm text-gray-600 mt-1">Jl. Merdeka No. 12, Kel. Babakan<br>Kota Bandung, 40111</p>
+                            <p class="text-xs text-gray-500 mt-1 font-mono">NPWP: 09.876.543.2-109.000</p>
+                        </div>
+                        <div class="text-right text-sm">
+                            <p><span class="font-bold text-gray-500 mr-2">Tanggal Terbit:</span> <span class="font-medium">${date}</span></p>
+                            <p class="mt-1"><span class="font-bold text-gray-500 mr-2">Jatuh Tempo:</span> <span class="font-medium text-gray-800">${date}</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <table class="w-full text-sm text-left mb-8 border border-gray-200">
+                        <thead class="bg-satu-dark text-white uppercase text-xs">
+                            <tr>
+                                <th class="px-4 py-3">Deskripsi Layanan</th>
+                                <th class="px-4 py-3 text-center">Periode</th>
+                                <th class="px-4 py-3 text-center">Kuantitas</th>
+                                <th class="px-4 py-3 text-right">Total Harga</th>
+                            </tr>
+                        </thead>
+                        <tbody class="border-b-2 border-gray-200">
+                            <tr class="border-b border-gray-100">
+                                <td class="px-4 py-4">
+                                    <p class="font-bold text-gray-900">Langganan Sistem Informasi Manajemen (SaaS)</p>
+                                    <p class="text-xs text-gray-500 mt-1">Paket Base Enterprise + Add-on Cabang</p>
+                                </td>
+                                <td class="px-4 py-4 text-center">1 Bulan</td>
+                                <td class="px-4 py-4 text-center">1</td>
+                                <td class="px-4 py-4 text-right font-bold text-gray-800">${amount}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Totals -->
+                    <div class="flex justify-end mb-12">
+                        <div class="w-1/2">
+                            <table class="w-full text-sm text-gray-700">
+                                <tr>
+                                    <td class="py-2 text-right font-bold pr-4">Subtotal:</td>
+                                    <td class="py-2 text-right font-bold text-gray-800">${amount}</td>
+                                </tr>
+                                <tr class="border-b border-gray-200">
+                                    <td class="py-2 text-right text-gray-500 pr-4">PPN (11%):</td>
+                                    <td class="py-2 text-right text-gray-500">Termasuk</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-4 text-right font-display font-bold text-xl text-satu-dark pr-4">Total Pembayaran:</td>
+                                    <td class="py-4 text-right font-display font-bold text-xl text-satu-primary">${amount}</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="bg-blue-50 p-6 rounded-xl border border-blue-100 text-sm">
+                        <h4 class="font-bold text-satu-dark mb-2 flex items-center gap-2"><i data-lucide="info" class="w-4 h-4"></i> Informasi Pembayaran</h4>
+                        <p class="text-gray-600 mb-1">Terima kasih atas pembayaran yang telah dilakukan pada rekening berikut:</p>
+                        <p class="font-mono font-bold text-gray-900 mt-2 text-lg">Bank Mandiri (IDR) - 123-4567-8901-23</p>
+                        <p class="text-xs text-gray-500">A.N: PT Satumata Teknologi Medika</p>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+        }
+
+        window.printTaxInvoice = function(nsfp, date, dpp, ppn) {
+            const printArea = document.getElementById('print-container');
+            printArea.innerHTML = `
+                <div class="max-w-4xl mx-auto bg-white p-8 border border-gray-200 print-exact">
+                    <div class="text-center border-b-4 border-double border-gray-800 pb-4 mb-6">
+                        <h1 class="text-3xl font-bold tracking-widest uppercase font-serif">Faktur Pajak</h1>
+                    </div>
+                    
+                    <table class="w-full text-sm mb-6 border border-gray-800 border-collapse">
+                        <tr>
+                            <td class="border border-gray-800 p-3 font-bold w-1/3 bg-gray-50">Kode dan Nomor Seri Faktur Pajak</td>
+                            <td class="border border-gray-800 p-3 font-mono font-bold text-lg">${nsfp}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="border border-gray-800 p-3 bg-gray-50 font-bold uppercase">Pengusaha Kena Pajak</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="border border-gray-800 p-3">
+                                <table class="w-full">
+                                    <tr><td class="w-32 py-1 text-gray-600">Nama</td><td class="font-bold">: PT SATUMATA TEKNOLOGI MEDIKA</td></tr>
+                                    <tr><td class="py-1 text-gray-600">Alamat</td><td>: Gedung Cyber 2 Lt 12, Jakarta Selatan, 12950</td></tr>
+                                    <tr><td class="py-1 text-gray-600">NPWP</td><td class="font-mono font-bold">: 01.234.567.8-901.000</td></tr>
+                                </table>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="border border-gray-800 p-3 bg-gray-50 font-bold uppercase">Pembeli Barang Kena Pajak / Penerima Jasa Kena Pajak</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" class="border border-gray-800 p-3">
+                                <table class="w-full">
+                                    <tr><td class="w-32 py-1 text-gray-600">Nama</td><td class="font-bold">: Klinik Mata Nusantara</td></tr>
+                                    <tr><td class="py-1 text-gray-600">Alamat</td><td>: Jl. Merdeka No. 12, Kel. Babakan, Kota Bandung, 40111</td></tr>
+                                    <tr><td class="py-1 text-gray-600">NPWP/NIK</td><td class="font-mono font-bold">: 09.876.543.2-109.000</td></tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                    
+                    <table class="w-full text-sm text-left mb-6 border border-gray-800 border-collapse">
+                        <thead class="bg-gray-50 border-b border-gray-800 text-center">
+                            <tr>
+                                <th class="p-3 border border-gray-800 w-16">No.</th>
+                                <th class="p-3 border border-gray-800">Nama Barang Kena Pajak / Jasa Kena Pajak</th>
+                                <th class="p-3 border border-gray-800 w-48">Harga Jual / Penggantian (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="p-4 border border-gray-800 text-center align-top">1</td>
+                                <td class="p-4 border border-gray-800 align-top">
+                                    <p class="font-bold">Jasa Layanan Perangkat Lunak (SaaS) SATUMATA</p>
+                                    <p class="text-xs text-gray-500 mt-1">Masa Pajak Pembayaran: ${date}</p>
+                                </td>
+                                <td class="p-4 border border-gray-800 text-right align-top font-mono">${dpp}</td>
+                            </tr>
+                            <!-- Empty rows for spacing to simulate real form -->
+                            <tr><td class="p-4 border-l border-r border-gray-800 h-10"></td><td class="border-l border-r border-gray-800"></td><td class="border-l border-r border-gray-800"></td></tr>
+                            <tr><td class="p-4 border-l border-r border-gray-800 h-10"></td><td class="border-l border-r border-gray-800"></td><td class="border-l border-r border-gray-800"></td></tr>
+                        </tbody>
+                        <tfoot class="border-t-2 border-gray-800">
+                            <tr>
+                                <td colspan="2" class="p-3 border border-gray-800 text-right font-bold">Harga Jual / Penggantian</td>
+                                <td class="p-3 border border-gray-800 text-right font-mono font-bold">${dpp}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" class="p-3 border border-gray-800 text-right font-bold">Dikurangi Potongan Harga</td>
+                                <td class="p-3 border border-gray-800 text-right font-mono font-bold">Rp 0</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" class="p-3 border border-gray-800 text-right font-bold">Dasar Pengenaan Pajak (DPP)</td>
+                                <td class="p-3 border border-gray-800 text-right font-mono font-bold">${dpp}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" class="p-3 border border-gray-800 text-right bg-gray-50 font-bold">PPN = 11% x Dasar Pengenaan Pajak</td>
+                                <td class="p-3 border border-gray-800 text-right font-mono font-bold bg-gray-50">${ppn}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <div class="flex justify-between items-end mt-8">
+                        <div class="text-xs text-gray-500">
+                            <p>Lembar 1: Untuk Pembeli BKP/Penerima JKP</p>
+                            <p>Sesuai dengan PER-03/PJ/2022</p>
+                        </div>
+                        <div class="text-center text-sm">
+                            <p class="mb-16">Jakarta, ${date}</p>
+                            <p class="font-bold underline">HENDRA UTAMA</p>
+                            <p>Direktur Keuangan</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+        }
+
+        window.openConfigModul = function(modulName) {
+            document.getElementById('configModulName').innerText = modulName;
+            openModal('config-modul-modal');
+        }
+
+        window.saveConfigModul = function() {
+            closeModal('config-modul-modal');
+            showToast('Konfigurasi kapabilitas berhasil disimpan', 'success');
+        }
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            window.switchPage('klinik-list'); // Auto load list page
+            updateLegalForms(); // init form
+            calculateTotalBill(); // Set init bill
+        });
+    </script>
+</body>
+</html>

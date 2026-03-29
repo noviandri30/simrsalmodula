@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ALMODULA — Anjungan Pendaftaran Mandiri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<!-- Icons -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- HTML5 QR Code Library (Untuk akses kamera) -->
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+tailwind.config={theme:{extend:{
+  colors:{P:'#1A5FA8',D:'#0A2E52',G:'#D4A54A',L:'#E8F2FF',S:'#16A34A'},
+  fontFamily:{sans:['Plus Jakarta Sans','sans-serif']}
+}}}
+</script>
+<style>
+*{-webkit-tap-highlight-color:transparent;box-sizing:border-box;}
+html,body{height:100%;width:100%;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#CFE0F0;touch-action:manipulation;user-select:none;}
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+#main{flex:1;overflow:hidden;position:relative;}
+
+/* ── Screens ── */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow:hidden;}
+.screen.active{display:flex;animation:fadeUp .28s ease forwards;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── Interactions ── */
+.tap{transition:transform .12s ease,box-shadow .12s ease;cursor:pointer;}
+.tap:active{transform:scale(.97);}
+.nk{transition:transform .08s,background .08s;}
+.nk:active{transform:scale(.91);}
+
+/* ── Cursor blink ── */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.caret::after{content:'|';animation:blink 1s infinite;color:#1A5FA8;margin-left:2px;font-weight:300;}
+
+/* ── Spinner ── */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .7s linear infinite;}
+
+/* ── Progress ── */
+#pbar{transition:width .4s ease;}
+
+/* ── Idle ring ── */
+#idle-ring{transition:stroke-dashoffset 1s linear;}
+
+/* ── Toast ── */
+#toast{transition:transform .3s ease,opacity .3s ease;transform:translateY(70px);opacity:0;pointer-events:none;}
+#toast.show{transform:translateY(0);opacity:1;}
+
+/* ── Ticket holes ── */
+.ticket::before,.ticket::after{content:'';position:absolute;width:22px;height:22px;background:#CFE0F0;border-radius:50%;top:50%;transform:translateY(-50%);}
+.ticket::before{left:-11px;}
+.ticket::after{right:-11px;}
+
+/* ── List items ── */
+.li{transition:border-color .15s,background .15s,box-shadow .15s;cursor:pointer;}
+.li:active{transform:scale(.98);}
+.li.sel{border-color:#1A5FA8!important;background:#E8F2FF!important;box-shadow:0 0 0 3px rgba(26,95,168,.12);}
+
+/* ── Walkin list scrollbar ── */
+#walkin-list{overflow-y:auto;}
+#walkin-list::-webkit-scrollbar{width:4px;}
+#walkin-list::-webkit-scrollbar-track{background:transparent;}
+#walkin-list::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:4px;}
+
+/* ── Hint card highlight ── */
+.hint-card{transition:border-color .2s,background .2s,box-shadow .2s;}
+.hint-card.active-hint{border-color:#1A5FA8!important;background:#E8F2FF!important;box-shadow:0 0 0 2px rgba(26,95,168,.1);}
+.hint-card.active-hint .hint-dot{background:#1A5FA8!important;}
+
+/* ── Scanner Customization (Embedded) ── */
+#reader { border: none !important; background: #000; }
+#reader video { object-fit: cover !important; width: 100% !important; height: 100% !important; }
+@keyframes scan { 0%, 100% { top: 0%; } 50% { top: 100%; } }
+</style>
+</head>
+<body>
+
+<audio id="snd-ok"   src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+<audio id="snd-scan" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
+<audio id="snd-tap"  src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3" preload="auto"></audio>
+
+<div id="app">
+
+<!-- ══════════════════════════ HEADER ══════════════════════════ -->
+<header class="bg-[#0A2E52] px-8 py-3.5 flex items-center justify-between shrink-0 shadow-2xl z-20">
+  <div class="flex items-center gap-4">
+    <div class="w-12 h-12 bg-[#D4A54A] rounded-2xl flex items-center justify-center shrink-0 shadow-lg">
+      <i data-lucide="hospital" class="w-6 h-6 text-[#0A2E52]"></i>
+    </div>
+    <div>
+      <h1 class="font-black text-xl text-white leading-tight tracking-tight">RS UMUM ALMODULA</h1>
+      <p class="text-white/40 text-[10px] uppercase tracking-[.22em] leading-none mt-0.5">Anjungan Pendaftaran Mandiri</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-4">
+    <div class="text-right">
+      <p class="font-black text-xl text-white tabular-nums" id="live-time">08:00:00</p>
+      <p class="text-white/40 text-[10px] uppercase tracking-wider" id="live-date">Minggu, 01 Maret 2026</p>
+    </div>
+    <div id="idle-ind" class="relative w-12 h-12 hidden">
+      <svg class="w-12 h-12 -rotate-90" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+        <circle id="idle-ring" cx="18" cy="18" r="15" fill="none" stroke="#D4A54A" stroke-width="3"
+          stroke-dasharray="94.2" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <span id="idle-n" class="absolute inset-0 flex items-center justify-center text-xs font-black text-[#D4A54A]"></span>
+    </div>
+  </div>
+</header>
+
+<div class="h-1.5 bg-white/10 shrink-0 relative overflow-hidden">
+  <div id="pbar" class="h-full bg-[#D4A54A] absolute left-0 top-0 rounded-r-full" style="width:0%"></div>
+</div>
+
+<div id="bc-bar" class="hidden bg-white border-b border-gray-100 px-8 py-2 shrink-0">
+  <div id="bc-text" class="flex items-center gap-1.5 text-xs font-semibold text-gray-400 max-w-6xl mx-auto"></div>
+</div>
+
+<!-- ══════════════════════════ MAIN ══════════════════════════ -->
+<div id="main">
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S0 · HOME
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-home" class="screen">
+    <div class="w-full max-w-6xl flex flex-col gap-7">
+      <div class="text-center">
+        <p class="text-[#1A5FA8] font-black text-sm uppercase tracking-widest mb-2">Selamat Datang</p>
+        <h2 class="font-black text-4xl text-[#0A2E52] leading-tight">Silakan Pilih Jenis Kunjungan</h2>
+        <p class="text-gray-400 text-base mt-2">Ketuk salah satu pilihan di bawah untuk memulai.</p>
+      </div>
+      <div class="grid grid-cols-3 gap-6">
+        <!-- Opsi 1: Pasien Lama -->
+        <button onclick="go('checkin')" class="tap bg-white rounded-[2rem] shadow-lg border-2 border-transparent p-8 flex flex-col items-center text-center gap-5 hover:border-[#1A5FA8] hover:shadow-xl group">
+          <div class="w-24 h-24 bg-[#E8F2FF] rounded-3xl flex items-center justify-center text-[#1A5FA8] group-hover:bg-[#1A5FA8] group-hover:text-white transition-all shadow-inner">
+            <i data-lucide="calendar-check-2" class="w-12 h-12"></i>
+          </div>
+          <div>
+            <h3 class="font-black text-2xl text-[#0A2E52] leading-tight">Pasien Lama / Kontrol</h3>
+            <p class="text-gray-400 text-sm mt-2 leading-relaxed">Sudah berobat atau check-in via QR Code HP.</p>
+          </div>
+          <span class="w-full mt-auto py-3 bg-[#1A5FA8] text-white rounded-2xl font-black text-sm group-hover:bg-[#0A2E52] transition-colors shadow-md">Mulai Check-In →</span>
+        </button>
+
+        <!-- Opsi 2: Pasien Rujukan -->
+        <button onclick="processRujukanLoket()" class="tap bg-[#1A5FA8] rounded-[2rem] shadow-lg border-2 border-transparent p-8 flex flex-col items-center text-center gap-5 hover:border-[#D4A54A] hover:shadow-xl group relative overflow-hidden">
+          <div class="absolute top-0 right-0 bg-[#D4A54A] text-[#0A2E52] text-[10px] font-black px-4 py-1.5 rounded-bl-xl uppercase tracking-widest">BPJS / UMUM</div>
+          <div class="w-24 h-24 bg-white/20 rounded-3xl flex items-center justify-center text-white group-hover:bg-[#D4A54A] group-hover:text-[#0A2E52] transition-all shadow-inner">
+            <i data-lucide="file-text" class="w-12 h-12"></i>
+          </div>
+          <div>
+            <h3 class="font-black text-2xl text-white leading-tight">Pasien Rujukan</h3>
+            <p class="text-white/70 text-sm mt-2 leading-relaxed">Membawa surat rujukan dari Puskesmas / Faskes Lain.</p>
+          </div>
+          <span class="w-full mt-auto py-3 bg-white text-[#1A5FA8] rounded-2xl font-black text-sm group-hover:bg-[#D4A54A] group-hover:text-[#0A2E52] transition-colors shadow-md">Ambil Antrean Loket →</span>
+        </button>
+
+        <!-- Opsi 3: Pasien Baru -->
+        <button onclick="go('new_choice')" class="tap bg-[#0A2E52] rounded-[2rem] shadow-lg border-2 border-transparent p-8 flex flex-col items-center text-center gap-5 hover:border-[#D4A54A] hover:shadow-xl group">
+          <div class="w-24 h-24 bg-[#D4A54A]/20 rounded-3xl flex items-center justify-center text-[#D4A54A] group-hover:bg-[#D4A54A] group-hover:text-[#0A2E52] transition-all shadow-inner">
+            <i data-lucide="user-plus" class="w-12 h-12"></i>
+          </div>
+          <div>
+            <h3 class="font-black text-2xl text-white leading-tight">Pasien Baru</h3>
+            <p class="text-white/50 text-sm mt-2 leading-relaxed">Pertama kali mendaftar dan berobat di RS ini.</p>
+          </div>
+          <span class="w-full mt-auto py-3 bg-[#D4A54A] text-[#0A2E52] rounded-2xl font-black text-sm group-hover:opacity-90 transition-opacity shadow-md">Daftar Sekarang →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S1 · PILIHAN PASIEN BARU
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-new_choice" class="screen">
+    <div class="w-full max-w-4xl flex flex-col gap-7">
+      <div class="text-center">
+        <p class="text-[#1A5FA8] font-black text-sm uppercase tracking-widest mb-2">Pendaftaran Pasien Baru</p>
+        <h2 class="font-black text-4xl text-[#0A2E52]">Pilih Cara Mendaftar</h2>
+        <p class="text-gray-400 text-base mt-2">Pilih metode yang paling mudah untuk Anda.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-6">
+        <button onclick="go('new_qr')" class="tap bg-[#0A2E52] rounded-[2rem] p-8 flex flex-col gap-5 border-l-[6px] border-[#D4A54A] hover:shadow-xl group">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-[#D4A54A] rounded-2xl flex items-center justify-center text-[#0A2E52] shadow-lg shrink-0">
+              <i data-lucide="smartphone" class="w-8 h-8"></i>
+            </div>
+            <div class="text-left">
+              <span class="text-[10px] font-black uppercase tracking-widest text-[#0A2E52] bg-[#D4A54A] px-2.5 py-1 rounded-full">⚡ Jalur Cepat</span>
+              <h3 class="font-black text-xl text-white leading-tight mt-2">Daftar via HP Sendiri</h3>
+            </div>
+          </div>
+          <p class="text-white/60 text-sm leading-relaxed text-left flex-1">Scan QR → isi formulir di HP → duduk santai. Tidak perlu antre panjang di loket.</p>
+          <span class="w-full py-3 bg-[#D4A54A] text-[#0A2E52] rounded-2xl font-black text-sm text-center shadow-md">Tampilkan QR Code →</span>
+        </button>
+
+        <button onclick="processNewPatient()" class="tap bg-white rounded-[2rem] p-8 flex flex-col gap-5 border-2 border-gray-100 hover:border-[#1A5FA8] hover:shadow-xl group">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-[#E8F2FF] rounded-2xl flex items-center justify-center text-[#1A5FA8] group-hover:bg-[#1A5FA8] group-hover:text-white transition-all shadow-inner shrink-0">
+              <i data-lucide="users" class="w-8 h-8"></i>
+            </div>
+            <div class="text-left">
+              <span class="text-[10px] font-black uppercase tracking-widest text-gray-400 bg-gray-100 px-2.5 py-1 rounded-full">Dibantu Petugas</span>
+              <h3 class="font-black text-xl text-[#0A2E52] leading-tight mt-2">Ambil Nomor Loket</h3>
+            </div>
+          </div>
+          <p class="text-gray-500 text-sm leading-relaxed text-left flex-1">Cetak nomor antrean loket. Petugas kami akan membantu proses pendaftaran Anda.</p>
+          <span class="w-full py-3 bg-[#1A5FA8] text-white rounded-2xl font-black text-sm text-center group-hover:bg-[#0A2E52] transition-colors shadow-md">Cetak Nomor Antrean →</span>
+        </button>
+      </div>
+      <div class="flex justify-center">
+        <button onclick="go('home')" class="flex items-center gap-2 text-gray-500 font-bold text-sm px-5 py-2.5 bg-white rounded-full shadow hover:bg-gray-50">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali ke Awal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S2 · QR CODE (Tampilkan Link Pendaftaran)
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-new_qr" class="screen" style="padding:16px;">
+    <div class="w-full bg-white rounded-[2rem] shadow-2xl overflow-hidden flex" style="max-width:860px;height:calc(100vh - 108px);max-height:500px;">
+      <div class="flex-1 flex flex-col justify-between p-10 min-w-0">
+        <div>
+          <div class="flex items-center gap-3 mb-7">
+            <div class="w-12 h-12 bg-[#E8F2FF] rounded-2xl flex items-center justify-center text-[#1A5FA8] shrink-0">
+              <i data-lucide="scan-line" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="font-black text-2xl text-[#0A2E52] leading-tight">Scan QR Pendaftaran</h2>
+              <p class="text-gray-400 text-sm">Arahkan kamera HP ke barcode di sebelah kanan</p>
+            </div>
+          </div>
+          <div class="space-y-4 text-left">
+            <div class="flex items-start gap-4">
+              <div class="w-9 h-9 bg-[#1A5FA8] text-white rounded-full flex items-center justify-center font-black text-sm shrink-0 shadow-md">1</div>
+              <div class="pt-0.5">
+                <p class="font-bold text-[#0A2E52] text-base">Buka kamera HP Anda</p>
+                <p class="text-gray-400 text-sm mt-0.5">Arahkan ke QR Code di sebelah kanan layar ini.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="w-9 h-9 bg-[#1A5FA8] text-white rounded-full flex items-center justify-center font-black text-sm shrink-0 shadow-md">2</div>
+              <div class="pt-0.5">
+                <p class="font-bold text-[#0A2E52] text-base">Isi formulir di HP Anda</p>
+                <p class="text-gray-400 text-sm mt-0.5">Selesaikan hingga Anda mendapat QR E-Ticket di HP.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <div class="w-9 h-9 bg-[#1A5FA8] text-white rounded-full flex items-center justify-center font-black text-sm shrink-0 shadow-md">3</div>
+              <div class="pt-0.5">
+                <p class="font-bold text-[#0A2E52] text-base">Check-in di Mesin Ini</p>
+                <p class="text-gray-400 text-sm mt-0.5">Kembali ke layar utama, pilih <strong>Pasien Lama</strong> lalu Scan QR E-Ticket Anda.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-3 mt-6">
+          <div class="flex gap-3">
+            <button onclick="go('new_choice')" class="flex-1 py-3.5 bg-gray-100 text-gray-600 rounded-2xl font-black text-sm hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+            </button>
+            <button onclick="go('home')" class="flex-[2] py-3.5 bg-[#1A5FA8] text-white rounded-2xl font-black text-sm shadow-lg hover:bg-[#0A2E52] transition-colors">
+              Sudah Mengerti — Kembali
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="shrink-0 w-60 bg-gradient-to-b from-[#0A2E52] to-[#1A5FA8] flex flex-col items-center justify-center gap-5 p-8">
+        <p class="text-white/60 text-xs font-black uppercase tracking-widest text-center">Scan Pake Kamera HP</p>
+        <div class="relative p-4 bg-white rounded-3xl shadow-2xl">
+          <div class="w-40 h-40 flex items-center justify-center">
+            <i data-lucide="qr-code" class="w-36 h-36 text-[#0A2E52]"></i>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-white font-bold text-xs bg-white/15 px-4 py-2 rounded-full">
+          <i data-lucide="smartphone" class="w-4 h-4 animate-bounce text-[#D4A54A]"></i>
+          almodula.id/daftar
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S3 · CHECK-IN PASIEN LAMA (HYBRID: AUTO-SCAN & NUMPAD)
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-checkin" class="screen" style="padding:16px;">
+    <div class="w-full bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col" style="max-width:960px;height:calc(100vh - 108px);max-height:560px;">
+
+      <!-- Header -->
+      <div class="bg-[#0A2E52] px-8 py-5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 bg-[#D4A54A] rounded-2xl flex items-center justify-center text-[#0A2E52] shrink-0 shadow-lg">
+            <i data-lucide="fingerprint" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h2 class="font-black text-2xl text-white">Check-in / Cari Data Pasien</h2>
+            <p class="text-white/50 text-sm">Arahkan E-Ticket ke kamera ATAU ketik Nomor Identitas manual</p>
+          </div>
+        </div>
+        <div id="detect-chip" class="hidden items-center gap-2 px-4 py-2 rounded-full text-sm font-black">
+          <i id="detect-ico" data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+          <span id="detect-txt"></span>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="flex flex-1 min-h-0">
+        <!-- LEFT: Auto-Scanner + Manual Input Display -->
+        <div class="flex-1 flex flex-col p-8 gap-5 min-w-0 border-r border-gray-100 text-left">
+          
+          <!-- EMBEDDED AUTO SCANNER -->
+          <div class="w-full bg-[#0A2E52] rounded-[1.5rem] overflow-hidden shadow-lg flex h-32 shrink-0 relative border-2 border-transparent focus-within:border-[#D4A54A] transition-colors">
+            <div class="w-32 md:w-40 h-full bg-black shrink-0 relative">
+               <div id="reader" class="w-full h-full"></div>
+               <!-- Scan animation overlay -->
+               <div class="absolute inset-0 pointer-events-none z-10 flex flex-col items-center justify-center">
+                  <div class="w-3/4 h-3/4 border-2 border-white/30 rounded-lg relative overflow-hidden">
+                     <div class="w-full h-0.5 bg-[#D4A54A] shadow-[0_0_10px_#D4A54A] absolute top-0 animate-[scan_2s_ease-in-out_infinite]"></div>
+                  </div>
+               </div>
+            </div>
+            <div class="p-5 flex flex-col justify-center flex-1">
+               <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="scan-line" class="w-5 h-5 text-[#D4A54A]"></i>
+                  <h3 class="font-black text-lg text-white">Auto-Scan E-Ticket</h3>
+               </div>
+               <p class="text-[#E8F2FF] text-xs leading-relaxed opacity-80">Arahkan QR Code dari HP Anda ke kamera di samping. Terdeteksi otomatis.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 my-1 shrink-0">
+            <div class="h-px bg-gray-200 flex-1"></div>
+            <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Atau Ketik Manual Di Bawah</span>
+            <div class="h-px bg-gray-200 flex-1"></div>
+          </div>
+
+          <div class="flex-1 flex flex-col gap-3 min-h-0">
+            <div id="inp-wrap" class="relative w-full h-[64px] shrink-0 bg-[#F4F8FC] rounded-2xl border-2 border-transparent transition-all shadow-inner flex items-center px-6 overflow-hidden">
+              <span id="inp-ph"  class="text-gray-400 text-base font-semibold font-sans select-none pointer-events-none absolute left-6">Gunakan tombol angka di samping...</span>
+              <span id="inp-val" class="text-3xl font-black font-mono text-[#0A2E52] tracking-widest leading-none pointer-events-none truncate"></span>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-4 h-full">
+              <!-- NIK KTP -->
+              <div id="hint-nik" class="hint-card bg-[#F8FAFC] border-2 border-transparent rounded-2xl p-4 flex flex-col justify-center">
+                <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mb-2 shrink-0">
+                  <i data-lucide="credit-card" class="w-4 h-4 text-green-600"></i>
+                </div>
+                <p class="font-black text-xs text-[#0A2E52] leading-tight">NIK KTP</p>
+                <p class="text-[10px] text-gray-500 mt-1 truncate">16 digit KTP</p>
+              </div>
+              <!-- No. RM -->
+              <div id="hint-rm" class="hint-card bg-[#F8FAFC] border-2 border-transparent rounded-2xl p-4 flex flex-col justify-center">
+                <div class="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center mb-2 shrink-0">
+                  <i data-lucide="file-text" class="w-4 h-4 text-amber-600"></i>
+                </div>
+                <p class="font-black text-xs text-[#0A2E52] leading-tight">No. RM</p>
+                <p class="text-[10px] text-gray-500 mt-1 truncate">Kartu Pasien</p>
+              </div>
+              <!-- No. BPJS -->
+              <div id="hint-bpjs" class="hint-card bg-[#F8FAFC] border-2 border-transparent rounded-2xl p-4 flex flex-col justify-center">
+                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mb-2 shrink-0">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-blue-600"></i>
+                </div>
+                <p class="font-black text-xs text-[#0A2E52] leading-tight">No. BPJS</p>
+                <p class="text-[10px] text-gray-500 mt-1 truncate">13 digit nomor</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: numpad -->
+        <div class="shrink-0 w-72 flex flex-col p-6 gap-3">
+          <p class="text-xs font-black uppercase tracking-widest text-gray-400 text-center mb-1">Papan Angka</p>
+          <div id="numpad-grid" class="grid grid-cols-3 gap-2.5 flex-1"></div>
+          <div class="flex gap-2.5 shrink-0">
+            <button onclick="go('home')" class="flex-1 py-4 rounded-2xl bg-gray-100 text-gray-500 font-black text-sm hover:bg-gray-200 transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i> Kembali
+            </button>
+            <button onclick="processCheckin()" id="btn-search" class="flex-[2] py-4 rounded-2xl bg-[#1A5FA8] text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 transition-all opacity-40 pointer-events-none">
+              <i data-lucide="search" class="w-5 h-5"></i> Cari
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S4 · KONFIRMASI BOOKING
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-confirm_visit" class="screen">
+    <div class="w-full max-w-xl bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col" style="max-height:calc(100vh - 108px);">
+      <div class="bg-[#1A5FA8] px-8 py-7 text-center shrink-0">
+        <div class="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="calendar-check-2" class="w-7 h-7 text-white"></i>
+        </div>
+        <h2 class="font-black text-2xl text-white">Konfirmasi Kunjungan</h2>
+        <p class="text-white/70 text-sm mt-1">Data Booking / Pasien Lama terdeteksi.</p>
+      </div>
+      <div class="p-7 flex flex-col gap-4 flex-1 min-h-0 text-left">
+        <div class="bg-[#E8F2FF] rounded-2xl p-5 border border-blue-100">
+          <p class="text-[10px] font-black uppercase tracking-widest text-[#1A5FA8] mb-1.5">Identitas Pasien</p>
+          <h3 class="font-black text-2xl text-[#0A2E52]">HENDRA SETIAWAN</h3>
+          <p class="font-mono text-sm text-gray-500 mt-0.5">No. RM: 00-10-994</p>
+          <div id="booking-badge" class="hidden mt-2 bg-[#D4A54A] text-[#0A2E52] px-3 py-1 rounded-full text-xs font-black inline-flex items-center gap-1">
+             <i data-lucide="ticket" class="w-3 h-3"></i> Terdapat Booking (BKG-84920)
+          </div>
+        </div>
+        <div class="border-2 border-gray-100 rounded-2xl p-5 space-y-3">
+          <p class="text-[10px] font-black uppercase tracking-widest text-gray-400">Jadwal Pemeriksaan</p>
+          <p class="font-black text-xl text-[#0A2E52]">Poli Penyakit Dalam</p>
+          <div class="flex items-center gap-3 text-base text-gray-700">
+            <div class="w-9 h-9 bg-[#E8F2FF] rounded-xl flex items-center justify-center shrink-0"><i data-lucide="user-check" class="w-4 h-4 text-[#1A5FA8]"></i></div>
+            <span>dr. <strong>Budi Santoso</strong>, Sp.PD</span>
+          </div>
+          <div class="flex items-center gap-3 text-base text-gray-700">
+            <div class="w-9 h-9 bg-amber-50 rounded-xl flex items-center justify-center shrink-0"><i data-lucide="clock" class="w-4 h-4 text-[#D4A54A]"></i></div>
+            <span>Hari ini, <strong>09:00 – 10:00 WIB</strong></span>
+          </div>
+        </div>
+        <div class="flex gap-3 mt-auto">
+          <button onclick="go('checkin')" class="flex-1 py-4 rounded-2xl bg-gray-100 text-gray-600 font-black text-sm hover:bg-gray-200 flex items-center justify-center gap-2">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i> Kembali
+          </button>
+          <button onclick="confirmPrint('HENDRA SETIAWAN','00-10-994','POLI PENYAKIT DALAM')"
+            class="flex-[2] py-4 rounded-2xl bg-[#1A5FA8] text-white font-black text-sm shadow-lg hover:bg-[#0A2E52] flex items-center justify-center gap-2 transition-colors">
+            <i data-lucide="printer" class="w-5 h-5"></i> Ya, Cetak Antrean
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S5 · WALK-IN SETUP (PILIH POLI/DOKTER)
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-walkin_setup" class="screen" style="padding:16px;">
+    <div class="w-full bg-white rounded-[2rem] shadow-2xl overflow-hidden flex" style="max-width:1100px;height:calc(100vh - 108px);max-height:580px;">
+      <div class="shrink-0 w-[260px] bg-gradient-to-b from-[#0A2E52] via-[#0D3660] to-[#1A5FA8] flex flex-col p-6">
+        <div class="flex flex-col items-center text-center gap-3 pt-1">
+          <div class="w-20 h-20 bg-white/15 rounded-full flex items-center justify-center border-4 border-white/20 shadow-xl">
+            <i data-lucide="user" class="w-10 h-10 text-white"></i>
+          </div>
+          <div>
+            <span id="walkin-patient-badge" class="text-[10px] font-black uppercase tracking-widest text-[#D4A54A]">Pasien Walk-In</span>
+            <h3 id="walkin-patient-name" class="font-black text-lg text-white leading-tight uppercase mt-1">ANTON SYAHPUTRA</h3>
+            <p id="walkin-patient-rm" class="font-mono text-xs text-white/60 mt-1">RM: 00-20-111</p>
+          </div>
+        </div>
+        <div class="border-t border-white/10 my-4"></div>
+        <div class="flex flex-col gap-3 flex-1 text-left">
+          <button onclick="switchTab('poli')" id="sum-poli-card" class="bg-white/10 rounded-2xl p-3.5 border border-white/10 text-left hover:bg-white/20 transition-all">
+            <p id="summary-poli" class="text-white font-bold text-xs leading-snug truncate">Pilih Poli...</p>
+          </button>
+          <button onclick="chosenPoli && switchTab('dokter')" id="sum-dokter-card" class="bg-white/10 rounded-2xl p-3.5 border border-white/10 text-left hover:bg-white/20 transition-all">
+            <p id="summary-dokter" class="text-white font-bold text-xs leading-snug truncate">Pilih Dokter...</p>
+          </button>
+        </div>
+        <div class="mt-auto pt-4">
+          <button onclick="go('checkin')" class="w-full py-4 rounded-2xl bg-white/10 text-white font-black text-sm hover:bg-white/20 transition-colors flex items-center justify-center gap-2 border border-white/10">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i> Batal
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 flex flex-col min-w-0 overflow-hidden bg-[#F8FAFC]">
+        <div class="shrink-0 px-6 pt-4 pb-0 flex items-end gap-1 bg-white border-b border-gray-100">
+          <button id="tab-poli" onclick="switchTab('poli')" class="flex items-center gap-2.5 px-5 py-3 rounded-t-2xl font-black text-sm transition-all border-b-2 border-[#1A5FA8]">1. Poliklinik</button>
+          <button id="tab-dokter" onclick="switchTab('dokter')" disabled class="flex items-center gap-2.5 px-5 py-3 rounded-t-2xl font-black text-sm transition-all border-b-2 border-transparent">2. Dokter</button>
+        </div>
+        <div id="walkin-list" class="flex-1 px-6 py-4 grid grid-cols-2 gap-3 content-start overflow-y-auto"></div>
+        <div class="shrink-0 px-6 py-4 border-t border-gray-100 bg-white flex items-center justify-between">
+          <button onclick="handleWalkinSubmit()" id="btn-walkin" class="py-4 px-8 rounded-2xl bg-[#1A5FA8] text-white font-black text-sm shadow-lg opacity-40 pointer-events-none transition-all ml-auto">
+            Cetak Antrean
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S6 · LOADING
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-loading" class="screen gap-5 text-center">
+    <div class="w-24 h-24 rounded-full border-[7px] border-[#E8F2FF] border-t-[#1A5FA8] spin shadow-lg"></div>
+    <div>
+      <h2 class="font-black text-3xl text-[#0A2E52]">Mohon Tunggu...</h2>
+      <p class="text-gray-400 text-sm uppercase tracking-widest mt-1">Memproses &amp; Mencetak Karcis</p>
+    </div>
+  </div>
+
+  <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+       S7 · SUCCESS
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+  <div id="s-success" class="screen">
+    <div class="w-full max-w-sm bg-white rounded-[2rem] shadow-2xl overflow-hidden pop-in flex flex-col" style="max-height:calc(100vh - 108px);">
+      <div class="bg-[#16A34A] px-7 py-6 text-center shrink-0">
+        <div class="w-16 h-16 bg-white/25 rounded-full flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="check" class="w-9 h-9 text-white"></i>
+        </div>
+        <h2 class="font-black text-2xl text-white">Pendaftaran Berhasil!</h2>
+        <p class="text-white/80 text-sm mt-1">Karcis sedang dicetak — ambil di slot bawah mesin</p>
+      </div>
+      <div class="relative mx-6 my-5 shrink-0">
+        <div class="ticket relative bg-[#F8FAFC] border-2 border-dashed border-gray-300 rounded-2xl p-5 font-mono overflow-hidden text-center">
+            <p id="ticket-title" class="text-[10px] font-black uppercase tracking-widest text-gray-400">Nomor Antrean</p>
+            <h1 id="ticket-number" class="text-6xl font-black text-[#0A2E52] my-2 leading-none">A-042</h1>
+            <span id="ticket-label" class="text-[10px] font-black bg-[#0A2E52] text-white px-4 py-1 rounded uppercase tracking-widest inline-block">POLI MATA</span>
+            <hr class="my-3 border-gray-200">
+            <div class="text-xs text-left">
+              <div class="flex justify-between text-slate-800"><span class="text-gray-400">Nama</span><span id="ticket-name" class="font-bold">Hendra S.</span></div>
+              <div class="flex justify-between text-slate-800 mt-1" id="ticket-rm-wrap"><span class="text-gray-400">No. RM</span><span id="ticket-rm" class="font-bold">00-10-994</span></div>
+              <div class="flex justify-between text-slate-800 mt-1"><span class="text-gray-400">Waktu</span><span id="ticket-time" class="font-medium">10:00</span></div>
+            </div>
+        </div>
+      </div>
+      <div class="px-6 pb-6 flex flex-col gap-2.5 shrink-0 text-center">
+        <p class="text-xs text-gray-400 mb-2">Reset otomatis dalam <span id="auto-n" class="font-black text-[#1A5FA8]">15</span> detik</p>
+        <button onclick="go('home')" class="w-full py-4 bg-[#0A2E52] text-white rounded-2xl font-black text-base shadow-xl hover:bg-black transition-colors tap">
+          Selesai — Kembali ke Awal
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer class="bg-[#0A2E52] text-white/30 px-8 py-2.5 flex items-center justify-between text-[10px] shrink-0 border-t border-white/5">
+  <span>© 2026 ALMODULA Ecosystem · Health-Tech Division</span>
+  <div class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3 h-3 text-[#D4A54A]"></i><span>Tersertifikasi Kemenkes RI</span></div>
+</footer>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-[100] max-w-[90vw] w-max px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold">
+  <i id="toast-ico" data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+  <span id="toast-txt">—</span>
+</div>
+
+<script>
+/* ── Data & Konstanta ── */
+const POLI_DATA=[
+  {id:1,name:'Poli Mata',           sub:'Pediatrik · Vitreoretina',  icon:'eye'},
+  {id:2,name:'Poli Penyakit Dalam', sub:'Hepatologi · Ginjal',      icon:'activity'},
+];
+const DOKTER_DATA={
+  'Poli Mata':[{nama:'dr. Amara Putri, Sp.M', sub:'Oftalmologi', jam:'10:00 – 16:00'}],
+  'Poli Penyakit Dalam':[{nama:'dr. Siti Aminah, Sp.PD', sub:'Penyakit Dalam',jam:'08:00 – 14:00'}]
+};
+const STEPS_META={
+  home: {pct:0,crumb:[]}, new_choice: {pct:25,crumb:['Pasien Baru']}, new_qr: {pct:50,crumb:['Pasien Baru','Scan QR']},
+  checkin: {pct:25,crumb:['Check-In Pasien Lama']}, confirm_visit: {pct:75,crumb:['Konfirmasi']},
+  walkin_setup: {pct:60,crumb:['Pilih Layanan']}, loading: {pct:90,crumb:[]}, success: {pct:100,crumb:[]},
+};
+
+let numVal='', chosenPoli='', chosenDokter='';
+let walkinTab='poli', walkinPage=0; const PER=4;
+let idleTimer=null, idleN=60, autoTimer=null;
+let html5Qrcode = null; // Direct API reference
+let isScanningVideo = false;
+let isProcessingScan = false;
+
+// --- DYNAMIC DATABASE LOGIC (Local Storage) ---
+function addQueueToStorage(name, rm, poli, typeContext) {
+    let queue = JSON.parse(localStorage.getItem('almodula_queue')) || [];
+    let prefix = typeContext === 'almodula' ? 'B' : typeContext === 'referral' ? 'R' : 'A';
+    if (typeContext === 'new') prefix = 'B'; // Pasien baru ke loket pendaftaran B
+    
+    let existing = queue.filter(q => q.id.startsWith(prefix));
+    let nextNum = existing.length > 0 ? Math.max(...existing.map(q => parseInt(q.id.split('-')[1]))) + 1 : Math.floor(Math.random() * 5) + 1;
+    let id = `${prefix}-${String(nextNum).padStart(3, '0')}`;
+    
+    let newItem = {
+        id: id, 
+        name: name, 
+        rm: rm, 
+        poli: poli, 
+        typeContext: typeContext, 
+        status: 'waiting', 
+        time: new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})
+    };
+    
+    queue.push(newItem);
+    localStorage.setItem('almodula_queue', JSON.stringify(queue));
+    return id;
+}
+
+/* ── Navigation ── */
+function go(sid){
+  clearInterval(autoTimer);
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const t=document.getElementById('s-'+sid);
+  if(t) t.classList.add('active');
+
+  const m=STEPS_META[sid]||{pct:0,crumb:[]};
+  document.getElementById('pbar').style.width=m.pct+'%';
+
+  if(sid==='home'){resetGlobal();stopIdle();}
+  else{resetIdleTimer();startIdle();}
+  
+  if(sid==='new_qr')  playSound('snd-scan');
+  if(sid==='success') {playSound('snd-ok');startAutoReset();}
+  
+  if(sid==='checkin') { 
+      initCheckin(); 
+      setTimeout(() => { startQRScanner(); }, 300);
+  } else {
+      stopQRScanner();
+  }
+  
+  lucide.createIcons();
+}
+
+function resetGlobal(){numVal='';chosenPoli='';chosenDokter='';walkinTab='poli';walkinPage=0;isProcessingScan=false;}
+
+function startIdle(){
+  stopIdle(); idleN=60; syncIdleUI();
+  document.getElementById('idle-ind').classList.remove('hidden');
+  idleTimer=setInterval(()=>{
+    idleN--;syncIdleUI();
+    if(idleN<=0){stopIdle();go('home');showToast('Sesi berakhir.','info');}
+  },1000);
+  ['click','touchstart'].forEach(e=>document.addEventListener(e,resetIdleTimer,{passive:true}));
+}
+function stopIdle(){ clearInterval(idleTimer);idleTimer=null; document.getElementById('idle-ind').classList.add('hidden'); }
+function resetIdleTimer(){idleN=60;syncIdleUI();}
+function syncIdleUI(){ const r=document.getElementById('idle-ring'),n=document.getElementById('idle-n'); if(r) r.style.strokeDashoffset=94.2*(1-idleN/60); if(n) n.textContent=idleN; }
+
+function startAutoReset(){
+  let n=15;const el=document.getElementById('auto-n'); if(el) el.textContent=n;
+  clearInterval(autoTimer);
+  autoTimer=setInterval(()=>{n--;if(el)el.textContent=n;if(n<=0){clearInterval(autoTimer);go('home');}},1000);
+}
+
+function playSound(id){try{const a=document.getElementById(id);if(a){a.currentTime=0;a.play().catch(()=>{});}}catch(e){}}
+
+function showToast(msg,type='error'){
+  clearTimeout(toastTO);
+  const t=document.getElementById('toast'),txt=document.getElementById('toast-txt'),ico=document.getElementById('toast-ico');
+  if(!t) return;
+  txt.textContent=msg;
+  t.className=`fixed bottom-14 left-1/2 -translate-x-1/2 z-[200] max-w-[90vw] w-max px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold ${type==='error'?'bg-red-600 text-white':type==='success'?'bg-[#16A34A] text-white':'bg-[#0A2E52] text-white'}`;
+  ico.setAttribute('data-lucide',type==='error'?'alert-triangle':type==='success'?'check-circle':'info');
+  lucide.createIcons({nodes:[ico]});
+  t.classList.add('show');
+  toastTO=setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+/* ── NUMPAD & CHECKIN ── */
+function buildNumpad(){
+  const g=document.getElementById('numpad-grid');if(!g) return;
+  ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(k=>{
+    const b=document.createElement('button');
+    b.textContent=k; b.className=`nk w-full rounded-2xl font-black text-2xl flex items-center justify-center h-14 shadow-sm ${k==='C'?'bg-red-50 text-red-500':k==='⌫'?'bg-orange-50 text-orange-500':'bg-[#EFF4FA] text-[#0A2E52] border-b-4 border-[#D4E5F5]'}`;
+    b.addEventListener('click',()=>onNum(k)); g.appendChild(b);
+  });
+}
+
+function initCheckin(){ numVal=''; _renderInpDOM(); enableSearch(false); }
+
+function onNum(k){
+  playSound('snd-tap');
+  if(k==='C') numVal=''; else if(k==='⌫') numVal=numVal.slice(0,-1); else if(numVal.length<16) numVal+=k;
+  _renderInpDOM(); enableSearch(numVal.length>=3); resetIdleTimer();
+}
+
+function _renderInpDOM(){
+  const ph=document.getElementById('inp-ph'), val=document.getElementById('inp-val'), wrap=document.getElementById('inp-wrap'), chip=document.getElementById('detect-chip');
+  if(!val) return;
+  if(!numVal){
+    ph.style.opacity='1'; val.textContent=''; wrap.style.borderColor='transparent'; val.classList.remove('caret');
+    if(chip) chip.classList.add('hidden');
+    return;
+  }
+  ph.style.opacity='0'; val.textContent=numVal; wrap.style.borderColor='#1A5FA8'; val.classList.add('caret');
+}
+
+function enableSearch(on){
+  const b=document.getElementById('btn-search');if(!b) return;
+  b.disabled=!on; b.className=`flex-[2] py-4 rounded-2xl bg-[#1A5FA8] text-white font-black text-sm shadow-lg flex items-center justify-center gap-2 transition-all ${on?'':'opacity-40 pointer-events-none'}`;
+}
+
+function processCheckin(){
+  if(!numVal) return;
+  go('loading');
+  setTimeout(()=>{
+    if(numVal.includes('ALM-TOKEN')) {
+       // SKENARIO 1: Pasien Scan ALMODULA Pass (Pasien dari Ekosistem)
+       document.getElementById('walkin-patient-name').innerText = "HENDRA SETIAWAN";
+       document.getElementById('walkin-patient-rm').innerText = "Terverifikasi ALMODULA";
+       document.getElementById('walkin-patient-badge').innerText = "ALMODULA PASS";
+       showToast("ALMODULA Pass Diterima. Silakan pilih layanan.", "success");
+       go('walkin_setup');
+    } else if(numVal.includes('BKG')) {
+       // SKENARIO 2: Pasien Scan E-Ticket (Sudah Booking Online)
+       document.getElementById('booking-badge').classList.remove('hidden');
+       go('confirm_visit');
+    } else if(numVal.length >= 10 || numVal === '1111') {
+       // SKENARIO 3: Input Manual NIK / RM (Walk-in Biasa Tanpa HP)
+       document.getElementById('walkin-patient-name').innerText = "PASIEN BARU";
+       document.getElementById('walkin-patient-rm').innerText = "Penyelesaian di Loket";
+       document.getElementById('walkin-patient-badge').innerText = "WALK-IN MANUAL";
+       go('walkin_setup');
+    } else {
+       go('confirm_visit');
+    }
+  },1200);
+}
+
+/* ══════════════════════════ KAMERA / QR SCANNER ══════════════════════════ */
+function startQRScanner() {
+    if (!html5Qrcode) {
+        html5Qrcode = new Html5Qrcode("reader");
+    }
+    
+    if (isScanningVideo) return;
+
+    const config = { fps: 10 }; 
+    
+    html5Qrcode.start(
+        { facingMode: "environment" }, 
+        config,
+        onScanSuccess,
+        onScanFailure
+    ).then(() => {
+        isScanningVideo = true;
+    }).catch(err => {
+        console.log("Kamera tidak tersedia atau diblokir.", err);
+        showToast("Izin kamera diperlukan untuk Auto-Scan.", "info");
+    });
+}
+
+function stopQRScanner() {
+    if(html5Qrcode && isScanningVideo) {
+        html5Qrcode.stop().then(() => {
+            html5Qrcode.clear();
+            isScanningVideo = false;
+        }).catch(err => console.log("Gagal stop scanner", err));
+    }
+}
+
+function onScanSuccess(decodedText, decodedResult) {
+    if (isProcessingScan) return; // Cegah scan ganda secara beruntun
+    isProcessingScan = true;
+
+    playSound('snd-scan');
+    showToast("E-Ticket Terdeteksi!", "success");
+    
+    stopQRScanner();
+    
+    numVal = decodedText; 
+    _renderInpDOM();
+    enableSearch(true);
+    
+    setTimeout(() => { 
+        processCheckin(); 
+        isProcessingScan = false;
+    }, 1000);
+}
+
+function onScanFailure(error) {
+    // Akan dipanggil berulang kali selama kamera membaca objek yang bukan QR. Abaikan.
+}
+
+/* ══════════════════════════ WALK-IN & PRINT ══════════════════════════ */
+function initWalkin(){ chosenPoli='';chosenDokter='';walkinTab='poli';walkinPage=0; syncSummary();enableWalkinBtn(false); setTabState('poli'); renderWalkinList(); }
+function switchTab(tab){ if(tab==='dokter'&&!chosenPoli) return; walkinTab=tab; walkinPage=0; setTabState(tab); renderWalkinList(); }
+function setTabState(active){
+  const tp=document.getElementById('tab-poli'), td=document.getElementById('tab-dokter');
+  if(tp) tp.className=`flex items-center gap-2.5 px-5 py-3 rounded-t-2xl font-black text-sm transition-all ${active==='poli'?'border-b-[3px] border-[#1A5FA8] text-[#1A5FA8]':'text-gray-400'}`;
+  if(td){
+    td.className=`flex items-center gap-2.5 px-5 py-3 rounded-t-2xl font-black text-sm transition-all ${active==='dokter'?'border-b-[3px] border-[#1A5FA8] text-[#1A5FA8]':chosenPoli?'text-gray-400':'text-gray-300 opacity-50'}`;
+    td.disabled = !chosenPoli && active!=='dokter';
+  }
+}
+function handleWalkinSearch(){ walkinPage=0; renderWalkinList(); }
+function renderWalkinList(){
+  const grid=document.getElementById('walkin-list');if(!grid) return;
+  const src=walkinTab==='poli'?POLI_DATA:(DOKTER_DATA[chosenPoli]||[]);
+  grid.innerHTML='';
+  src.forEach(item=>{
+    const isSel=walkinTab==='poli'?item.name===chosenPoli:item.nama===chosenDokter;
+    const btn=document.createElement('button');
+    btn.className=`li text-left p-4 bg-white border-2 border-gray-100 rounded-2xl hover:border-[#1A5FA8] flex gap-3 shadow-sm ${isSel?'border-[#1A5FA8] bg-[#E8F2FF]':''}`;
+    if(walkinTab==='poli'){
+      btn.onclick=()=>selectPoli(item.name);
+      btn.innerHTML=`<div class="flex-1"><span class="font-black text-sm text-[#0A2E52] block">${item.name}</span><span class="text-[10px] font-bold text-[#1A5FA8] block">${item.sub}</span></div>`;
+    } else {
+      btn.onclick=()=>selectDokter(item.nama);
+      btn.innerHTML=`<div class="flex-1"><span class="font-black text-sm text-[#0A2E52] block">${item.nama}</span><span class="text-[10px] text-gray-500 block">${item.jam}</span></div>`;
+    }
+    grid.appendChild(btn);
+  });
+}
+function selectPoli(name){ chosenPoli=name; chosenDokter=''; syncSummary(); enableWalkinBtn(false); setTimeout(()=>switchTab('dokter'),200); }
+function selectDokter(nama){ chosenDokter=nama; syncSummary(); enableWalkinBtn(true); renderWalkinList(); }
+function syncSummary(){
+  const sp=document.getElementById('summary-poli'),sd=document.getElementById('summary-dokter');
+  if(sp) sp.textContent=chosenPoli||'Belum dipilih'; if(sd) sd.textContent=chosenDokter||'Belum dipilih';
+}
+function enableWalkinBtn(on){
+  const b=document.getElementById('btn-walkin');if(!b) return;
+  b.className=`py-4 px-8 rounded-2xl bg-[#1A5FA8] text-white font-black text-sm shadow-lg ml-auto transition-all ${on?'':'opacity-40 pointer-events-none'}`;
+}
+
+function handleWalkinSubmit(){ 
+  go('loading'); 
+  setTimeout(()=>{
+    const namaPasien = document.getElementById('walkin-patient-name').innerText;
+    const rmInfo = document.getElementById('walkin-patient-rm').innerText;
+    const isAlmodula = numVal.includes('ALM-TOKEN');
+    const typeCtx = isAlmodula ? 'almodula' : 'old';
+    
+    // Simpan antrean ke local storage (koneksi ke resepsionis)
+    const ticketCode = addQueueToStorage(namaPasien, rmInfo, chosenPoli, typeCtx);
+    
+    updateTicket(namaPasien, rmInfo, chosenPoli, isAlmodula ? 'ALMODULA PASS' : 'WALK-IN (KIOSK)', ticketCode);
+    go('success');
+  },1500); 
+}
+
+function confirmPrint(n,r,p){ 
+    go('loading'); 
+    setTimeout(()=>{
+        // Simpan antrean ke local storage (koneksi ke resepsionis)
+        let id = addQueueToStorage(n, r, p, 'old');
+        
+        updateTicket(n,r,p,'ONLINE BOOKING', id);
+        go('success');
+    },1500); 
+}
+
+function processNewPatient(){ 
+    go('loading'); 
+    setTimeout(()=>{
+        // Simpan antrean ke local storage (koneksi ke resepsionis)
+        let id = addQueueToStorage('PASIEN BARU', '-', 'LOKET PENDAFTARAN', 'new');
+        
+        updateTicket('PASIEN BARU','-','LOKET PENDAFTARAN','ANTREAN LOKET', id);
+        go('success');
+    },1500); 
+}
+
+function processRujukanLoket(){ 
+    go('loading'); 
+    setTimeout(()=>{
+        // Simpan antrean ke local storage (koneksi ke resepsionis)
+        let id = addQueueToStorage('PASIEN RUJUKAN', '-', 'VALIDASI BPJS', 'referral');
+        
+        updateTicket('PASIEN RUJUKAN','-','VALIDASI BPJS','ANTREAN LOKET', id);
+        go('success');
+    },1500); 
+}
+
+function updateTicket(name,rm,poli,title,num){
+  const now=new Date();
+  document.getElementById('ticket-name').textContent=name;
+  document.getElementById('ticket-rm').textContent=rm||'—';
+  document.getElementById('ticket-label').textContent=poli.toUpperCase();
+  document.getElementById('ticket-title').textContent=title;
+  document.getElementById('ticket-number').textContent=num;
+  document.getElementById('ticket-time').textContent=`${now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}`;
+}
+
+function updateClock(){
+  const now=new Date();
+  const te=document.getElementById('live-time'),de=document.getElementById('live-date');
+  if(te) te.textContent=now.toLocaleTimeString('id-ID',{hour12:false});
+  if(de) de.textContent=now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+
+let toastTO = null;
+
+document.addEventListener('DOMContentLoaded',()=>{
+  lucide.createIcons(); setInterval(updateClock,1000); updateClock(); buildNumpad(); go('home');
+});
+</script>
+</body>
+</html>

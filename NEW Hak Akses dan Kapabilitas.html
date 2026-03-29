@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - Role & Capability Management</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',  // Primary Blue
+                            dark: '#01315F',     // Dark Blue
+                            gold: '#CFA766',     // Secondary Gold
+                            surface: '#F3F4F6',  // Lighter Surface
+                            error: '#B00020',    // Error Red
+                            success: '#10B981',  // Success Green
+                            warning: '#F59E0B',  // Warning Orange
+                            white: '#FFFFFF'     // Background Pure White
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 10px rgba(0, 0, 0, 0.03)',
+                        'hover': '0 10px 30px rgba(35, 95, 148, 0.10)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Memastikan html dan body full height tanpa scroll window utama */
+        html, body {
+            height: 100%;
+            overflow: hidden; 
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 20px; }
+        
+        /* Modern iOS-Style Toggle */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+        }
+
+        .switch input { 
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e2e8f0; /* slate-200 */
+            transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 34px;
+            border: 1px solid #cbd5e1; /* slate-300 */
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 2px;
+            bottom: 2px;
+            background-color: white;
+            transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        /* ACTIVE STATE: GREEN (#10B981) - KEEPING THIS AS REQUESTED */
+        input:checked + .slider {
+            background-color: #10B981; 
+            border-color: #10B981;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+        
+        /* Focus state for accessibility */
+        input:focus + .slider {
+            box-shadow: 0 0 1px #10B981;
+        }
+
+        /* Card Active State: BLUE THEME (REVERTED) */
+        .cap-card.active {
+            border-color: #235F94;
+            background-color: #EFF6FF; /* Blue-50 */
+        }
+        .cap-card.active .icon-box {
+            background-color: #235F94;
+            color: white;
+        }
+        .cap-card.active h4 {
+            color: #235F94;
+        }
+
+        /* Accordion Styles */
+        .accordion-content {
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            max-height: 0;
+            opacity: 0;
+            overflow: hidden;
+        }
+        .accordion-content.open {
+            max-height: 2000px; 
+            opacity: 1;
+        }
+        .chevron-icon {
+            transition: transform 0.3s ease;
+        }
+        .chevron-icon.rotate {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="bg-satu-surface font-body text-gray-700 flex flex-col">
+
+    <!-- 1. HEADER (Fixed Height, No Shrink) -->
+    <header class="bg-satu-dark text-white shadow-md z-50 shrink-0 h-16 flex items-center px-6 justify-between">
+        <div class="flex items-center gap-3">
+            <img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="h-9 w-auto object-contain rounded-lg bg-white/10 p-1">
+            <div class="flex flex-col">
+                <span class="font-display font-bold text-lg tracking-wider leading-none text-white">SATUMATA</span>
+                <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Access Control</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="w-8 h-8 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold text-xs">AD</div>
+        </div>
+    </header>
+
+    <!-- 2. MAIN LAYOUT (Fills remaining height) -->
+    <div class="flex flex-1 overflow-hidden h-full">
+        
+        <!-- SIDEBAR: ROLE LIST (Fixed Width, Internal Scroll) -->
+        <aside class="w-80 bg-white border-r border-gray-200 flex flex-col z-20 shadow-lg shrink-0 h-full">
+            <div class="p-5 border-b border-gray-100 shrink-0">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-display font-bold text-lg text-satu-dark">Daftar Role</h2>
+                    <button id="add-role-btn" class="flex items-center gap-2 px-4 py-2 bg-satu-primary text-white text-xs font-bold rounded-lg hover:bg-satu-dark transition-all shadow-md hover:shadow-lg transform active:scale-95" title="Buat Role Baru">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        Tambah Role
+                    </button>
+                </div>
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    <input type="text" placeholder="Cari Role..." class="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all">
+                </div>
+            </div>
+            
+            <!-- Scrollable Role List -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-3 space-y-1" id="role-list-container">
+                <!-- Roles injected here -->
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT: CAPABILITY MATRIX (Flexible, Internal Scroll) -->
+        <main class="flex-1 flex flex-col relative bg-gray-50/50 h-full min-w-0">
+            
+            <!-- Context Header (Fixed at top of main) -->
+            <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                <!-- Left Side: Title & Description -->
+                <div>
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wide">Mengedit Hak Akses</span>
+                    <h1 class="font-display font-bold text-3xl text-satu-dark mt-1" id="target-role-name">...</h1>
+                    <p class="text-sm text-gray-500 mt-1 line-clamp-1" id="target-role-desc">...</p>
+                </div>
+                
+                <!-- Right Side: Stats & Tools -->
+                <div class="flex items-center gap-6">
+                    <!-- Stats Group -->
+                    <div class="flex items-center gap-4">
+                         <div class="flex gap-2">
+                            <!-- REVERTED TO BLUE THEME -->
+                            <div class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-md text-xs font-medium border border-blue-100">
+                                <i data-lucide="check-circle" class="w-3 h-3"></i> Aktif
+                            </div>
+                             <div class="flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-md text-xs font-medium border border-gray-200">
+                                <i data-lucide="circle" class="w-3 h-3"></i> Non-Aktif
+                            </div>
+                        </div>
+                        <div class="h-8 w-px bg-gray-200"></div>
+                        <div class="text-right">
+                            <p class="text-xs text-gray-500">Kapabilitas Aktif</p>
+                            <p class="text-2xl font-bold text-satu-primary leading-none" id="active-cap-count">0</p>
+                        </div>
+                    </div>
+
+                    <!-- View Switcher (Moved to Far Right) -->
+                    <div class="pl-4 border-l border-gray-200">
+                        <div class="flex bg-gray-100 rounded-lg p-1">
+                            <button onclick="setViewMode('grid')" id="btn-grid" class="p-1.5 rounded-md transition-all text-gray-500 hover:text-satu-primary" title="Tampilan Grid">
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="setViewMode('list')" id="btn-list" class="p-1.5 rounded-md transition-all text-gray-500 hover:text-satu-primary" title="Tampilan Accordion List">
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Capability Grid -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-8 pb-32" id="capability-grid-container">
+                <!-- Groups and Cards injected here -->
+            </div>
+
+            <!-- Sticky Bottom Action Bar -->
+            <div class="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] flex justify-between items-center z-30">
+                <div class="flex items-center gap-2 text-sm text-gray-500">
+                    <i data-lucide="info" class="w-4 h-4 text-satu-primary"></i>
+                    <span>Perubahan disimpan sementara. Klik simpan untuk menerapkan ke database.</span>
+                </div>
+                <div class="flex gap-3">
+                    <button class="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 font-bold text-sm rounded-xl hover:bg-gray-50 transition-all">Reset</button>
+                    <button id="save-role-btn" class="px-8 py-2.5 bg-satu-primary hover:bg-satu-dark text-white font-bold text-sm rounded-xl transition-all shadow-lg hover:shadow-blue-500/30 flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL: ADD ROLE (Centered with Flex) -->
+    <div id="add-role-modal" class="hidden relative z-[60]" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="fixed inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity"></div>
+        <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 w-full max-w-lg border border-gray-100">
+                    <div class="px-6 py-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-display font-bold text-satu-dark">Buat Role Baru</h3>
+                            <button onclick="closeModal('add-role-modal')" class="text-gray-400 hover:text-gray-600 transition-colors">
+                                <i data-lucide="x" class="w-6 h-6"></i>
+                            </button>
+                        </div>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Nama Role</label>
+                                <input type="text" id="new-role-name" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all" placeholder="Contoh: Kepala Poli Anak">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Deskripsi</label>
+                                <textarea id="new-role-desc" rows="3" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all" placeholder="Jelaskan cakupan akses role ini..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 px-6 py-4 flex flex-row-reverse gap-3">
+                        <button id="save-new-role-btn" class="w-full sm:w-auto px-6 py-2.5 bg-satu-primary text-white font-bold text-sm rounded-xl hover:bg-satu-dark transition-all disabled:opacity-50 disabled:cursor-not-allowed">Buat Role</button>
+                        <button onclick="closeModal('add-role-modal')" class="w-full sm:w-auto px-6 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold text-sm rounded-xl hover:bg-gray-50 transition-all">Batal</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CUSTOMIZE PERMISSIONS (Centered with Flex & Scroll Fix) -->
+    <div id="customize-modal" class="hidden relative z-[60]" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <!-- Background -->
+        <div class="fixed inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity" aria-hidden="true"></div>
+
+        <!-- Layout Container -->
+        <div class="fixed inset-0 z-10 w-screen overflow-hidden">
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0 h-full">
+                <!-- Modal Panel -->
+                <div class="relative transform overflow-hidden rounded-2xl bg-white text-left shadow-xl transition-all sm:my-8 w-full max-w-2xl border border-gray-100 flex flex-col max-h-[85vh]">
+                    
+                    <!-- Header (Fixed) -->
+                    <div class="px-6 py-5 border-b border-gray-100 flex justify-between items-center bg-gray-50 shrink-0">
+                        <div>
+                            <h3 class="text-lg font-display font-bold text-satu-dark" id="customize-modal-title">Sesuaikan Akses</h3>
+                            <p class="text-xs text-gray-500 mt-1">Checklist tindakan spesifik yang diizinkan.</p>
+                        </div>
+                        <button onclick="closeModal('customize-modal')" class="text-gray-400 hover:text-gray-600 p-1 rounded-full hover:bg-gray-200 transition-colors">
+                            <i data-lucide="x" class="w-6 h-6"></i>
+                        </button>
+                    </div>
+                    
+                    <!-- Body (Scrollable) -->
+                    <div class="flex-1 overflow-y-auto custom-scroll p-6 bg-white" id="customize-modal-body">
+                        <!-- Content injected here -->
+                    </div>
+
+                    <!-- Footer (Fixed) -->
+                    <div class="px-6 py-4 border-t border-gray-100 bg-white flex justify-end gap-3 z-10 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] shrink-0">
+                        <button onclick="closeModal('customize-modal')" class="px-5 py-2.5 text-gray-500 font-bold text-sm hover:text-gray-700 transition-colors">Batal</button>
+                        <button id="save-override-btn" class="px-6 py-2.5 bg-satu-gold hover:bg-yellow-500 text-satu-dark font-bold text-sm rounded-xl transition-all shadow-md">Simpan Penyesuaian</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-24 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl bg-satu-dark text-white border-l-4 border-satu-gold max-w-sm">
+        <i id="toast-icon" data-lucide="check-circle" class="text-satu-gold"></i>
+        <div>
+            <h4 class="font-bold text-sm">Notifikasi</h4>
+            <p id="toast-message" class="text-xs text-white/80 mt-0.5">Operation successful.</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA (UPDATED WITH DEEP ANALYSIS FROM SOURCE FILES) ---
+        const permissionActions = [
+            { id: 'view', name: 'Lihat Data' }, 
+            { id: 'create', name: 'Input Baru' }, 
+            { id: 'edit', name: 'Ubah Data' }, 
+            { id: 'delete', name: 'Hapus' },
+            { id: 'sign', name: 'Tanda Tangan (e-Sign)' }, 
+            { id: 'print', name: 'Cetak / Unduh' }, 
+            { id: 'process', name: 'Proses Transaksi' },
+            { id: 'manage', name: 'Kelola (Admin)' }, 
+            { id: 'access_dashboard', name: 'Akses Dashboard' }, 
+            { id: 'upload', name: 'Upload Dokumen' },
+            { id: 'config', name: 'Konfigurasi Sistem' }, 
+            { id: 'verify', name: 'Verifikasi / Approval' }, 
+            { id: 'sync', name: 'Sinkronisasi API' },
+            { id: 'activate', name: 'Aktivasi Modul' }, 
+            { id: 'broadcast', name: 'Broadcast Pesan' },
+            { id: 'reply', name: 'Balas Tiket' }
+        ];
+
+        const allModules = {
+            // --- SUPER ADMIN & ECOSYSTEM (from Dashboard Super Admin) ---
+            ecosystem_control: { name: 'Ecosystem Control Center', relevantActions: ['view', 'manage', 'config'] },
+            broadcast_system: { name: 'Sistem Broadcast', relevantActions: ['create', 'broadcast'] },
+            approval_stream: { name: 'Approval (Dokter/Faskes)', relevantActions: ['view', 'verify', 'delete'] },
+            churn_risk: { name: 'Analisa Churn Risk', relevantActions: ['view', 'process'] },
+            system_health: { name: 'Monitoring Kesehatan Sistem', relevantActions: ['view', 'config'] },
+            global_tickets: { name: 'Ticket Support Global', relevantActions: ['view', 'manage', 'reply'] },
+            global_billing: { name: 'Manajemen Tagihan Global', relevantActions: ['view', 'manage', 'verify'] },
+            module_mapping: { name: 'Manajemen Modul (Mapping)', relevantActions: ['view', 'config', 'manage'] },
+
+            // --- ONBOARDING & SETUP (from SSO Setup) ---
+            kyc_data: { name: 'Data KYC (SIP/STR/Legal)', relevantActions: ['view', 'upload', 'verify'] },
+            tech_setup: { name: 'Setup Teknis (Bridging/SatuSehat)', relevantActions: ['config', 'sync', 'verify'] },
+
+            // --- FASKES OPS (from SSO Faskes) ---
+            registration: { name: 'Pendaftaran & Antrian', relevantActions: ['view', 'create', 'edit', 'manage'] },
+            bed_management: { name: 'Manajemen Bed (Ranap)', relevantActions: ['view', 'manage', 'update'] },
+            bpjs_vclaim: { name: 'BPJS V-Claim & SEP', relevantActions: ['view', 'create', 'process', 'sync'] },
+            pharmacy_inventory: { name: 'Farmasi & Inventori', relevantActions: ['view', 'create', 'manage', 'process'] },
+            cashier_billing: { name: 'Kasir & Tagihan Klinik', relevantActions: ['view', 'create', 'process', 'print'] },
+            medical_support: { name: 'Penunjang (Lab/Rad)', relevantActions: ['view', 'create', 'process'] },
+
+            // --- DOKTER & KLINIS (from Dashboard Dokter) ---
+            emr_core: { name: 'EMR Core (SOAP)', relevantActions: ['view', 'create', 'edit', 'sign'] },
+            emr_history: { name: 'Riwayat Medis Pasien', relevantActions: ['view', 'print'] },
+            
+            // --- ADD-ONS & MARKETPLACE (Specific Modules) ---
+            addon_praktek_mandiri: { name: 'Modul Praktek Mandiri', relevantActions: ['view', 'manage', 'config', 'activate'] },
+            addon_netralog_uveitis: { name: 'NetraLog: Registry Uveitis', relevantActions: ['view', 'create', 'edit', 'activate'] },
+            addon_netralog_ulkus: { name: 'NetraLog: Registry Ulkus', relevantActions: ['view', 'create', 'edit', 'activate'] },
+            addon_netralog_fundus: { name: 'NetraLog: Registry Fundus', relevantActions: ['view', 'upload', 'edit', 'activate'] },
+            addon_ai_retina: { name: 'AI Diagnostik Retina', relevantActions: ['view', 'process', 'activate'] },
+            addon_dicom: { name: 'DICOM Viewer Pro', relevantActions: ['view', 'manage', 'activate'] },
+            addon_webinar: { name: 'Webinar & CME', relevantActions: ['view', 'create', 'activate'] },
+            personal_finance: { name: 'Keuangan Pribadi (Jasa Medis)', relevantActions: ['view', 'print'] }
+        };
+
+        const availableCapabilities = [
+            {
+                category: 'Super Admin & Control Tower',
+                icon: 'shield-alert',
+                capabilities: [
+                    { id: 'cap_ecosystem_ops', name: 'Operasional Ekosistem', description: 'Kontrol penuh atas kesehatan sistem, broadcast, dan konfigurasi global.', modules: ['ecosystem_control', 'broadcast_system', 'system_health', 'module_mapping'] },
+                    { id: 'cap_global_verification', name: 'Global Verification', description: 'Hak akses untuk memverifikasi pendaftaran dokter dan faskes baru.', modules: ['approval_stream', 'kyc_data'] },
+                    { id: 'cap_global_support', name: 'Global Support & Finance', description: 'Menangani tiket support level tinggi dan tagihan global.', modules: ['global_tickets', 'global_billing', 'churn_risk'] }
+                ]
+            },
+            {
+                category: 'Manajemen Faskes (RS/Klinik)',
+                icon: 'building',
+                capabilities: [
+                    { id: 'cap_faskes_ops', name: 'Operasional Faskes', description: 'Pendaftaran, antrian, dan manajemen pasien harian.', modules: ['registration'] },
+                    { id: 'cap_faskes_medical_support', name: 'Pelayanan Medis Penunjang', description: 'Akses ke manajemen bed, farmasi, dan penunjang.', modules: ['bed_management', 'pharmacy_inventory', 'medical_support'] },
+                    { id: 'cap_faskes_insurance', name: 'Asuransi & BPJS', description: 'Pengelolaan klaim BPJS V-Claim dan bridging.', modules: ['bpjs_vclaim'] },
+                    { id: 'cap_faskes_finance', name: 'Keuangan Klinik', description: 'Kasir dan penagihan institusi.', modules: ['cashier_billing'] },
+                    { id: 'cap_faskes_tech', name: 'IT Implementator', description: 'Konfigurasi teknis bridging SatuSehat dan BPJS di level faskes.', modules: ['tech_setup'] }
+                ]
+            },
+            {
+                category: 'Klinis & Profesional (Dokter)',
+                icon: 'stethoscope',
+                capabilities: [
+                    { id: 'cap_doctor_core', name: 'Akses Klinis Utama', description: 'Akses EMR standar, SOAP, dan riwayat pasien.', modules: ['emr_core', 'emr_history'] },
+                    { id: 'cap_doctor_personal', name: 'Manajemen Profesional', description: 'Akses ke dashboard kinerja pribadi dan pendapatan jasa medis.', modules: ['personal_finance'] }
+                ]
+            },
+            {
+                category: 'Add-Ons & Spesialisasi (Marketplace)',
+                icon: 'shopping-bag',
+                capabilities: [
+                    { 
+                        id: 'cap_addon_netralog', 
+                        name: 'NetraLog Registry Suite', 
+                        description: 'Akses penuh ke suite penelitian (Uveitis, Ulkus, Fundus).', 
+                        modules: ['addon_netralog_uveitis', 'addon_netralog_ulkus', 'addon_netralog_fundus'] 
+                    },
+                    { 
+                        id: 'cap_addon_practice', 
+                        name: 'Modul Praktek Mandiri', 
+                        description: 'Izin mengelola praktik pribadi di luar jam RS.', 
+                        modules: ['addon_praktek_mandiri'] 
+                    },
+                    { 
+                        id: 'cap_addon_advanced_tech', 
+                        name: 'Advanced Diagnostic Tools', 
+                        description: 'Akses teknologi tinggi seperti AI Retina dan DICOM Viewer.', 
+                        modules: ['addon_ai_retina', 'addon_dicom'] 
+                    },
+                    { 
+                        id: 'cap_addon_edu', 
+                        name: 'Edukasi & Webinar', 
+                        description: 'Akses membuat atau mengikuti webinar CME.', 
+                        modules: ['addon_webinar'] 
+                    }
+                ]
+            }
+        ];
+
+        const allCapabilities = availableCapabilities.flatMap(c => c.capabilities);
+
+        // --- UPDATED ROLES (Specific & Granular) ---
+        let roles = [
+            { id: 1, name: 'Super Administrator', description: 'Pemilik sistem (System Owner). Akses penuh ke Control Tower.', userCount: 2, capabilities: ['cap_ecosystem_ops', 'cap_global_verification', 'cap_global_support'], customPermissions: {} },
+            { id: 2, name: 'Tim Verifikator (SSO)', description: 'Khusus memvalidasi dokumen KYC dokter & faskes baru.', userCount: 4, capabilities: ['cap_global_verification'], customPermissions: {} },
+            { id: 3, name: 'Dokter Mata (Sp.M)', description: 'Akses medis penuh + Hak eksklusif fitur Marketplace Add-ons.', userCount: 142, capabilities: ['cap_doctor_core', 'cap_doctor_personal', 'cap_addon_netralog', 'cap_addon_practice', 'cap_addon_advanced_tech', 'cap_addon_edu'], customPermissions: {} },
+            { id: 4, name: 'Dokter Residen (PPDS)', description: 'Akses medis dasar & riset terbatas. Butuh supervisi untuk tindakan.', userCount: 35, capabilities: ['cap_doctor_core', 'cap_addon_netralog'], customPermissions: {} },
+            { id: 5, name: 'Admin Faskes (Manajerial)', description: 'Mengelola operasional RS/Klinik, Bed, dan Farmasi.', userCount: 15, capabilities: ['cap_faskes_ops', 'cap_faskes_medical_support', 'cap_faskes_finance'], customPermissions: {} },
+            { id: 6, name: 'Tim Casemix & Asuransi', description: 'Fokus pada klaim BPJS V-Claim dan bridging.', userCount: 8, capabilities: ['cap_faskes_insurance'], customPermissions: {} },
+            { id: 7, name: 'IT Implementator Faskes', description: 'Teknisi yang mengatur bridging SatuSehat & BPJS di faskes.', userCount: 5, capabilities: ['cap_faskes_tech'], customPermissions: {} }
+        ];
+
+        let selectedRole = roles[0];
+        let currentEditingCapability = null;
+        let viewMode = 'grid'; // Default view mode
+        let activeAccordionIndices = new Set(); // State untuk menyimpan index accordion yang terbuka
+
+        // --- 2. RENDER LOGIC ---
+
+        const getPermissionsFromModules = (moduleIds) => moduleIds.flatMap(moduleId => allModules[moduleId]?.relevantActions?.map(action => `${moduleId}.${action}`) || []);
+
+        const renderAll = () => {
+            renderSidebar();
+            renderMainContent();
+            updateHeader();
+            updateViewButtons();
+        };
+
+        const updateViewButtons = () => {
+            const btnGrid = document.getElementById('btn-grid');
+            const btnList = document.getElementById('btn-list');
+            if(viewMode === 'grid') {
+                btnGrid.classList.add('bg-white', 'shadow-sm', 'text-satu-primary');
+                btnList.classList.remove('bg-white', 'shadow-sm', 'text-satu-primary');
+            } else {
+                btnList.classList.add('bg-white', 'shadow-sm', 'text-satu-primary');
+                btnGrid.classList.remove('bg-white', 'shadow-sm', 'text-satu-primary');
+            }
+        };
+
+        const setViewMode = (mode) => {
+            viewMode = mode;
+            renderAll();
+        };
+
+        const updateHeader = () => {
+            document.getElementById('target-role-name').innerText = selectedRole.name;
+            document.getElementById('target-role-desc').innerText = selectedRole.description;
+            document.getElementById('active-cap-count').innerText = selectedRole.capabilities.length;
+        };
+
+        const renderSidebar = () => {
+            const container = document.getElementById('role-list-container');
+            container.innerHTML = '';
+            roles.forEach(role => {
+                const isActive = selectedRole.id === role.id;
+                const div = document.createElement('div');
+                div.className = `group flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all ${isActive ? 'bg-blue-50 border border-blue-100 shadow-sm' : 'hover:bg-gray-50 border border-transparent'}`;
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${isActive ? 'bg-satu-primary text-white' : 'bg-gray-200 text-gray-500'}">
+                            ${role.name.substring(0,2).toUpperCase()}
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold ${isActive ? 'text-satu-primary' : 'text-gray-700'}">${role.name}</h4>
+                            <p class="text-[10px] text-gray-500">${role.userCount} User</p>
+                        </div>
+                    </div>
+                `;
+                div.onclick = () => { 
+                    selectedRole = {...role}; 
+                    activeAccordionIndices.clear(); // Reset accordion saat ganti role
+                    renderAll(); 
+                };
+                container.appendChild(div);
+            });
+            lucide.createIcons();
+        };
+
+        const renderMainContent = () => {
+            const container = document.getElementById('capability-grid-container');
+            container.innerHTML = '';
+
+            availableCapabilities.forEach((group, index) => {
+                // Determine active count for badge
+                const activeInGroup = group.capabilities.filter(c => selectedRole.capabilities.includes(c.id)).length;
+                const badgeColor = activeInGroup > 0 ? 'bg-satu-primary text-white' : 'bg-gray-200 text-gray-500';
+
+                if (viewMode === 'grid') {
+                    // --- GRID VIEW ---
+                    const groupWrapper = document.createElement('div');
+                    groupWrapper.className = "mb-10";
+                    
+                    groupWrapper.innerHTML = `
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="p-2 bg-white rounded-lg shadow-sm border border-gray-100 text-satu-primary">
+                                <i data-lucide="${group.icon}" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="font-display font-bold text-lg text-gray-800">${group.category}</h3>
+                            <div class="h-px flex-1 bg-gray-200 ml-4"></div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+                    `;
+
+                    const grid = groupWrapper.querySelector('.grid');
+                    renderCapabilities(group.capabilities, grid, 'grid');
+                    container.appendChild(groupWrapper);
+
+                } else {
+                    // --- ACCORDION LIST VIEW ---
+                    // Cek apakah accordion ini sedang terbuka
+                    const isOpen = activeAccordionIndices.has(index);
+
+                    const accordionItem = document.createElement('div');
+                    accordionItem.className = "bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-4 transition-all";
+                    
+                    const header = document.createElement('div');
+                    header.className = "flex justify-between items-center p-4 cursor-pointer hover:bg-gray-50 transition-colors";
+                    header.onclick = () => toggleAccordion(index);
+
+                    header.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="${group.icon}" class="w-5 h-5 text-gray-400"></i>
+                            <h3 class="font-bold text-gray-800 text-sm">${group.category}</h3>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeColor}">${activeInGroup} Aktif</span>
+                        </div>
+                        <i data-lucide="chevron-down" class="chevron-icon w-5 h-5 text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate' : ''}" id="chevron-${index}"></i>
+                    `;
+
+                    const body = document.createElement('div');
+                    body.id = `accordion-body-${index}`;
+                    // Tambahkan class 'open' jika statusnya terbuka
+                    body.className = `accordion-content bg-gray-50 border-t border-gray-100 ${isOpen ? 'open' : ''}`;
+                    
+                    // Render list inside accordion body
+                    const listContainer = document.createElement('div');
+                    listContainer.className = "p-2 space-y-2";
+                    renderCapabilities(group.capabilities, listContainer, 'list');
+                    
+                    body.appendChild(listContainer);
+                    accordionItem.appendChild(header);
+                    accordionItem.appendChild(body);
+                    container.appendChild(accordionItem);
+                }
+            });
+            lucide.createIcons();
+        };
+
+        // Helper to render capabilities (cards or rows)
+        const renderCapabilities = (capabilities, container, mode) => {
+            capabilities.forEach(cap => {
+                const isActive = selectedRole.capabilities.includes(cap.id);
+                const isCustomized = selectedRole.customPermissions && selectedRole.customPermissions[cap.id];
+                const card = document.createElement('div');
+
+                if (mode === 'grid') {
+                    // REVERTED TO BLUE THEME
+                    card.className = `cap-card relative bg-white border rounded-xl p-5 transition-all duration-200 shadow-sm hover:shadow-md ${isActive ? 'active border-satu-primary bg-blue-50' : 'border-gray-200'}`;
+                    card.innerHTML = `
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="icon-box w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${isActive ? 'bg-satu-primary text-white' : 'bg-gray-100 text-gray-400'}">
+                                <i data-lucide="shield" class="w-5 h-5"></i>
+                            </div>
+                            <div class="flex items-center">
+                                <label class="switch" onclick="event.preventDefault(); event.stopPropagation(); toggleCapability('${cap.id}');">
+                                    <input type="checkbox" ${isActive ? 'checked' : ''}>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <h4 class="font-bold text-gray-800 text-sm mb-1 ${isActive ? 'text-satu-primary' : ''}">${cap.name}</h4>
+                        <p class="text-xs text-gray-500 leading-relaxed h-10 overflow-hidden">${cap.description}</p>
+                        <div class="mt-4 pt-3 border-t border-dashed ${isActive ? 'border-blue-200' : 'border-gray-100'} flex justify-between items-center">
+                            <div class="flex gap-1">
+                                <span class="text-[10px] bg-white border border-gray-200 px-2 py-0.5 rounded text-gray-500">${cap.modules.length} Modul</span>
+                            </div>
+                            ${isActive ? `<button class="customize-btn text-[10px] font-bold text-satu-primary hover:text-satu-dark flex items-center gap-1"><i data-lucide="settings-2" class="w-3 h-3"></i> ${isCustomized ? 'Customized' : 'Customize'}</button>` : '<span class="text-[10px] text-gray-300">Non-Aktif</span>'}
+                        </div>
+                    `;
+                } else {
+                    // List Item (Row) - REVERTED TO BLUE THEME
+                    card.className = `flex justify-between items-center p-3 rounded-lg bg-white border border-gray-200 hover:shadow-sm transition-all ${isActive ? 'border-l-4 border-l-satu-primary bg-blue-50' : ''}`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-4 flex-1">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors shrink-0 ${isActive ? 'bg-satu-primary text-white' : 'bg-gray-100 text-gray-400'}">
+                                <i data-lucide="shield" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-gray-800 text-sm ${isActive ? 'text-satu-primary' : ''}">${cap.name}</h4>
+                                <p class="text-xs text-gray-500 line-clamp-1 hidden sm:block">${cap.description}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 shrink-0">
+                            ${isActive ? `<button class="customize-btn text-[10px] font-bold text-satu-primary hover:text-satu-dark flex items-center gap-1 mr-2"><i data-lucide="settings-2" class="w-3 h-3"></i> Customize</button>` : ''}
+                            <div class="flex items-center">
+                                <label class="switch" onclick="event.preventDefault(); event.stopPropagation(); toggleCapability('${cap.id}');">
+                                    <input type="checkbox" ${isActive ? 'checked' : ''}>
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                // Bind customize button
+                const custBtn = card.querySelector('.customize-btn');
+                if(custBtn) {
+                    custBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        openCustomizeModal(cap);
+                    };
+                }
+                container.appendChild(card);
+            });
+        };
+
+        const toggleAccordion = (index) => {
+            const body = document.getElementById(`accordion-body-${index}`);
+            const icon = document.getElementById(`chevron-${index}`);
+            
+            // Update state logic
+            if (activeAccordionIndices.has(index)) {
+                activeAccordionIndices.delete(index); // Hapus dari state
+                body.classList.remove('open');
+                icon.classList.remove('rotate');
+            } else {
+                activeAccordionIndices.add(index); // Tambah ke state
+                body.classList.add('open');
+                icon.classList.add('rotate');
+            }
+        };
+
+        const toggleCapability = (capId) => {
+            if (selectedRole.capabilities.includes(capId)) {
+                // Remove
+                selectedRole.capabilities = selectedRole.capabilities.filter(id => id !== capId);
+                if (selectedRole.customPermissions) delete selectedRole.customPermissions[capId];
+            } else {
+                // Add
+                selectedRole.capabilities.push(capId);
+            }
+            renderMainContent(); 
+            updateHeader();
+        };
+
+        // --- 3. MODAL LOGIC ---
+        const openModal = (id) => document.getElementById(id).classList.remove('hidden');
+        const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+        window.closeModal = closeModal;
+
+        // Customize Permissions Logic
+        const openCustomizeModal = (capability) => {
+            currentEditingCapability = capability;
+            const modalBody = document.getElementById('customize-modal-body');
+            modalBody.innerHTML = '';
+            
+            const rolePermissions = getRolePermissions(selectedRole);
+            const capabilityPermissions = new Set(getPermissionsFromModules(capability.modules));
+            const hasCustomization = selectedRole.customPermissions && selectedRole.customPermissions[capability.id];
+            
+            const permissionsForThisCapInRole = new Set([...rolePermissions].filter(p => capabilityPermissions.has(p)));
+
+            modalBody.innerHTML = `
+                <div class="bg-blue-50 p-4 rounded-xl mb-6 flex items-start gap-3 border border-blue-100">
+                    <div class="bg-white p-2 rounded-lg text-satu-primary shadow-sm">
+                        <i data-lucide="shield" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-satu-dark text-sm">${capability.name}</h4>
+                        <p class="text-xs text-gray-500 mt-1">${capability.description}</p>
+                    </div>
+                </div>
+            `;
+
+            const grid = document.createElement('div');
+            grid.className = "grid grid-cols-1 gap-6";
+
+            capability.modules.map(id => ({ id, ...allModules[id] })).forEach(module => {
+                if (!module || !module.relevantActions) return;
+
+                const moduleBlock = document.createElement('div');
+                moduleBlock.innerHTML = `
+                    <h5 class="font-bold text-xs text-gray-400 uppercase tracking-wider mb-3 pb-1 border-b border-gray-100">${module.name}</h5>
+                    <div class="grid grid-cols-2 gap-y-3 gap-x-4">
+                        ${module.relevantActions.map(actionId => {
+                            const permission = `${module.id}.${actionId}`;
+                            const actionName = permissionActions.find(pa => pa.id === actionId)?.name || actionId;
+                            const isChecked = hasCustomization ? permissionsForThisCapInRole.has(permission) : true;
+                            
+                            return `
+                                <label class="flex items-center gap-2 cursor-pointer group">
+                                    <div class="relative flex items-center">
+                                        <input type="checkbox" data-permission="${permission}" class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-gray-300 shadow-sm transition-all checked:border-satu-primary checked:bg-satu-primary hover:border-satu-primary/50" ${isChecked ? 'checked' : ''}>
+                                        <i data-lucide="check" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 text-white opacity-0 peer-checked:opacity-100 pointer-events-none"></i>
+                                    </div>
+                                    <span class="text-xs text-gray-600 font-medium group-hover:text-satu-primary transition-colors">${actionName}</span>
+                                </label>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                grid.appendChild(moduleBlock);
+            });
+
+            modalBody.appendChild(grid);
+            openModal('customize-modal');
+            lucide.createIcons();
+        };
+
+        const getRolePermissions = (role) => {
+            if (!role) return new Set();
+            const basePermissions = new Set(role.capabilities.flatMap(capId => getPermissionsFromModules(allCapabilities.find(c => c.id === capId)?.modules || [])));
+            Object.entries(role.customPermissions || {}).forEach(([capId, customPerms]) => {
+                if (role.capabilities.includes(capId)) {
+                    const defaultCapPerms = getPermissionsFromModules(allCapabilities.find(c => c.id === capId)?.modules || []);
+                    defaultCapPerms.forEach(p => basePermissions.delete(p));
+                    customPerms.forEach(p => basePermissions.add(p));
+                }
+            });
+            return basePermissions;
+        };
+
+        document.getElementById('save-override-btn').onclick = () => {
+            const checkboxes = document.querySelectorAll('#customize-modal-body input[type="checkbox"]:checked');
+            const newPerms = Array.from(checkboxes).map(cb => cb.dataset.permission);
+            if (!selectedRole.customPermissions) selectedRole.customPermissions = {};
+            selectedRole.customPermissions[currentEditingCapability.id] = newPerms;
+            closeModal('customize-modal');
+            renderMainContent(); 
+            showToast('Kustomisasi izin berhasil disimpan', 'success');
+        };
+
+        // --- 4. GLOBAL HANDLERS ---
+        document.getElementById('add-role-btn').onclick = () => {
+            document.getElementById('new-role-name').value = '';
+            document.getElementById('new-role-desc').value = '';
+            openModal('add-role-modal');
+        };
+
+        document.getElementById('save-new-role-btn').onclick = () => {
+            const name = document.getElementById('new-role-name').value;
+            const desc = document.getElementById('new-role-desc').value;
+            if(name) {
+                const newRole = { id: Date.now(), name, description: desc, userCount: 0, capabilities: [], customPermissions: {} };
+                roles.push(newRole);
+                selectedRole = {...newRole};
+                closeModal('add-role-modal');
+                renderAll();
+                showToast('Role baru berhasil dibuat', 'success');
+            }
+        };
+
+        document.getElementById('save-role-btn').onclick = () => {
+            const idx = roles.findIndex(r => r.id === selectedRole.id);
+            if(idx !== -1) roles[idx] = {...selectedRole};
+            showToast('Perubahan berhasil disimpan ke database', 'success');
+        };
+
+        const showToast = (msg, type) => {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.className = "fixed bottom-24 right-6 transform transition-all duration-300 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl border-l-4 max-w-sm bg-satu-dark text-white border-satu-success translate-y-0 opacity-100";
+            setTimeout(() => { toast.classList.add('translate-y-24', 'opacity-0'); }, 3000);
+        };
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+
+    </script>
+</body>
+</html>

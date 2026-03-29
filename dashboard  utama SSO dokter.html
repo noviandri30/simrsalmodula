@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - Doctor Professional Hub</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',  // Primary Blue
+                            dark: '#01315F',     // Dark Blue
+                            gold: '#CFA766',     // Secondary Gold
+                            surface: '#F8F9FA',  // Surface Off-White
+                            error: '#B00020',    // Error Red
+                            success: '#10B981',  // Success Green
+                            warning: '#F59E0B',  // Warning Orange
+                            white: '#FFFFFF'     // Background Pure White
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 4px 20px rgba(35, 95, 148, 0.08)',
+                        'hover': '0 10px 25px rgba(35, 95, 148, 0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi halus */
+        .module-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .module-card:hover { transform: translateY(-4px); }
+        
+        /* Glass Effect */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* Modal Animation */
+        .modal { transition: opacity 0.25s ease; }
+        body.modal-active { overflow: hidden; }
+
+        /* Toggle Switch Customization (Hidden but kept for reference if needed) */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #10B981;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #10B981;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Success Animation */
+        @keyframes scaleIn {
+            0% { transform: scale(0); opacity: 0; }
+            80% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-scale-in { animation: scaleIn 0.5s ease-out forwards; }
+
+        /* Pulse Highlight for Promo */
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(207, 167, 102, 0.7); border-color: #CFA766; }
+            70% { box-shadow: 0 0 0 10px rgba(207, 167, 102, 0); border-color: #CFA766; }
+            100% { box-shadow: 0 0 0 0 rgba(207, 167, 102, 0); }
+        }
+        .highlight-card {
+            animation: pulse-border 2s infinite;
+            border: 2px solid #CFA766 !important;
+        }
+        
+        /* Button Hover State for Active Modules */
+        .btn-active-toggle:hover {
+            background-color: #DC2626 !important; /* Red-600 */
+            border-color: #DC2626 !important;
+        }
+        .btn-active-toggle:hover span {
+            display: none;
+        }
+        .btn-active-toggle:hover::after {
+            content: "Nonaktifkan";
+            display: inline-block;
+        }
+    </style>
+</head>
+<body class="bg-satu-surface min-h-screen font-body text-gray-700 flex flex-col">
+
+    <!-- 1. HEADER / TOP BAR -->
+    <header class="bg-satu-dark text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showDashboard()">
+                <!-- Logo Image Container -->
+                <div class="bg-white rounded-lg p-1.5 flex items-center justify-center shadow-sm">
+                    <img src="https://rajonet.com/wp-content/uploads/2026/01/SATUMATA-1.png" alt="Satumata Logo" class="h-6 w-auto">
+                </div>
+                <!-- Text -->
+                <div class="flex flex-col">
+                    <span class="font-display font-bold text-lg tracking-wider leading-none text-white">Satumata</span>
+                    <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Professional Hub</span>
+                </div>
+            </div>
+
+            <!-- Profile & Search -->
+            <div class="flex items-center gap-6">
+                <!-- Global Search -->
+                <div class="hidden md:flex items-center bg-white/10 rounded-full px-4 py-1.5 border border-white/10 w-64 focus-within:w-80 transition-all">
+                    <svg class="w-4 h-4 text-white/60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" placeholder="Cari Pasien (Semua Lokasi)..." class="bg-transparent border-none focus:outline-none text-sm text-white ml-2 w-full placeholder-white/40">
+                </div>
+
+                <!-- Profile -->
+                <div class="relative" id="profile-container">
+                    <button onclick="toggleDropdown()" class="flex items-center gap-3 hover:bg-white/10 p-2 rounded-lg transition-colors focus:outline-none">
+                        <div class="text-right hidden sm:block">
+                            <p class="font-display font-bold text-sm leading-tight">Dr. Handoko, Sp.M(K)</p>
+                            <p class="text-[10px] text-satu-gold font-bold tracking-wide">3 LOKASI AKTIF</p>
+                        </div>
+                        <div class="w-10 h-10 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold font-display shadow-sm overflow-hidden">
+                             <img src="https://ui-avatars.com/api/?name=Handoko+Sentosa&background=CFA766&color=01315F&bold=true" class="w-full h-full object-cover" alt="Dr Profile">
+                        </div>
+                    </button>
+                    <!-- Dropdown -->
+                    <div id="profile-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-2 hidden z-50">
+                        <div class="px-4 py-3 border-b border-gray-100">
+                            <p class="text-xs text-gray-500">Status Akun</p>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 mt-1">Verified Professional</span>
+                        </div>
+                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Profil Saya</a>
+                        <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Pengaturan Akun</a>
+                        <div class="border-t border-gray-100 my-1"></div>
+                        <a href="#" class="block px-4 py-2 text-sm text-satu-error hover:bg-red-50">Keluar</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- === VIEW 1: MAIN DASHBOARD === -->
+    <div id="dashboard-view" class="transition-opacity duration-300">
+        <main class="flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+
+            <!-- 2. HERO: EXECUTIVE SUMMARY (Option 1 Style) -->
+            <div class="relative bg-gradient-to-br from-satu-dark to-satu-primary rounded-3xl p-8 text-white shadow-xl overflow-hidden">
+                <!-- Background Pattern -->
+                <div class="absolute right-0 top-0 w-64 h-64 bg-white/5 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                <div class="absolute left-0 bottom-0 w-40 h-40 bg-satu-gold/10 rounded-full blur-2xl -ml-10 -mb-10"></div>
+                
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+                    <div class="flex-1">
+                        <span class="text-blue-200 text-lg font-light mb-1 block">Selamat Pagi,</span>
+                        <h1 class="font-display font-bold text-3xl tracking-wide">Dr. Handoko, Sp.M(K)</h1>
+                        <p class="text-blue-100/80 text-sm mt-2 max-w-lg">Ringkasan aktivitas profesional dan agenda praktik Anda hari ini.</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-4 min-w-[140px] flex flex-col items-center text-center">
+                            <span class="text-blue-200 text-xs font-bold uppercase tracking-wider mb-1">Total Pasien</span>
+                            <span class="text-3xl font-bold font-display">42</span>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/10 rounded-2xl p-4 min-w-[140px] flex flex-col items-center text-center">
+                            <span class="text-blue-200 text-xs font-bold uppercase tracking-wider mb-1">Tindakan</span>
+                            <span class="text-3xl font-bold font-display text-white">8</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROMO BANNER (Between Hero and Main Grid) -->
+            <div id="promo-praktek-mandiri-card" class="w-full bg-gradient-to-r from-green-50 to-emerald-50 rounded-2xl border border-green-200 p-6 relative overflow-hidden shadow-sm hover:shadow-md transition-all">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-green-200/20 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="flex items-center gap-5">
+                        <div class="p-3 bg-white rounded-xl text-green-600 shadow-sm shrink-0">
+                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <h3 class="font-display font-bold text-gray-800 text-lg">Belum Punya Praktek Mandiri?</h3>
+                                <span class="px-2 py-0.5 bg-green-600 text-white text-[10px] font-bold rounded uppercase tracking-wide animate-pulse">PROMO</span>
+                            </div>
+                            <p class="text-sm text-gray-600">Maksimalkan pendapatan dan kebebasan profesional Anda dengan membuka praktek mandiri bersama SATUMATA.</p>
+                        </div>
+                    </div>
+                    <button onclick="highlightAddOn('praktek_mandiri')" class="whitespace-nowrap px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded-xl transition-colors shadow-md flex items-center gap-2">
+                        Buka Sekarang
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. MAIN LAYOUT GRID (3/12 LEFT, 9/12 RIGHT) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+                <!-- LEFT COLUMN: CALENDAR & BILLING -->
+                <div class="lg:col-span-3 space-y-6">
+                    <!-- Calendar Widget -->
+                    <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-display font-bold text-sm text-satu-dark flex items-center gap-2">
+                                <svg class="w-4 h-4 text-satu-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                Kalender
+                            </h3>
+                            <div class="flex items-center gap-1 bg-gray-50 rounded-lg px-1 py-0.5">
+                                <button onclick="changeMonth(-1)" class="p-1 hover:bg-white hover:shadow-sm rounded text-gray-500 transition-all text-xs">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                                </button>
+                                <span id="currentMonthLabel" class="text-[10px] font-bold text-satu-dark w-16 text-center">Okt 2026</span>
+                                <button onclick="changeMonth(1)" class="p-1 hover:bg-white hover:shadow-sm rounded text-gray-500 transition-all text-xs">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-7 gap-1 text-center mb-2">
+                            <div class="text-[9px] font-bold text-gray-400">M</div>
+                            <div class="text-[9px] font-bold text-gray-400">S</div>
+                            <div class="text-[9px] font-bold text-gray-400">S</div>
+                            <div class="text-[9px] font-bold text-gray-400">R</div>
+                            <div class="text-[9px] font-bold text-gray-400">K</div>
+                            <div class="text-[9px] font-bold text-gray-400">J</div>
+                            <div class="text-[9px] font-bold text-gray-400">S</div>
+                        </div>
+                        <div id="calendarGrid" class="grid grid-cols-7 gap-1 text-center text-xs mb-4">
+                            <!-- Dates injected here -->
+                        </div>
+                        <div class="pt-2 border-t border-gray-100">
+                            <p id="selectedDateText" class="text-xs font-bold text-satu-dark mb-3">Jadwal: 12 Oktober 2026</p>
+                            <div id="scheduleContainer" class="space-y-3 max-h-[200px] overflow-y-auto no-scrollbar pr-1">
+                                <!-- Schedules injected here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WIDGET TAGIHAN & LANGGANAN -->
+                    <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-display font-bold text-sm text-satu-dark flex items-center gap-2">
+                                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Tagihan & Langganan
+                            </h3>
+                            <button onclick="openBillingModal()" class="text-[10px] font-bold text-satu-primary hover:underline">Lihat Semua</button>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <!-- Tagihan 1: Praktek Mandiri (Pending) -->
+                            <div class="p-3 rounded-xl bg-orange-50 border border-orange-100 relative group">
+                                <div class="flex justify-between items-start mb-1">
+                                    <p class="text-[10px] font-bold text-orange-700 uppercase tracking-wide">Jatuh Tempo</p>
+                                    <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+                                </div>
+                                <h4 class="text-xs font-bold text-gray-800 mb-0.5">Modul Praktek Mandiri</h4>
+                                <p class="text-[10px] text-gray-500 mb-2">Periode: Nov 2026</p>
+                                <div class="flex justify-between items-center pt-2 border-t border-orange-200/50">
+                                    <p class="text-xs font-bold text-satu-dark">Rp 150.000</p>
+                                    <button class="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-bold rounded-lg transition-colors">Bayar</button>
+                                </div>
+                            </div>
+
+                            <!-- Tagihan 2: Registry Uveitis (Lunas) -->
+                            <div class="p-3 rounded-xl bg-gray-50 border border-gray-200 group opacity-80 hover:opacity-100 transition-opacity">
+                                <div class="flex justify-between items-start mb-1">
+                                    <p class="text-[10px] font-bold text-green-600 uppercase tracking-wide flex items-center gap-1">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                        Aktif
+                                    </p>
+                                </div>
+                                <h4 class="text-xs font-bold text-gray-700 mb-0.5">Modul Registry Uveitis</h4>
+                                <p class="text-[10px] text-gray-500 mb-2">Exp: 15 Des 2026</p>
+                                <div class="flex justify-between items-center pt-2 border-t border-gray-200">
+                                    <p class="text-xs font-bold text-gray-500">Rp 250.000</p>
+                                    <span class="text-[10px] text-green-600 font-medium">Lunas</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN: WORKLOAD & MODULES (9/12) -->
+                <div class="lg:col-span-9 space-y-8">
+                    <!-- Workload Distribution (UPDATED: NO BUTTONS) -->
+                    <div>
+                        <h2 class="font-display font-bold text-xl text-satu-dark mb-4">Sebaran Pasien Hari Ini</h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- RS -->
+                            <div class="bg-white rounded-xl p-5 shadow-sm border border-blue-100 hover:border-blue-300 transition-all group relative overflow-hidden">
+                                <div class="absolute top-0 right-0 w-20 h-20 bg-blue-50 rounded-bl-full -mr-4 -mt-4"></div>
+                                <div class="relative z-10">
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-xs">RS</div>
+                                        <h3 class="font-bold text-gray-800 text-sm">RS Sehat Sentosa</h3>
+                                    </div>
+                                    <div class="flex justify-between items-end">
+                                        <div>
+                                            <p class="text-3xl font-display font-bold text-satu-primary">19</p>
+                                            <p class="text-[10px] text-gray-500 uppercase tracking-wide">Pasien Terdaftar</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-bold text-gray-800">5 Ops</p>
+                                            <p class="text-[10px] text-gray-500">Tindakan</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Klinik -->
+                            <div class="bg-white rounded-xl p-5 shadow-sm border border-yellow-100 hover:border-yellow-300 transition-all group relative overflow-hidden">
+                                <div class="absolute top-0 right-0 w-20 h-20 bg-yellow-50 rounded-bl-full -mr-4 -mt-4"></div>
+                                <div class="relative z-10">
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 rounded-lg bg-yellow-100 text-yellow-700 flex items-center justify-center font-bold text-xs">KL</div>
+                                        <h3 class="font-bold text-gray-800 text-sm">Klinik Mata Utama</h3>
+                                    </div>
+                                    <div class="flex justify-between items-end">
+                                        <div>
+                                            <p class="text-3xl font-display font-bold text-satu-gold">15</p>
+                                            <p class="text-[10px] text-gray-500 uppercase tracking-wide">Pasien Terdaftar</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm font-bold text-gray-800">2 Ops</p>
+                                            <p class="text-[10px] text-gray-500">Tindakan</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Praktek Mandiri (HIDDEN INITIALLY - ACTIVATED VIA ADD ONS) -->
+                            <div id="card-praktek-mandiri" style="display: none;" class="bg-white rounded-xl p-5 shadow-sm border border-green-100 hover:border-green-300 transition-all group relative overflow-hidden">
+                                <div class="absolute top-0 right-0 w-20 h-20 bg-green-50 rounded-bl-full -mr-4 -mt-4"></div>
+                                <div class="relative z-10">
+                                    <div class="flex items-center gap-3 mb-3">
+                                        <div class="w-8 h-8 rounded-lg bg-green-100 text-green-700 flex items-center justify-center font-bold text-xs">PM</div>
+                                        <h3 class="font-bold text-gray-800 text-sm">Praktek Mandiri</h3>
+                                    </div>
+                                    <div class="flex justify-between items-end">
+                                        <div>
+                                            <p class="text-3xl font-display font-bold text-green-600">8</p>
+                                            <p class="text-[10px] text-gray-500 uppercase tracking-wide">Pasien Terdaftar</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="inline-block px-2 py-1 bg-gray-100 text-gray-500 text-[10px] rounded">Aktif</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- B. Modules -->
+                    <div>
+                        <h2 class="font-display font-bold text-xl text-satu-dark mb-4">Modul Profesional</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+                            
+                            <!-- 1. Pemeriksaan Klinis -->
+                            <button onclick="openFacilityModal('Pemeriksaan Klinis')" class="w-full bg-white rounded-xl border border-gray-200 p-5 hover:border-satu-primary hover:ring-1 hover:ring-satu-primary transition-all group shadow-sm hover:shadow-md text-left">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-satu-primary group-hover:bg-satu-primary group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    </div>
+                                    <span class="px-2 py-1 bg-green-100 text-green-700 text-[10px] font-bold rounded uppercase tracking-wide">Utama</span>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-satu-primary">Pemeriksaan Klinis</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">EMR, Diagnosa & Resep</p>
+                            </button>
+
+                            <!-- 2. Kinerja Professional -->
+                            <a href="#" class="bg-white rounded-xl border border-gray-200 p-5 hover:border-satu-gold hover:ring-1 hover:ring-satu-gold transition-all group shadow-sm hover:shadow-md">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-satu-gold group-hover:bg-satu-gold group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"></path></svg>
+                                    </div>
+                                    <span class="px-2 py-1 bg-gray-100 text-gray-600 text-[10px] font-bold rounded uppercase tracking-wide">Global</span>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-satu-gold">Kinerja Professional</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">Statistik Jasa Medis</p>
+                            </a>
+
+                            <!-- 3. NetraLog Registry -->
+                            <button id="module-netralog-card" style="display: none;" onclick="openDirectModule('NetraLog Registry')" class="w-full bg-white rounded-xl border border-gray-200 p-5 hover:border-indigo-600 hover:ring-1 hover:ring-indigo-600 transition-all group shadow-sm hover:shadow-md text-left">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                                    </div>
+                                    <span class="px-2 py-1 bg-indigo-100 text-indigo-700 text-[10px] font-bold rounded uppercase tracking-wide">Riset</span>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-indigo-600">NetraLog Registry</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">Bank Data Kasus</p>
+                            </button>
+
+                            <!-- 4. Webinar -->
+                            <a href="#" class="bg-white rounded-xl border border-gray-200 p-5 hover:border-rose-500 hover:ring-1 hover:ring-rose-500 transition-all group shadow-sm hover:shadow-md">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-rose-500 group-hover:bg-rose-500 group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    </div>
+                                    <span class="px-2 py-1 bg-rose-100 text-rose-700 text-[10px] font-bold rounded uppercase tracking-wide">Live</span>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-rose-500">Webinar</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">CME & Edukasi Medis</p>
+                            </a>
+
+                            <!-- 5. Billing dan Payment -->
+                            <button onclick="openDirectModule('Billing & Payment')" class="w-full bg-white rounded-xl border border-gray-200 p-5 hover:border-green-600 hover:ring-1 hover:ring-green-600 transition-all group shadow-sm hover:shadow-md text-left">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-green-600 group-hover:bg-green-600 group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                    </div>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-green-600">Billing & Payment</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">Info Jasa Medis & Tagihan</p>
+                            </button>
+
+                            <!-- NEW: Modul Pengaturan Praktek Mandiri -->
+                            <button id="module-praktek-mandiri-card" style="display: none;" onclick="openDirectModule('Pengaturan Praktek Mandiri')" class="w-full bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-500 hover:ring-1 hover:ring-gray-500 transition-all group shadow-sm hover:shadow-md text-left">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-gray-600 group-hover:bg-gray-600 group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    </div>
+                                    <span class="px-2 py-1 bg-gray-100 text-gray-700 text-[10px] font-bold rounded uppercase tracking-wide">Settings</span>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-gray-600">Praktek Mandiri</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">Kelola jadwal & tarif layanan mandiri</p>
+                            </button>
+
+                            <!-- Add Ons Card -->
+                            <button onclick="showAddOns()" class="w-full bg-white rounded-xl border border-gray-200 p-5 hover:border-slate-600 hover:ring-1 hover:ring-slate-600 transition-all group shadow-sm hover:shadow-md text-left">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="p-2.5 bg-satu-surface rounded-lg text-slate-600 group-hover:bg-slate-600 group-hover:text-white transition-colors">
+                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    </div>
+                                    <span class="px-2 py-1 bg-slate-100 text-slate-700 text-[10px] font-bold rounded uppercase tracking-wide">Store</span>
+                                </div>
+                                <h3 class="font-display font-bold text-gray-800 text-sm group-hover:text-slate-600">Marketplace Add Ons</h3>
+                                <p class="text-xs text-gray-500 mt-2 line-clamp-2">Jelajahi & Aktifkan Modul Tambahan</p>
+                            </button>
+
+                        </div>
+                    </div>
+                    
+                    <!-- WIDGET PAPAN INFORMASI (MOVED TO BOTTOM RIGHT COLUMN) -->
+                    <div class="bg-white rounded-2xl p-5 shadow-card border border-gray-100 flex flex-col h-[350px]">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-display font-bold text-sm text-satu-dark flex items-center gap-2">
+                                <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+                                Papan Informasi
+                            </h3>
+                            <!-- Tabs -->
+                            <div class="flex bg-gray-100 rounded-lg p-0.5">
+                                <button onclick="switchInfoTab('lokal')" id="tab-lokal" class="px-2 py-1 text-[10px] font-bold rounded-md bg-white text-satu-primary shadow-sm transition-all">Fasilitas</button>
+                                <button onclick="switchInfoTab('global')" id="tab-global" class="px-2 py-1 text-[10px] font-bold text-gray-500 hover:text-satu-primary transition-all">Satumata</button>
+                            </div>
+                        </div>
+
+                        <!-- Content Area -->
+                        <div class="flex-1 overflow-y-auto no-scrollbar space-y-3 relative">
+                            <!-- Tab: Fasilitas (Default) -->
+                            <div id="info-lokal" class="space-y-3 transition-opacity duration-300">
+                                <!-- Info 1: RS -->
+                                <div class="p-3 rounded-lg bg-blue-50 border border-blue-100 group hover:shadow-sm transition-all cursor-pointer">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-white bg-blue-500 px-1.5 py-0.5 rounded">RS SEHAT</span>
+                                        <span class="text-[9px] text-gray-400">10m lalu</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-gray-800 leading-tight mb-1">Rapat Komite Medis</p>
+                                    <p class="text-[10px] text-gray-600 line-clamp-2">Pembahasan protokol baru penanganan Uveitis di Ruang Rapat Lt. 3.</p>
+                                </div>
+                                <!-- Info 2: Klinik -->
+                                <div class="p-3 rounded-lg bg-yellow-50 border border-yellow-100 group hover:shadow-sm transition-all cursor-pointer">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-white bg-yellow-500 px-1.5 py-0.5 rounded">KLINIK</span>
+                                        <span class="text-[9px] text-gray-400">Kemarin</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-gray-800 leading-tight mb-1">Maintenance Alat OCT</p>
+                                    <p class="text-[10px] text-gray-600 line-clamp-2">Jadwal kalibrasi alat OCT Topcon hari Jumat, 15 Okt. Mohon sesuaikan jadwal pasien.</p>
+                                </div>
+                                <!-- Info 3: Alert -->
+                                <div class="p-3 rounded-lg bg-red-50 border border-red-100 group hover:shadow-sm transition-all cursor-pointer">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded">ADMINISTRASI</span>
+                                        <span class="text-[9px] text-gray-400">Penting</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-gray-800 leading-tight mb-1">SIP Kedaluwarsa</p>
+                                    <p class="text-[10px] text-gray-600 line-clamp-2">SIP Anda di Klinik Utama berakhir dalam 28 hari. Segera perbarui.</p>
+                                </div>
+                            </div>
+
+                            <!-- Tab: Global (Hidden) -->
+                            <div id="info-global" class="space-y-3 hidden transition-opacity duration-300">
+                                 <!-- Item 1 -->
+                                <div class="p-3 rounded-lg bg-indigo-50 border border-indigo-100 group hover:shadow-sm transition-all cursor-pointer">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-indigo-600 uppercase tracking-wider flex items-center gap-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                            Update Sistem
+                                        </span>
+                                        <span class="text-[9px] text-gray-400">Baru Saja</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-gray-800 leading-tight mb-1">Fitur Baru: AI Retina v2.0</p>
+                                    <p class="text-[10px] text-gray-600 line-clamp-2">Peningkatan akurasi deteksi DR hingga 98%. Coba gratis di Add Ons.</p>
+                                </div>
+                                 <!-- Item 2 -->
+                                 <div class="p-3 rounded-lg bg-green-50 border border-green-100 group hover:shadow-sm transition-all cursor-pointer">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-green-600 uppercase tracking-wider">Webinar</span>
+                                        <span class="text-[9px] text-gray-400">2 Hari Lagi</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-gray-800 leading-tight mb-1">Manajemen Praktek Mandiri</p>
+                                    <p class="text-[10px] text-gray-600 line-clamp-2">Tips mengelola keuangan klinik mandiri bersama Dr. Budi, Sp.M.</p>
+                                </div>
+                                <!-- Item 3 -->
+                                <div class="p-3 rounded-lg bg-gray-50 border border-gray-100 group hover:shadow-sm transition-all cursor-pointer">
+                                    <div class="flex justify-between items-start mb-1">
+                                        <span class="text-[9px] font-bold text-gray-500 uppercase tracking-wider">Maintenance</span>
+                                        <span class="text-[9px] text-gray-400">Info</span>
+                                    </div>
+                                    <p class="text-xs font-bold text-gray-800 leading-tight mb-1">Jadwal Maintenance Server</p>
+                                    <p class="text-[10px] text-gray-600 line-clamp-2">Sabtu, 20 Okt pukul 02:00 - 04:00 WIB. Sistem tidak dapat diakses.</p>
+                                </div>
+                            </div>
+
+                        </div>
+                        
+                        <!-- Footer Widget -->
+                        <div class="mt-3 pt-3 border-t border-gray-100 flex justify-between items-center text-[10px] text-gray-400">
+                            <span>*Klik info untuk detail</span>
+                            <button onclick="openInfoModal()" class="hover:text-satu-primary font-bold text-satu-primary transition-colors flex items-center gap-1">
+                                Lihat Semua <span class="text-xs">&rarr;</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- === VIEW 2: ADD ONS CATALOG === -->
+    <div id="addons-view" class="hidden transition-opacity duration-300">
+        <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-end md:items-center gap-4">
+                <div>
+                    <h2 class="font-display font-bold text-2xl text-satu-dark">Add Ons Marketplace</h2>
+                    <p class="text-gray-500 text-sm mt-1">Perluas kapabilitas klinis Anda dengan modul tambahan.</p>
+                </div>
+                <div class="flex bg-white rounded-lg p-1 shadow-sm border border-gray-100" id="filter-container">
+                    <button class="px-4 py-1.5 text-xs font-bold rounded-md bg-satu-dark text-white shadow-sm transition-colors" onclick="filterAddOns('all', this)">Semua</button>
+                    <button class="px-4 py-1.5 text-xs font-bold text-gray-500 hover:text-satu-dark hover:bg-gray-50 rounded-md transition-colors" onclick="filterAddOns('free', this)">Gratis</button>
+                    <button class="px-4 py-1.5 text-xs font-bold text-gray-500 hover:text-satu-dark hover:bg-gray-50 rounded-md transition-colors" onclick="filterAddOns('paid', this)">Berbayar</button>
+                    <button class="px-4 py-1.5 text-xs font-bold text-gray-500 hover:text-satu-dark hover:bg-gray-50 rounded-md transition-colors" onclick="filterAddOns('active', this)">Aktif</button>
+                </div>
+            </div>
+            <div id="addons-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            <div class="flex justify-center mt-12">
+                <button onclick="showDashboard()" class="flex items-center gap-2 px-6 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold rounded-xl transition-all">
+                    &larr; Kembali ke Dashboard
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- FACILITY SELECTION MODAL -->
+    <div id="facility-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity" onclick="closeFacilityModal()"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 m-4 transform transition-all scale-95 opacity-0" id="modal-panel">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h3 class="text-xl font-display font-bold text-satu-dark">Pilih Lokasi Praktik</h3>
+                    <p class="text-xs text-gray-500 mt-1" id="modal-subtitle">Akses modul untuk fasilitas:</p>
+                </div>
+                <button onclick="closeFacilityModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <button class="w-full flex items-center gap-4 p-4 border border-gray-200 rounded-xl hover:border-satu-primary hover:bg-blue-50/50 transition-all group text-left">
+                    <div class="w-10 h-10 bg-blue-100 text-satu-primary rounded-lg flex items-center justify-center font-bold">RS</div>
+                    <div>
+                        <p class="font-bold text-gray-800 group-hover:text-satu-primary">RS Sehat Sentosa</p>
+                        <p class="text-xs text-gray-500">Jl. Kesehatan No. 10</p>
+                    </div>
+                    <svg class="w-5 h-5 text-gray-300 ml-auto group-hover:text-satu-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+                <button class="w-full flex items-center gap-4 p-4 border border-gray-200 rounded-xl hover:border-satu-gold hover:bg-yellow-50/50 transition-all group text-left">
+                    <div class="w-10 h-10 bg-yellow-100 text-satu-gold rounded-lg flex items-center justify-center font-bold">KL</div>
+                    <div>
+                        <p class="font-bold text-gray-800 group-hover:text-satu-gold">Klinik Mata Utama</p>
+                        <p class="text-xs text-gray-500">Jl. Merdeka Barat No. 45</p>
+                    </div>
+                    <svg class="w-5 h-5 text-gray-300 ml-auto group-hover:text-satu-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+                <button class="w-full flex items-center gap-4 p-4 border border-gray-200 rounded-xl hover:border-green-600 hover:bg-green-50/50 transition-all group text-left">
+                    <div class="w-10 h-10 bg-green-100 text-green-600 rounded-lg flex items-center justify-center font-bold">PM</div>
+                    <div>
+                        <p class="font-bold text-gray-800 group-hover:text-green-600">Praktek Mandiri</p>
+                        <p class="text-xs text-gray-500">Ruko Sentra Bisnis Blok A</p>
+                    </div>
+                    <svg class="w-5 h-5 text-gray-300 ml-auto group-hover:text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ACTIVATION CONFIRMATION MODAL -->
+    <div id="activation-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/90 backdrop-blur-sm transition-opacity" onclick="closeActivationModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 m-4 transform transition-all scale-95 opacity-0 text-center" id="activation-panel">
+            <div class="w-12 h-12 bg-blue-50 text-satu-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800" id="activation-title">Konfirmasi Langganan</h3>
+            <p class="text-xs text-gray-500 mt-2" id="activation-desc">Anda akan mengaktifkan modul...</p>
+            
+            <div id="activation-price-section" class="bg-gray-50 rounded-lg p-3 my-4 text-left border border-gray-100 hidden">
+                <div class="mb-3">
+                     <label class="block text-[10px] text-gray-500 uppercase tracking-wide font-bold mb-1">Pilih Durasi</label>
+                     <select id="subscription-duration" onchange="updatePrice()" class="w-full text-xs border-gray-200 rounded-lg py-1.5 focus:ring-satu-primary focus:border-satu-primary">
+                         <option value="monthly">Bulanan</option>
+                         <option value="semester">Semester (6 Bulan)</option>
+                         <option value="yearly">Tahunan (12 Bulan)</option>
+                     </select>
+                </div>
+                
+                <div class="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold">
+                    <span class="text-satu-primary">Total Tagihan</span>
+                    <span class="text-satu-primary" id="modal-module-total">Rp 0</span>
+                </div>
+            </div>
+
+            <p class="text-[10px] text-gray-400 mb-4 text-left">
+                *Modul akan aktif di seluruh fasilitas Anda sebagai Dokter.
+            </p>
+
+            <div class="flex gap-3">
+                <button onclick="closeActivationModal()" class="flex-1 py-2.5 border border-gray-300 text-gray-600 text-xs font-bold rounded-xl hover:bg-gray-50">Batal</button>
+                <button onclick="processActivation()" class="flex-1 py-2.5 bg-satu-primary text-white text-xs font-bold rounded-xl hover:bg-blue-700 shadow-md" id="activation-confirm-btn">Bayar & Aktifkan</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- DEACTIVATION CONFIRMATION MODAL -->
+    <div id="deactivation-modal" class="fixed inset-0 z-[115] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/90 backdrop-blur-sm transition-opacity" onclick="closeDeactivationModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 m-4 transform transition-all scale-95 opacity-0 text-center" id="deactivation-panel">
+            <div class="w-12 h-12 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-lg font-bold text-gray-800">Nonaktifkan Modul?</h3>
+            <p class="text-xs text-gray-500 mt-2">Anda akan menonaktifkan modul <span id="deactivation-module-name" class="font-bold text-satu-dark">Modul Name</span>.</p>
+            
+            <div class="bg-red-50 rounded-lg p-3 my-4 text-left border border-red-100">
+                <p class="text-[10px] text-red-700 leading-relaxed">
+                    <strong>Perhatian:</strong> Akses ke fitur modul ini akan dihentikan sementara. Data Anda tetap tersimpan aman.
+                    <span id="deactivation-paid-note" class="block mt-1 pt-1 border-t border-red-200">Masa langganan Anda masih aktif, Anda dapat mengaktifkannya kembali kapan saja tanpa biaya tambahan.</span>
+                </p>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeDeactivationModal()" class="flex-1 py-2.5 border border-gray-300 text-gray-600 text-xs font-bold rounded-xl hover:bg-gray-50">Batal</button>
+                <button onclick="processDeactivation()" class="flex-1 py-2.5 bg-red-600 text-white text-xs font-bold rounded-xl hover:bg-red-700 shadow-md">Ya, Nonaktifkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div id="success-modal" class="fixed inset-0 z-[120] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/90 backdrop-blur-sm transition-opacity" onclick="showDashboard()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 m-4 transform transition-all scale-95 opacity-0 text-center animate-scale-in" id="success-panel">
+            <div class="w-16 h-16 bg-green-100 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800">Berhasil Aktif!</h3>
+            <p class="text-sm text-gray-500 mt-2 mb-6">Modul telah ditambahkan ke dashboard Anda.</p>
+            <button onclick="showDashboard()" class="w-full py-2.5 bg-satu-primary text-white text-sm font-bold rounded-xl hover:bg-blue-700 shadow-md transition-colors">
+                Buka Dashboard
+            </button>
+        </div>
+    </div>
+
+    <!-- DESCRIPTION MODAL -->
+    <div id="desc-modal" class="fixed inset-0 z-[120] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity" onclick="closeDescModal()"></div>
+        <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 m-4 transform transition-all scale-95 opacity-0" id="desc-panel">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-xl font-bold text-satu-dark" id="desc-title">Judul Modul</h3>
+                <button onclick="closeDescModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="prose prose-sm text-gray-600 mb-6">
+                <p id="desc-content">Deskripsi lengkap modul...</p>
+            </div>
+            <div class="flex justify-end">
+                <button onclick="closeDescModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-lg text-xs">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BILLING HISTORY MODAL -->
+    <div id="billing-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity" onclick="closeBillingModal()"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-2xl p-6 m-4 transform transition-all scale-95 opacity-0" id="billing-panel">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-display font-bold text-satu-dark">Riwayat Tagihan & Langganan</h3>
+                <button onclick="closeBillingModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Tabs -->
+            <div class="flex gap-2 mb-4 border-b border-gray-100 pb-1">
+                <button class="px-4 py-2 text-sm font-bold text-satu-primary border-b-2 border-satu-primary">Semua</button>
+                <button class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-satu-dark">Belum Bayar</button>
+                <button class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-satu-dark">Lunas</button>
+            </div>
+
+            <!-- List -->
+            <div class="space-y-3 max-h-[400px] overflow-y-auto no-scrollbar">
+                <!-- Item 1 -->
+                <div class="flex items-center justify-between p-4 border border-orange-100 bg-orange-50 rounded-xl">
+                    <div class="flex items-center gap-4">
+                        <div class="p-2 bg-orange-100 text-orange-600 rounded-lg">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-800">Modul Praktek Mandiri</h4>
+                            <p class="text-xs text-gray-500">Tagihan Bulan Nov 2026</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-satu-dark">Rp 150.000</p>
+                        <button class="mt-1 px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-bold rounded-lg transition-colors">Bayar Sekarang</button>
+                    </div>
+                </div>
+
+                <!-- Item 2 -->
+                <div class="flex items-center justify-between p-4 border border-gray-100 rounded-xl">
+                    <div class="flex items-center gap-4">
+                        <div class="p-2 bg-green-50 text-green-600 rounded-lg">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-800">Registry Uveitis</h4>
+                            <p class="text-xs text-gray-500">Langganan Semester (Lunas)</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-gray-500">Rp 1.350.000</p>
+                        <span class="text-[10px] text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded">Lunas</span>
+                    </div>
+                </div>
+
+                 <!-- Item 3 -->
+                 <div class="flex items-center justify-between p-4 border border-gray-100 rounded-xl">
+                    <div class="flex items-center gap-4">
+                        <div class="p-2 bg-green-50 text-green-600 rounded-lg">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-800">AI Diagnostik Retina</h4>
+                            <p class="text-xs text-gray-500">Langganan Bulanan (Okt 2026)</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-gray-500">Rp 750.000</p>
+                        <span class="text-[10px] text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded">Lunas</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- INFO HISTORY MODAL (NEW) -->
+    <div id="info-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center">
+        <div class="absolute inset-0 bg-satu-dark/80 backdrop-blur-sm transition-opacity" onclick="closeInfoModal()"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-2xl p-6 m-4 transform transition-all scale-95 opacity-0" id="info-panel">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-display font-bold text-satu-dark">Pusat Informasi Lengkap</h3>
+                <button onclick="closeInfoModal()" class="text-gray-400 hover:text-gray-600">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <!-- Modal Tabs -->
+             <div class="flex gap-2 mb-4 border-b border-gray-100 pb-1">
+                <button onclick="switchModalInfoTab('all')" id="modal-tab-all" class="px-4 py-2 text-sm font-bold text-satu-primary border-b-2 border-satu-primary transition-all">Semua</button>
+                <button onclick="switchModalInfoTab('fasilitas')" id="modal-tab-fasilitas" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-satu-dark transition-all">Fasilitas</button>
+                <button onclick="switchModalInfoTab('global')" id="modal-tab-global" class="px-4 py-2 text-sm font-medium text-gray-500 hover:text-satu-dark transition-all">Satumata</button>
+            </div>
+
+            <!-- List (Simulated Content) -->
+            <div class="space-y-3 max-h-[400px] overflow-y-auto no-scrollbar" id="info-modal-list">
+                <!-- Content will be rendered by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full border-t border-gray-200 mt-auto bg-white">
+        <div class="flex flex-col md:flex-row items-center justify-between text-xs text-gray-500">
+            <div class="mb-2 md:mb-0">
+                &copy; 2026 <strong>SATUMATA Eye Hospital System</strong>. v2.5.0
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="#" class="hover:text-satu-primary transition-colors">Panduan EMR</a>
+                <a href="#" class="hover:text-satu-primary transition-colors">Support IT</a>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                    <span>System Online</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script>
+        // Dropdown Logic
+        function toggleDropdown() {
+            document.getElementById('profile-dropdown').classList.toggle('hidden');
+        }
+
+        // --- DIRECT MODULE ACCESS (No Location Modal) ---
+        function openDirectModule(moduleName) {
+            // Visual feedback
+            const btn = event.currentTarget;
+            btn.classList.add('ring-2', 'ring-gray-300');
+            
+            let contextMsg = "";
+            if (moduleName === 'Praktek Mandiri') {
+                contextMsg = "(Konteks: Praktek Mandiri)";
+            } else if (moduleName === 'NetraLog Registry') {
+                contextMsg = "(Konteks: Data Global/Riset)";
+            } else if (moduleName === 'Billing & Payment') {
+                contextMsg = "(Konteks: Info Global/Tagihan)";
+            } else {
+                contextMsg = "(Akses Langsung)";
+            }
+            
+            setTimeout(() => {
+                btn.classList.remove('ring-2', 'ring-gray-300');
+                // Simulate opening module
+                alert(`Membuka Modul: ${moduleName}\n${contextMsg}`);
+            }, 100);
+        }
+
+        // --- CALENDAR LOGIC ---
+        const scheduleData = {
+            '2026-10-12': [
+                { time: '08:00 - 14:00', loc: 'RS Sehat Sentosa', poli: 'Poli Mata 1', type: 'rs' },
+                { time: '16:00 - 20:00', loc: 'Klinik Mata Utama', poli: 'R. Refraksi', type: 'kl' }
+            ],
+            '2026-10-13': [
+                { time: '09:00 - 15:00', loc: 'Praktek Mandiri', poli: 'Ruko Blok A', type: 'pm' }
+            ],
+            '2026-10-14': [
+                { time: '08:00 - 12:00', loc: 'RS Sehat Sentosa', poli: 'OK (Bedah)', type: 'rs' }
+            ],
+            '2026-10-15': [], // Kosong
+            '2026-10-16': [
+                { time: '13:00 - 17:00', loc: 'Klinik Mata Utama', poli: 'Poli Umum', type: 'kl' }
+            ]
+        };
+
+        let currentMonth = 9; // October (0-indexed)
+        let currentYear = 2026;
+        let selectedDateKey = '2026-10-12'; // Default selected
+
+        function initCalendar() {
+            renderCalendar(currentMonth, currentYear);
+            updateScheduleList(selectedDateKey);
+        }
+
+        function changeMonth(delta) {
+            currentMonth += delta;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            renderCalendar(currentMonth, currentYear);
+        }
+
+        function renderCalendar(month, year) {
+            const grid = document.getElementById('calendarGrid');
+            const monthLabel = document.getElementById('currentMonthLabel');
+            const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+            
+            monthLabel.innerText = `${monthNames[month]} ${year}`;
+            grid.innerHTML = '';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            // Empty cells for previous month
+            for (let i = 0; i < firstDay; i++) {
+                const emptyCell = document.createElement('div');
+                grid.appendChild(emptyCell);
+            }
+
+            // Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const hasSchedule = scheduleData[dateKey] && scheduleData[dateKey].length > 0;
+                const isSelected = dateKey === selectedDateKey;
+
+                const dayEl = document.createElement('div');
+                dayEl.className = `
+                    h-8 w-8 rounded-full flex items-center justify-center cursor-pointer transition-all relative
+                    ${isSelected ? 'bg-satu-primary text-white font-bold shadow-md' : 'hover:bg-blue-50 text-gray-600'}
+                `;
+                dayEl.onclick = () => {
+                    selectedDateKey = dateKey;
+                    renderCalendar(month, year); // Re-render to update selection style
+                    updateScheduleList(dateKey);
+                };
+                
+                dayEl.innerHTML = `<span>${day}</span>`;
+
+                // Add dot if schedule exists
+                if (hasSchedule && !isSelected) {
+                    const dot = document.createElement('div');
+                    dot.className = 'absolute bottom-1 w-1 h-1 bg-satu-gold rounded-full';
+                    dayEl.appendChild(dot);
+                }
+
+                grid.appendChild(dayEl);
+            }
+        }
+
+        function updateScheduleList(dateKey) {
+            const container = document.getElementById('scheduleContainer');
+            const label = document.getElementById('selectedDateText');
+            
+            // Format date label
+            const dateObj = new Date(dateKey);
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            label.innerText = dateObj.toLocaleDateString('id-ID', options);
+
+            container.innerHTML = '';
+
+            const schedules = scheduleData[dateKey];
+
+            if (schedules && schedules.length > 0) {
+                schedules.forEach(sch => {
+                    let colorClass = 'border-l-blue-500';
+                    let bgClass = 'bg-blue-50';
+                    let textClass = 'text-blue-800';
+                    
+                    if(sch.type === 'kl') { colorClass = 'border-l-satu-gold'; bgClass = 'bg-yellow-50'; textClass = 'text-yellow-800'; }
+                    if(sch.type === 'pm') { colorClass = 'border-l-green-500'; bgClass = 'bg-green-50'; textClass = 'text-green-800'; }
+
+                    const item = document.createElement('div');
+                    item.className = `p-3 rounded-r-lg border-l-4 ${colorClass} ${bgClass} animate-pulse-once`;
+                    item.innerHTML = `
+                        <p class="text-xs font-bold text-gray-800">${sch.time}</p>
+                        <p class="text-[10px] font-bold ${textClass} mt-0.5">${sch.loc}</p>
+                        <p class="text-[10px] text-gray-500">${sch.poli}</p>
+                    `;
+                    container.appendChild(item);
+                });
+            } else {
+                // Empty State
+                container.innerHTML = `
+                    <div class="text-center py-6 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
+                        <svg class="w-8 h-8 text-gray-300 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <p class="text-xs font-bold text-gray-400">Tidak ada jadwal praktek</p>
+                        <p class="text-[10px] text-gray-400 mt-1">Nikmati waktu istirahat Anda.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Init Calendar on Load
+        initCalendar();
+
+        // --- ADD ONS LOGIC ---
+        const addOnsData = [
+            { 
+                id: 'netralog_base',
+                name: "NetraLog Registry", 
+                parent: "Modul Utama",
+                desc: "Instrumen riset digital & bank data kasus dokter mata.",
+                longDesc: "NetraLog adalah instrumen riset digital untuk dokter spesialis mata yang mengubah data pasien harian menjadi aset penelitian yang valid dan terstruktur. Sistem ini mengumpulkan data klinis granular yang tidak tertampung di SIMRS umum, menggunakan formulir berbasis standar internasional untuk tiap subspesialisasi seperti glaukoma, retina, uveitis, dan infeksi. NetraLog menyederhanakan proses riset dengan input berbasis klik dan dropdown, mengurangi kelelahan mengetik, serta menata data agar siap untuk publikasi ilmiah atau tesis. Fitur registry multi-divisi, analitik otomatis, dan mekanisme permintaan raw data menjadikan NetraLog sebagai bank data pribadi dokter mata untuk riset yang rapi, cepat, dan berkelanjutan.",
+                type: 'free',
+                status: 'inactive', 
+                price: 0 
+            },
+            {
+                id: 'praktek_mandiri',
+                name: "Praktek Mandiri",
+                parent: "Modul Profesional",
+                desc: "Manajemen jadwal & tarif untuk praktik pribadi.",
+                longDesc: "Modul lengkap untuk mengelola praktik mandiri dokter. Fitur mencakup pengaturan jadwal praktik, manajemen tarif jasa medis pribadi, stok obat sederhana, dan laporan pendapatan harian. Wajib diaktifkan bagi dokter yang memiliki izin praktik di lokasi pribadi/rumah.",
+                type: 'paid',
+                prices: { monthly: 150000, semester: 800000, yearly: 1500000 },
+                status: 'inactive',
+                hasPaid: false
+            },
+            { 
+                id: 'reg_uveitis', 
+                name: "Registry Uveitis", 
+                parent: "NetraLog Registry",
+                desc: "Pencatatan terstandar untuk kasus inflamasi intraokular.", 
+                longDesc: "Formulir digital khusus untuk mendokumentasikan kasus Uveitis sesuai standar internasional (SUN Working Group). Data terintegrasi langsung ke dalam modul NetraLog Registry untuk keperluan riset dan audit klinis.",
+                type: "paid", 
+                prices: { monthly: 250000, semester: 1350000, yearly: 2500000 },
+                status: "inactive",
+                hasPaid: false
+            },
+            { 
+                id: 'reg_ulkus', 
+                name: "Registry Ulkus Kornea", 
+                parent: "NetraLog Registry",
+                desc: "Tracking etiologi & outcome terapi keratitis.", 
+                longDesc: "Modul pelengkap NetraLog untuk mencatat detail kasus ulkus kornea, termasuk hasil kultur mikrobiologi dan progres penyembuhan defek epitel. Memudahkan analisis epidemiologi klinik.",
+                type: "paid", 
+                prices: { monthly: 200000, semester: 1000000, yearly: 1800000 },
+                status: "inactive",
+                hasPaid: false 
+            },
+            { 
+                id: 'reg_fundus', 
+                name: "Registry Fundus", 
+                parent: "NetraLog Registry",
+                desc: "Database citra retina & makula.", 
+                longDesc: "Penyimpanan awan (cloud storage) khusus untuk citra fundus resolusi tinggi. Mendukung tagging otomatis dan integrasi dengan modul AI Diagnostik.",
+                type: "paid", 
+                prices: { monthly: 350000, semester: 1800000, yearly: 3000000 },
+                status: "inactive",
+                hasPaid: false 
+            },
+            { 
+                id: 'ai_retina', 
+                name: "AI Diagnostik Retina", 
+                parent: "Pemeriksaan Klinis",
+                desc: "Analisis fundus otomatis untuk DR & AMD.", 
+                longDesc: "Modul kecerdasan buatan canggih yang menganalisis citra fundus retina untuk mendeteksi tanda-tanda awal Retinopati Diabetik (DR) dan Age-related Macular Degeneration (AMD). Membantu mempercepat proses skrining dengan akurasi tinggi.",
+                type: "paid", 
+                prices: { monthly: 750000, semester: 4000000, yearly: 7500000 },
+                status: "inactive",
+                hasPaid: false 
+            },
+            { 
+                id: 'dicom_viewer', 
+                name: "DICOM Viewer Pro", 
+                parent: "Penunjang & Diagnostik",
+                desc: "Advanced tools untuk baca OCT/MRI.", 
+                longDesc: "Viewer DICOM tingkat lanjut dengan fitur pengukuran presisi, rekonstruksi 3D, dan perbandingan side-by-side untuk citra OCT, MRI, dan CT Scan mata.",
+                type: "paid", 
+                prices: { monthly: 1200000, semester: 6000000, yearly: 10000000 },
+                status: "inactive",
+                hasPaid: false 
+            }
+        ];
+
+        let pendingModuleId = null;
+        let selectedDuration = 'monthly';
+
+        function showDashboard() {
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('addons-view').classList.add('hidden');
+            // Hide Success Modal just in case
+            document.getElementById('success-modal').classList.add('hidden');
+            document.body.classList.remove('modal-active');
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showAddOns() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('addons-view').classList.remove('hidden');
+            // Reset filter to 'all' visually and logically
+            filterAddOns('all', null);
+        }
+
+        function formatRupiah(amount) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
+        }
+
+        function renderAddOns(filter) {
+            const grid = document.getElementById('addons-grid');
+            grid.innerHTML = '';
+
+            addOnsData.forEach(mod => {
+                const modType = mod.type === 'free' ? 'free' : 'paid'; 
+                const modStatus = mod.status === 'active' ? 'active' : 'inactive';
+
+                // Check filter condition logic
+                let show = false;
+                if (filter === 'all') show = true;
+                else if (filter === 'free' && modType === 'free') show = true;
+                else if (filter === 'paid' && modType === 'paid') show = true;
+                else if (filter === 'active' && modStatus === 'active') show = true;
+
+                if (!show) return;
+
+                const isPaidType = mod.type === 'paid';
+                const isActive = mod.status === 'active';
+                const badgeColor = isPaidType ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700';
+                
+                // Display Price Logic
+                let displayPrice = "Gratis";
+                if (isPaidType) {
+                   displayPrice = formatRupiah(mod.prices.monthly) + " /bln"; 
+                }
+                
+                // Highlight Logic if finding specific ID
+                const highlightClass = mod.id === 'praktek_mandiri' && window.highlightTarget === 'praktek_mandiri' ? 'highlight-card' : '';
+
+                // Determine Button Label and Style
+                let btnLabel = "Aktifkan";
+                let btnClass = "bg-satu-primary hover:bg-blue-700 text-white";
+                
+                // Special States
+                if (isActive) {
+                     btnLabel = "Aktif";
+                     btnClass = "bg-green-600 hover:bg-red-600 text-white btn-active-toggle"; 
+                } else if (mod.hasPaid) {
+                     btnLabel = "Aktifkan Kembali";
+                     btnClass = "bg-blue-500 hover:bg-blue-600 text-white";
+                }
+
+                const card = document.createElement('div');
+                card.id = `addon-card-${mod.id}`; // Add ID for scrolling
+                card.className = `bg-white rounded-2xl p-5 border ${isActive ? 'border-green-200 ring-1 ring-green-100' : 'border-gray-200'} shadow-sm hover:shadow-md transition-all flex flex-col h-full relative ${highlightClass}`;
+                
+                let paidInfo = '';
+                if (mod.hasPaid && !isActive) {
+                    paidInfo = `<span class="absolute top-2 right-2 text-[9px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-bold">Sudah Dibayar</span>`;
+                }
+
+                card.innerHTML = `
+                    ${paidInfo}
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="w-10 h-10 rounded-lg ${isActive ? 'bg-green-50 text-green-600' : 'bg-gray-50 text-gray-400'} flex items-center justify-center">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                        </div>
+                        <button onclick="showDescription('${mod.id}')" class="text-gray-400 hover:text-blue-500 transition-colors p-1" title="Lihat Detail">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <h3 class="font-bold text-gray-800 text-sm">${mod.name}</h3>
+                        <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase ${badgeColor}">${isPaidType ? 'Berbayar' : 'Gratis'}</span>
+                    </div>
+                    
+                    <!-- Parent Module Info -->
+                    <div class="flex items-center gap-1.5 mb-3">
+                        <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                        <p class="text-[10px] text-gray-500">Aktif di: <span class="font-bold text-satu-primary">${mod.parent}</span></p>
+                    </div>
+                    
+                    <p class="text-xs text-gray-500 mb-4 flex-1 line-clamp-2">${mod.desc}</p>
+                    
+                    <div class="pt-4 border-t border-gray-100 flex items-center justify-between mt-auto">
+                        <div>
+                            <p class="text-[10px] text-gray-400 uppercase tracking-wide">Harga</p>
+                            <p class="text-sm font-bold text-satu-dark">${displayPrice}</p>
+                        </div>
+                        <button onclick="toggleModule('${mod.id}')" class="px-4 py-2 text-xs font-bold rounded-lg transition-colors shadow-sm ${btnClass}">
+                            <span>${btnLabel}</span>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            
+            // Clean up highlight flag after render
+            if(window.highlightTarget) setTimeout(() => { window.highlightTarget = null; }, 2000);
+        }
+
+        function filterAddOns(filterType, btn) {
+            renderAddOns(filterType);
+            
+            const container = document.getElementById('filter-container');
+            if(!container) return;
+            
+            const buttons = container.querySelectorAll('button');
+            const inactiveClass = "px-4 py-1.5 text-xs font-bold text-gray-500 hover:text-satu-dark hover:bg-gray-50 rounded-md transition-colors";
+            const activeClass = "px-4 py-1.5 text-xs font-bold rounded-md bg-satu-dark text-white shadow-sm transition-colors";
+
+            buttons.forEach(b => b.className = inactiveClass);
+
+            if (btn) {
+                btn.className = activeClass;
+            } else {
+                let index = 0;
+                if(filterType === 'free') index = 1;
+                if(filterType === 'paid') index = 2;
+                if(filterType === 'active') index = 3;
+                if(buttons[index]) buttons[index].className = activeClass;
+            }
+        }
+
+        function highlightAddOn(id) {
+            window.highlightTarget = id;
+            showAddOns();
+            // Wait for render, then scroll
+            setTimeout(() => {
+                const el = document.getElementById(`addon-card-${id}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 100);
+        }
+
+        function toggleModule(id) {
+            const module = addOnsData.find(m => m.id === id);
+            
+            if (!module) return;
+
+            // Logic Deaktivasi
+            if (module.status === 'active') {
+                 pendingModuleId = id;
+                 openDeactivationModal(module);
+                 return;
+            }
+
+            // Logic Aktivasi
+            pendingModuleId = id;
+            
+            if (module.type === 'paid') {
+                if (module.hasPaid) {
+                    // Already paid, activate immediately
+                    processActivation(); 
+                } else {
+                    openActivationModal(module, 'paid');
+                }
+            } else {
+                openActivationModal(module, 'free');
+            }
+        }
+
+        // --- DEACTIVATION LOGIC ---
+        function openDeactivationModal(module) {
+            const modal = document.getElementById('deactivation-modal');
+            const panel = document.getElementById('deactivation-panel');
+            
+            document.getElementById('deactivation-module-name').innerText = module.name;
+            
+            // Show/Hide paid note based on module type
+            const paidNote = document.getElementById('deactivation-paid-note');
+            if(module.type === 'paid' && module.hasPaid) {
+                paidNote.style.display = 'block';
+            } else {
+                paidNote.style.display = 'none';
+            }
+
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeDeactivationModal() {
+            const modal = document.getElementById('deactivation-modal');
+            const panel = document.getElementById('deactivation-panel');
+            
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 250);
+            pendingModuleId = null;
+        }
+
+        function processDeactivation() {
+             if (pendingModuleId) {
+                const module = addOnsData.find(m => m.id === pendingModuleId);
+                if (module) {
+                    module.status = 'inactive';
+                    
+                    // Hide from Dashboard Cards
+                    if (pendingModuleId === 'netralog_base') {
+                        document.getElementById('module-netralog-card').style.display = 'none';
+                    }
+                    if (pendingModuleId === 'praktek_mandiri') {
+                        document.getElementById('module-praktek-mandiri-card').style.display = 'none';
+                        document.getElementById('card-praktek-mandiri').style.display = 'none';
+                        document.getElementById('promo-praktek-mandiri-card').style.display = 'block';
+                    }
+
+                    closeDeactivationModal();
+                    renderAddOns('all');
+                }
+            }
+        }
+
+        // --- WIDGET INFO TAB LOGIC ---
+        function switchInfoTab(tab) {
+            const tabLokal = document.getElementById('tab-lokal');
+            const tabGlobal = document.getElementById('tab-global');
+            const contentLokal = document.getElementById('info-lokal');
+            const contentGlobal = document.getElementById('info-global');
+
+            const activeClass = "px-3 py-1 text-[10px] font-bold rounded-md bg-white text-satu-primary shadow-sm transition-all";
+            const inactiveClass = "px-3 py-1 text-[10px] font-bold rounded-md text-gray-500 hover:text-satu-dark transition-all";
+
+            if (tab === 'lokal') {
+                tabLokal.className = activeClass;
+                tabGlobal.className = inactiveClass;
+                contentLokal.classList.remove('hidden');
+                contentGlobal.classList.add('hidden');
+            } else {
+                tabLokal.className = inactiveClass;
+                tabGlobal.className = activeClass;
+                contentLokal.classList.add('hidden');
+                contentGlobal.classList.remove('hidden');
+            }
+        }
+
+        // --- INFO MODAL LOGIC (NEW) ---
+        const infoData = [
+            { type: 'fasilitas', title: 'Rapat Komite Medis', meta: 'RS SEHAT | 10m lalu', desc: 'Pembahasan protokol baru penanganan Uveitis di Ruang Rapat Lt. 3.', badge: 'bg-blue-500', icon: '' },
+            { type: 'global', title: 'Fitur Baru: AI Retina v2.0', meta: 'UPDATE SISTEM | Baru Saja', desc: 'Peningkatan akurasi deteksi DR hingga 98%. Coba gratis di Add Ons.', badge: 'bg-indigo-600', icon: '' },
+            { type: 'fasilitas', title: 'Maintenance Alat OCT', meta: 'KLINIK | Kemarin', desc: 'Jadwal kalibrasi alat OCT Topcon hari Jumat, 15 Okt. Mohon sesuaikan jadwal pasien.', badge: 'bg-yellow-500', icon: '' },
+            { type: 'fasilitas', title: 'SIP Kedaluwarsa', meta: 'ADMINISTRASI | Penting', desc: 'SIP Anda di Klinik Utama berakhir dalam 28 hari. Segera perbarui.', badge: 'bg-red-500', icon: '' },
+            { type: 'global', title: 'Webinar Glaukoma', meta: 'WEBINAR | 2 Hari Lagi', desc: 'Tips mengelola keuangan klinik mandiri bersama Dr. Budi, Sp.M.', badge: 'bg-green-600', icon: '' },
+            { type: 'global', title: 'Jadwal Maintenance Server', meta: 'MAINTENANCE | Info', desc: 'Sabtu, 20 Okt pukul 02:00 - 04:00 WIB. Sistem tidak dapat diakses.', badge: 'bg-gray-500', icon: '' },
+            { type: 'fasilitas', title: 'Update Stok Obat', meta: 'RS SEHAT | 3 Hari Lalu', desc: 'Stok Latanoprost telah tersedia kembali di farmasi rawat jalan.', badge: 'bg-blue-500', icon: '' },
+            { type: 'global', title: 'Perubahan Regulasi STR', meta: 'BERITA | 1 Minggu Lalu', desc: 'Informasi terbaru mengenai perpanjangan STR seumur hidup dari Kemenkes.', badge: 'bg-indigo-600', icon: '' }
+        ];
+
+        function openInfoModal() {
+            renderInfoModal('all');
+            const modal = document.getElementById('info-modal');
+            const panel = document.getElementById('info-panel');
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeInfoModal() {
+            const modal = document.getElementById('info-modal');
+            const panel = document.getElementById('info-panel');
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 250);
+        }
+
+        function switchModalInfoTab(filter) {
+            // Update tabs styling
+            const tabs = ['all', 'fasilitas', 'global'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`modal-tab-${t}`);
+                if (t === filter) {
+                    btn.className = "px-4 py-2 text-sm font-bold text-satu-primary border-b-2 border-satu-primary transition-all";
+                } else {
+                    btn.className = "px-4 py-2 text-sm font-medium text-gray-500 hover:text-satu-dark transition-all";
+                }
+            });
+            renderInfoModal(filter);
+        }
+
+        function renderInfoModal(filter) {
+            const container = document.getElementById('info-modal-list');
+            container.innerHTML = '';
+            
+            infoData.forEach(info => {
+                if (filter !== 'all' && info.type !== filter) return;
+                
+                const item = document.createElement('div');
+                // Use style based on type to mimic dashboard styling
+                let bgClass = info.type === 'global' ? 'bg-gray-50 border-gray-200' : 'bg-blue-50 border-blue-100';
+                if(info.meta.includes('ADMINISTRASI')) bgClass = 'bg-red-50 border-red-100';
+                if(info.meta.includes('KLINIK')) bgClass = 'bg-yellow-50 border-yellow-100';
+                
+                item.className = `p-4 rounded-xl border ${bgClass} cursor-pointer hover:shadow-sm transition-all`;
+                item.innerHTML = `
+                    <div class="flex justify-between items-start mb-1">
+                        <div class="flex items-center gap-2">
+                             <span class="w-2 h-2 rounded-full ${info.badge}"></span>
+                             <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wide">${info.meta}</span>
+                        </div>
+                    </div>
+                    <h4 class="text-sm font-bold text-gray-800 mb-1">${info.title}</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">${info.desc}</p>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+
+        // --- BILLING MODAL LOGIC ---
+        function openBillingModal() {
+            const modal = document.getElementById('billing-modal');
+            const panel = document.getElementById('billing-panel');
+            
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeBillingModal() {
+            const modal = document.getElementById('billing-modal');
+            const panel = document.getElementById('billing-panel');
+            
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 250);
+        }
+
+        // --- FACILITY MODAL LOGIC ---
+        function openFacilityModal(moduleName) {
+            const modal = document.getElementById('facility-modal');
+            const panel = document.getElementById('modal-panel');
+            const subtitle = document.getElementById('modal-subtitle');
+            
+            // Update Text
+            subtitle.innerText = `Akses modul '${moduleName}' untuk fasilitas:`;
+
+            // Show Modal
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            
+            // Animation
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeFacilityModal() {
+            const modal = document.getElementById('facility-modal');
+            const panel = document.getElementById('modal-panel');
+
+            // Animation Out
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 250);
+        }
+
+        function showDescription(id) {
+            const module = addOnsData.find(m => m.id === id);
+            if (!module) return;
+
+            document.getElementById('desc-title').innerText = module.name;
+            document.getElementById('desc-content').innerText = module.longDesc;
+
+            const modal = document.getElementById('desc-modal');
+            const panel = document.getElementById('desc-panel');
+            
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeDescModal() {
+            const modal = document.getElementById('desc-modal');
+            const panel = document.getElementById('desc-panel');
+            
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 250);
+        }
+
+        // Logic kalkulasi harga
+        function updatePrice() {
+            const durationSelect = document.getElementById('subscription-duration');
+            const priceLabel = document.getElementById('modal-module-total');
+            const module = addOnsData.find(m => m.id === pendingModuleId);
+
+            if (module && module.type === 'paid') {
+                selectedDuration = durationSelect.value;
+                const price = module.prices[selectedDuration];
+                priceLabel.innerText = formatRupiah(price);
+            }
+        }
+
+        function openActivationModal(module, type) {
+            const titleEl = document.getElementById('activation-title');
+            const descEl = document.getElementById('activation-desc');
+            const priceSection = document.getElementById('activation-price-section');
+            const btn = document.getElementById('activation-confirm-btn');
+            
+            if (type === 'paid') {
+                titleEl.innerText = "Konfirmasi Langganan";
+                descEl.innerHTML = `Anda akan berlangganan modul <span class="font-bold text-satu-dark">${module.name}</span>.`;
+                priceSection.classList.remove('hidden');
+                
+                // Set default to monthly
+                selectedDuration = 'monthly';
+                document.getElementById('subscription-duration').value = 'monthly';
+                updatePrice(); // Calc initial price
+                
+                btn.innerText = "Bayar & Aktifkan";
+            } else {
+                titleEl.innerText = "Konfirmasi Aktivasi";
+                descEl.innerHTML = `Anda akan mengaktifkan modul <span class="font-bold text-satu-dark">${module.name}</span> secara Gratis.`;
+                priceSection.classList.add('hidden');
+                btn.innerText = "Ya, Aktifkan";
+            }
+            
+            const modal = document.getElementById('activation-modal');
+            const panel = document.getElementById('activation-panel');
+            
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeActivationModal() {
+            const modal = document.getElementById('activation-modal');
+            const panel = document.getElementById('activation-panel');
+            
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.classList.remove('modal-active');
+            }, 250);
+            pendingModuleId = null;
+        }
+
+        function showSuccessModal(moduleName) {
+            const modal = document.getElementById('success-modal');
+            
+            modal.classList.remove('hidden');
+            document.body.classList.add('modal-active');
+            
+            // Auto redirect after 3s
+            setTimeout(() => {
+                showDashboard();
+            }, 3000);
+        }
+
+        function processActivation() {
+            if (pendingModuleId) {
+                const module = addOnsData.find(m => m.id === pendingModuleId);
+                if (module) {
+                    module.status = 'active';
+                    if (module.type === 'paid') {
+                        module.hasPaid = true;
+                    }
+                    
+                    // Special logic for Dashboard Cards visibility
+                    if (pendingModuleId === 'netralog_base') {
+                        document.getElementById('module-netralog-card').style.display = 'block';
+                    }
+                    if (pendingModuleId === 'praktek_mandiri') {
+                        // Show Module Card
+                        document.getElementById('module-praktek-mandiri-card').style.display = 'block';
+                        // Show Workload/Patient Card
+                        document.getElementById('card-praktek-mandiri').style.display = 'block';
+                         // Hide Promo Card
+                        document.getElementById('promo-praktek-mandiri-card').style.display = 'none';
+                    }
+
+                    closeActivationModal();
+                    renderAddOns('all');
+                    
+                    // Show success modal then redirect
+                    showSuccessModal(module.name);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

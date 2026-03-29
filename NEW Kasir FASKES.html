@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ALMODULA - Kasir & Billing Faskes</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        P: '#1A5FA8', // Primary Blue
+                        D: '#0A2E52', // Dark Blue
+                        G: '#D4A54A', // Gold
+                        L: '#F0F6FF', // Light Blue Background
+                        S: '#10B981', // Success Green
+                        surface: '#F8FAFC',
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px rgba(0, 0, 0, 0.03)',
+                        'float': '0 10px 30px rgba(26, 95, 168, 0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body { 
+            height: 100%; width: 100%; 
+            overflow: hidden; 
+            background-color: #F1F5F9; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            scroll-behavior: smooth; 
+        }
+        
+        /* Custom Scrollbar Modern */
+        .custom-scroll { -ms-overflow-style: none; scrollbar-width: thin; scrollbar-color: #CBD5E1 transparent; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+        
+        /* ── Interactions ── */
+        .tap { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .tap:active:not(:disabled) { transform: scale(0.97); }
+        .tap:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        
+        .table-row-hover { transition: all 0.2s ease; }
+        .table-row-hover:hover { background-color: #F8FAFC; transform: translateY(-1px); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); z-index: 10; position: relative;}
+        
+        /* Tab Styles */
+        .nav-tab { border-bottom: 3px solid transparent; transition: all 0.2s ease; padding: 1rem 1.5rem; color: #64748B; font-weight: 700; font-size: 0.875rem; }
+        .nav-tab:hover { color: #1A5FA8; background-color: #F8FAFC; }
+        .nav-tab.active { border-bottom-color: #1A5FA8; color: #1A5FA8; background-color: #F0F6FF; }
+
+        /* Forms & Inputs */
+        .inp-satu {
+            background-color: #F8FAFC; border: 2px solid #E2E8F0; transition: all 0.3s ease;
+            border-radius: 1rem; width: 100%; padding: 0.875rem 1.25rem; font-size: 0.875rem; font-weight: 600;
+            color: #334155;
+        }
+        .inp-satu:focus { background-color: #FFFFFF; border-color: #1A5FA8; outline: none; box-shadow: 0 0 0 4px rgba(26, 95, 168, 0.1); }
+        .inp-satu::placeholder { color: #94A3B8; font-weight: 500; }
+
+        /* Loader */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.3); border-top: 3px solid #FFF; border-radius: 50%;
+            width: 18px; height: 18px; animation: spin 1s linear infinite; display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Smooth View Transition */
+        .view-section { animation: fadeUp .4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+        /* Print styling optimized for thermal 80mm */
+        @media print {
+            @page { margin: 0; size: 80mm auto; }
+            body { background-color: #fff !important; margin: 0; padding: 0; }
+            body > *:not(#print-area) { display: none !important; }
+            #print-area { display: block !important; width: 80mm; margin: 0; padding: 5mm; position: relative; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-700 flex flex-col antialiased">
+
+    <!-- HEADER -->
+    <header class="bg-D px-8 py-4 flex items-center justify-between shrink-0 z-20 no-print border-b border-slate-800 shadow-md">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-gradient-to-br from-G to-yellow-600 rounded-2xl flex items-center justify-center shrink-0 shadow-lg border border-yellow-400/30">
+                <i data-lucide="calculator" class="w-6 h-6 text-white drop-shadow-md"></i>
+            </div>
+            <div class="text-left">
+                <h1 class="font-black text-xl text-white leading-tight tracking-tight drop-shadow-sm">ALMODULA</h1>
+                <p class="text-blue-200 text-[10px] uppercase tracking-[.25em] font-bold leading-none mt-1">Smart Billing System</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-2 px-4 py-2 bg-slate-800/50 text-white rounded-full border border-slate-700 backdrop-blur-sm">
+                <div class="relative flex h-2.5 w-2.5">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-S opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-S"></span>
+                </div>
+                <span class="text-xs font-bold tracking-wide">Shift Pagi (Aktif)</span>
+            </div>
+            <div class="hidden md:flex flex-col text-right">
+                <span class="text-sm font-black text-white leading-none">Indah Permata</span>
+                <span class="text-[10px] text-blue-300 font-bold uppercase mt-1 tracking-wider">Kasir Utama</span>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-P to-blue-400 border-2 border-white/20 flex items-center justify-center text-white font-black text-sm shadow-xl ring-2 ring-P/30">IP</div>
+        </div>
+    </header>
+
+    <!-- TOP TAB NAVIGATION -->
+    <div class="bg-white border-b border-slate-200 shrink-0 z-10 flex px-4 no-print shadow-sm">
+        <button onclick="switchTab('main')" id="tab-main" class="nav-tab active flex items-center gap-2">
+            <i data-lucide="monitor" class="w-4 h-4"></i> Layar Kasir & Antrean 
+            <span class="bg-red-500 text-white py-0.5 px-2 rounded-full text-[9px] font-black shadow-sm ml-1" id="badge-antrean">0</span>
+        </button>
+        <button onclick="switchTab('riwayat')" id="tab-riwayat" class="nav-tab flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4"></i> Riwayat Pembayaran
+        </button>
+        <div class="ml-auto flex items-center pr-4">
+            <button onclick="showToast('Rekapitulasi Shift dicetak.', 'info')" class="flex items-center gap-2 text-xs font-black text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-xl transition-colors border border-red-100">
+                <i data-lucide="door-closed" class="w-4 h-4"></i> Tutup Shift
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col relative overflow-hidden bg-slate-50/50 no-print">
+        
+        <!-- VIEW 1: COMBINED MAIN VIEW (DASHBOARD + ANTREAN) -->
+        <div id="view-main" class="flex-1 flex flex-col h-full overflow-y-auto custom-scroll view-section w-full max-w-full">
+            <div class="p-6 md:p-8 max-w-screen-2xl mx-auto w-full">
+                
+                <!-- Header -->
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                    <div>
+                        <h1 class="font-black text-3xl text-slate-800 tracking-tight">Kasir</h1>
+                        <p class="text-sm font-bold text-slate-500 mt-2 flex items-center gap-2">
+                            <i data-lucide="calendar" class="w-4 h-4"></i> <span id="current-date-display">Tanggal</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-[1.5rem] shadow-soft border border-slate-100 flex flex-col gap-2 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-green-50 to-green-100 rounded-full -mr-10 -mt-10 opacity-50 group-hover:scale-150 transition-transform duration-500"></div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest relative z-10">Kas Diterima (Tunai/QRIS)</p>
+                        <div class="flex items-center justify-between relative z-10 mt-1">
+                            <h3 class="font-black text-3xl text-slate-800" id="dash-revenue">Rp 0</h3>
+                            <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 text-white rounded-[1rem] flex items-center justify-center shadow-lg shadow-green-500/30"><i data-lucide="wallet" class="w-6 h-6"></i></div>
+                        </div>
+                        <p class="text-xs text-green-600 font-bold mt-4 flex items-center gap-1.5 relative z-10" id="dash-trans-count">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i> 0 Transaksi Berhasil
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-[1.5rem] shadow-soft border border-slate-100 flex flex-col gap-2 relative overflow-hidden group">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-orange-50 to-orange-100 rounded-full -mr-10 -mt-10 opacity-50 group-hover:scale-150 transition-transform duration-500"></div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest relative z-10">Piutang Klaim (BPJS/Asuransi)</p>
+                        <div class="flex items-center justify-between relative z-10 mt-1">
+                            <h3 class="font-black text-3xl text-slate-800" id="dash-piutang">Rp 0</h3>
+                            <div class="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-500 text-white rounded-[1rem] flex items-center justify-center shadow-lg shadow-orange-500/30"><i data-lucide="shield-plus" class="w-6 h-6"></i></div>
+                        </div>
+                        <p class="text-xs text-orange-500 font-bold mt-4 flex items-center gap-1.5 relative z-10" id="dash-ins-count">
+                            <i data-lucide="users" class="w-4 h-4"></i> 0 Pasien Tercover
+                        </p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-[1.5rem] shadow-soft border border-slate-100 flex flex-col gap-2 relative overflow-hidden cursor-pointer tap group" onclick="document.getElementById('antrean-section').scrollIntoView({behavior: 'smooth'})">
+                        <div class="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-red-50 to-red-100 rounded-full -mr-10 -mt-10 opacity-50 group-hover:scale-150 transition-transform duration-500"></div>
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest relative z-10">Tagihan Menunggu</p>
+                        <div class="flex items-center justify-between relative z-10 mt-1">
+                            <h3 class="font-black text-3xl text-red-600" id="dash-pending-count">0</h3>
+                            <div class="w-12 h-12 bg-gradient-to-br from-red-500 to-rose-600 text-white rounded-[1rem] flex items-center justify-center shadow-lg shadow-red-500/30"><i data-lucide="clock" class="w-6 h-6"></i></div>
+                        </div>
+                        <p class="text-xs text-red-500 font-bold mt-4 flex items-center gap-1.5 relative z-10">
+                            Segera proses tagihan <i data-lucide="arrow-down" class="w-4 h-4 animate-bounce"></i>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Antrean Tagihan Section -->
+                <div id="antrean-section" class="bg-white rounded-[1.5rem] shadow-soft border border-slate-200 overflow-hidden flex-1 flex flex-col min-h-[400px]">
+                    <div class="px-6 py-5 border-b border-slate-100 flex flex-wrap gap-4 justify-between items-center bg-white shrink-0">
+                        <div>
+                            <h2 class="font-black text-xl text-slate-800 flex items-center gap-2"><i data-lucide="list-ordered" class="w-5 h-5 text-P"></i> Antrean Pembayaran</h2>
+                            <p class="text-xs text-slate-500 font-bold mt-1">Pasien menunggu dipanggil kasir.</p>
+                        </div>
+                        <div class="relative w-full sm:w-80 shadow-sm rounded-xl">
+                            <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input type="text" placeholder="Cari Pasien / No. Invoice..." class="inp-satu pl-11 py-2.5 text-sm bg-slate-50 border-slate-200 rounded-xl shadow-inner" onkeyup="renderPendingTable(this.value)">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto w-full custom-scroll flex-1">
+                        <table class="w-full text-sm text-left text-slate-600 border-collapse min-w-[900px]">
+                            <thead class="bg-slate-50/80 text-[10px] text-slate-400 uppercase tracking-widest border-b border-slate-200 sticky top-0 z-10 backdrop-blur-sm">
+                                <tr>
+                                    <th class="px-5 py-4 font-black whitespace-nowrap text-center w-24">Antrean</th>
+                                    <th class="px-5 py-4 font-black whitespace-nowrap">Identitas Pasien</th>
+                                    <th class="px-5 py-4 font-black whitespace-nowrap">Asal Poli</th>
+                                    <th class="px-5 py-4 font-black text-center whitespace-nowrap">Penjamin</th>
+                                    <th class="px-5 py-4 font-black text-right whitespace-nowrap">Tagihan Pasien</th>
+                                    <th class="px-5 py-4 font-black text-center whitespace-nowrap w-64">Tindakan Kasir</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="pending-table-body">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- VIEW 2: RIWAYAT PEMBAYARAN -->
+        <div id="view-riwayat" class="flex-1 flex flex-col h-full hidden overflow-y-auto custom-scroll view-section w-full max-w-full">
+            <div class="p-6 md:p-8 max-w-screen-2xl mx-auto w-full space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h1 class="font-black text-3xl text-D tracking-tight">Riwayat Transaksi</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Arsip struk dan laporan pembayaran pasien harian.</p>
+                    </div>
+                    <button class="tap bg-white border-2 border-slate-200 text-slate-700 px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-slate-50 hover:border-P text-sm shadow-sm transition-all">
+                        <i data-lucide="calendar" class="w-4 h-4"></i> Filter Tanggal
+                    </button>
+                </div>
+                
+                <div class="bg-white rounded-[1.5rem] shadow-soft border border-slate-200 overflow-hidden flex-1">
+                    <div class="overflow-x-auto w-full custom-scroll">
+                        <table class="w-full text-sm text-left text-slate-600 min-w-[800px]">
+                            <thead class="bg-slate-50/80 text-[10px] text-slate-400 uppercase tracking-widest border-b border-slate-200">
+                                <tr>
+                                    <th class="px-6 py-5 font-black whitespace-nowrap">Waktu Lunas</th>
+                                    <th class="px-6 py-5 font-black whitespace-nowrap">No. Invoice</th>
+                                    <th class="px-6 py-5 font-black">Pasien & Rekam Medis</th>
+                                    <th class="px-6 py-5 font-black text-center">Metode Bayar</th>
+                                    <th class="px-6 py-5 font-black text-right whitespace-nowrap">Total Diterima</th>
+                                    <th class="px-6 py-5 font-black text-center whitespace-nowrap">Opsi Cetak</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="history-table-body">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- MODAL: PROSES PEMBAYARAN (KASIR) -->
+    <div id="modal-payment" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-5xl overflow-hidden flex flex-col max-h-[95vh] view-section border border-slate-200" onclick="event.stopPropagation()">
+            <!-- Header Modal -->
+            <div class="px-8 py-5 border-b border-slate-100 flex justify-between items-center bg-white shrink-0">
+                <div>
+                    <div class="flex items-center gap-3">
+                        <h3 class="font-black text-2xl text-slate-800 leading-none">Penyelesaian Pembayaran</h3>
+                        <span id="pay-badge-type" class="px-3 py-1 bg-L text-P rounded-lg text-[10px] font-black uppercase tracking-widest border border-blue-200">UMUM</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-400 mt-2 font-mono" id="pay-inv-number">INV-XXXX</p>
+                </div>
+                <button onclick="closeModal('modal-payment')" class="p-2.5 bg-slate-100 text-slate-500 hover:bg-red-50 hover:text-red-500 rounded-full transition-colors"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            
+            <div class="flex-1 overflow-hidden flex flex-col md:flex-row">
+                <!-- Rincian Tagihan (Kiri) -->
+                <div class="flex-1 p-8 border-r border-slate-100 overflow-y-auto custom-scroll bg-slate-50/50">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Identitas Pasien</p>
+                                <p class="font-black text-xl text-slate-800" id="pay-pat-name">Nama Pasien</p>
+                                <p class="text-xs font-bold text-P font-mono mt-1 bg-blue-50 px-2 py-0.5 rounded inline-block" id="pay-pat-rm">RM: 00-00-00</p>
+                            </div>
+                            <div class="text-right hidden sm:block">
+                                <i data-lucide="receipt" class="w-8 h-8 text-slate-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h4 class="font-black text-slate-800 mb-3 uppercase tracking-widest text-[10px] border-b border-slate-200 pb-2">Rincian Item Billing</h4>
+                    <div class="space-y-2" id="pay-items-container">
+                        <!-- Items rendered via JS -->
+                    </div>
+
+                    <div class="mt-6 border-t-2 border-dashed border-slate-200 pt-5 space-y-3 bg-white p-5 rounded-2xl border">
+                        <div class="flex justify-between items-center text-slate-500 font-bold text-sm">
+                            <span>Subtotal Biaya</span>
+                            <span id="pay-subtotal" class="font-mono">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-center text-orange-600 font-bold text-sm bg-orange-50 px-3 py-2 rounded-lg" id="pay-cover-row" style="display: none;">
+                            <span class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4"></i> Cover Asuransi/BPJS</span>
+                            <span id="pay-cover" class="font-mono">- Rp 0</span>
+                        </div>
+                        <div class="flex justify-between items-end mt-4 pt-4 border-t border-slate-100">
+                            <div>
+                                <span class="font-black text-slate-800 text-sm uppercase tracking-widest block mb-1">Total Ditagihkan</span>
+                                <span class="text-[10px] text-slate-400 font-bold">Harus dibayar oleh pasien</span>
+                            </div>
+                            <span class="font-black text-3xl text-P font-mono" id="pay-grandtotal">Rp 0</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Fitur Pengiriman Bukti Pembayaran -->
+                    <div class="mt-6 pt-6">
+                        <h4 class="font-black text-slate-800 mb-3 uppercase tracking-widest text-[10px]">Opsi Cetak & E-Receipt</h4>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <button type="button" onclick="printInvoiceFromModal()" class="tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-slate-50 hover:text-P transition-all flex items-center gap-2 shadow-sm">
+                                <i data-lucide="printer" class="w-4 h-4 text-slate-400"></i> Cetak Fisik
+                            </button>
+                            <button type="button" onclick="toggleReceiptMethod('wa')" id="btn-receipt-wa" class="tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-green-50 hover:text-green-600 hover:border-green-300 transition-all flex items-center gap-2 shadow-sm">
+                                <i data-lucide="message-circle" class="w-4 h-4 text-slate-400"></i> WhatsApp
+                            </button>
+                            <button type="button" onclick="toggleReceiptMethod('email')" id="btn-receipt-email" class="tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-all flex items-center gap-2 shadow-sm">
+                                <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i> Email
+                            </button>
+                        </div>
+                        
+                        <!-- Panel Input Pengiriman -->
+                        <div id="receipt-input-panel" class="hidden bg-white p-4 rounded-xl border border-slate-200 shadow-sm transition-all duration-300">
+                            <label id="receipt-input-label" class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2">Tujuan Pengiriman</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="receipt-input-field" class="inp-satu py-2 text-sm flex-1 font-mono" placeholder="Masukkan kontak...">
+                                <button type="button" id="btn-send-receipt" onclick="simulateSendReceipt()" class="tap bg-slate-800 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-black transition-all whitespace-nowrap flex items-center justify-center min-w-[110px]">
+                                    Kirim Struk
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Opsi Pembayaran (Kanan) -->
+                <div class="w-full md:w-[420px] p-8 bg-white flex flex-col shadow-[-10px_0_20px_-10px_rgba(0,0,0,0.05)] z-10">
+                    <h4 class="font-black text-slate-800 mb-4 uppercase tracking-widest text-[10px] border-b border-slate-200 pb-2">Pilih Metode Pembayaran</h4>
+                    
+                    <div class="grid grid-cols-2 gap-3 mb-6">
+                        <button onclick="selectPaymentMethod('tunai')" id="btn-meth-tunai" class="tap border-2 border-P bg-L text-P py-3.5 rounded-2xl font-black text-sm transition-all flex flex-col items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="banknote" class="w-6 h-6"></i> Tunai
+                        </button>
+                        <button onclick="selectPaymentMethod('qris')" id="btn-meth-qris" class="tap border-2 border-slate-200 bg-white text-slate-400 py-3.5 rounded-2xl font-black text-sm transition-all hover:border-P hover:text-P flex flex-col items-center justify-center gap-2 shadow-sm">
+                            <i data-lucide="qr-code" class="w-6 h-6"></i> QRIS / EDC
+                        </button>
+                    </div>
+
+                    <!-- Panel Tunai -->
+                    <div id="panel-tunai" class="flex-1 flex flex-col">
+                        <div class="mb-auto">
+                            <label class="block text-xs font-black text-slate-500 uppercase tracking-widest mb-2">Jumlah Uang Diterima (Rp)</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-black text-xl">Rp</span>
+                                <input type="number" id="pay-cash-input" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl pl-12 pr-4 py-3 font-black text-2xl text-slate-800 tracking-wider outline-none focus:border-P focus:bg-white transition-all" placeholder="0" onkeyup="calculateChange()">
+                            </div>
+                            
+                            <div class="mt-6 bg-slate-800 text-white p-5 rounded-2xl border border-slate-700 text-center shadow-lg relative overflow-hidden">
+                                <div class="absolute inset-0 opacity-10" style="background-image: radial-gradient(circle at 2px 2px, white 1px, transparent 0); background-size: 12px 12px;"></div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 relative z-10">Total Kembalian</p>
+                                <p class="font-mono font-black text-3xl text-S relative z-10" id="pay-change">Rp 0</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel QRIS (Integrasi Gateway) -->
+                    <div id="panel-qris" class="flex-1 hidden flex-col items-center justify-center">
+                        <div class="w-40 h-40 bg-slate-50 rounded-2xl mb-5 border-2 border-slate-200 flex items-center justify-center relative overflow-hidden shadow-inner p-3">
+                            <!-- Dummy QR -->
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=AlmodulaPaymentSimulation" class="w-full h-full opacity-20 transition-opacity duration-300" id="qris-image" alt="QRIS">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center bg-white/60 backdrop-blur-sm transition-all duration-300" id="qris-overlay">
+                                <i data-lucide="scan-line" class="w-6 h-6 text-P mb-2"></i>
+                                <button onclick="generateQRIS()" class="tap bg-P text-white px-5 py-2 rounded-xl text-xs font-black shadow-lg hover:bg-D transition-all">Generate QR</button>
+                            </div>
+                        </div>
+                        <p class="text-[11px] font-bold text-slate-500 text-center mb-5 max-w-[250px] leading-relaxed">Arahkan pasien memindai QRIS menggunakan M-Banking atau E-Wallet.</p>
+                        <button onclick="checkQRISStatus()" id="btn-check-qris" class="hidden tap text-xs font-black text-P bg-L px-6 py-3 rounded-xl border border-P border-dashed w-full hover:bg-P hover:text-white transition-all shadow-sm">Cek Status API</button>
+                    </div>
+
+                    <!-- Tombol Eksekusi -->
+                    <div class="mt-6 pt-4 border-t border-slate-100">
+                        <button id="btn-process-payment" onclick="processPayment()" class="tap w-full py-4 px-6 text-sm font-black text-white bg-S rounded-xl hover:bg-emerald-600 shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none transition-all h-14" disabled>
+                            <i data-lucide="check-circle" class="w-5 h-5"></i> <span>Selesaikan Transaksi</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AREA CETAK STRUK FISIK (Hidden on Screen, Visible on Print) -->
+    <div id="print-area" class="hidden bg-white text-black p-4 font-mono text-[11px] leading-tight w-[80mm] mx-auto">
+        <!-- Terisi via JS saat cetak -->
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 transform transition-all duration-400 translate-y-32 opacity-0 z-[110] flex items-center gap-4 px-6 py-4 rounded-[1.5rem] shadow-float bg-slate-800 text-white border-l-[6px] border-S max-w-md pointer-events-none text-left min-w-[300px]">
+        <i data-lucide="check-circle" class="text-S w-7 h-7 shrink-0 drop-shadow-sm" id="toast-icon"></i>
+        <div class="flex flex-col text-left">
+            <p id="toast-text" class="text-sm font-bold leading-tight text-left text-slate-100">Operasi Berhasil</p>
+            <p class="text-[9px] text-slate-400 font-black uppercase tracking-widest mt-1 text-left">System Notification</p>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- DATA MOCK BILLING ---
+        let bills = [
+            {
+                id: 'INV-260301', queue: 'A-012', date: '04 Mar 2026 08:30', rm: '00-15-882', name: 'Hendra Setiawan', poli: 'Poli Mata', type: 'Umum', status: 'Pending',
+                items: [
+                    { name: 'Konsultasi Dokter Spesialis Mata', price: 150000 },
+                    { name: 'Tindakan: Auto Refraktometer', price: 50000 },
+                    { name: 'Obat: Cendo Crolom Minidose', price: 85000 },
+                    { name: 'Administrasi Layanan', price: 15000 }
+                ], coverAsuransi: 0, paid: 0, method: ''
+            },
+            {
+                id: 'INV-260302', queue: 'B-005', date: '04 Mar 2026 09:15', rm: '00-10-112', name: 'Siti Aminah', poli: 'Penyakit Dalam', type: 'BPJS', status: 'Pending',
+                items: [
+                    { name: 'Konsultasi Dokter Spesialis PD', price: 150000 },
+                    { name: 'Laboratorium: Cek Gula Darah', price: 45000 },
+                    { name: 'Obat: Amlodipine 5mg (30 Tab)', price: 25000 },
+                ], coverAsuransi: 220000, paid: 0, method: ''
+            },
+            {
+                id: 'INV-260303', queue: 'A-015', date: '04 Mar 2026 09:40', rm: '00-12-333', name: 'Budi Raharjo', poli: 'Poli Mata', type: 'Asuransi Swasta', status: 'Pending',
+                items: [
+                    { name: 'Konsultasi Dokter Spesialis Mata', price: 150000 },
+                    { name: 'Pencitraan: Optical Coherence Tomography (OCT)', price: 400000 },
+                    { name: 'Administrasi Asuransi (TPA)', price: 25000 }
+                ], coverAsuransi: 500000, paid: 0, method: '' 
+            },
+            {
+                id: 'INV-260304', queue: 'A-016', date: '04 Mar 2026 09:55', rm: '00-18-999', name: 'Rina Herliana', poli: 'Poli Mata', type: 'Umum', status: 'Terlewat',
+                items: [
+                    { name: 'Konsultasi Dokter Spesialis', price: 150000 }
+                ], coverAsuransi: 0, paid: 0, method: ''
+            },
+            {
+                id: 'INV-260300', queue: 'A-008', date: '04 Mar 2026 07:10', rm: '00-22-111', name: 'Eko Patrio', poli: 'Poli Mata', type: 'Umum', status: 'Lunas',
+                items: [
+                    { name: 'Konsultasi Dokter Spesialis', price: 150000 }
+                ], coverAsuransi: 0, paid: 150000, method: 'QRIS'
+            }
+        ];
+
+        let currentBillToPay = null;
+        let selectedMethod = 'tunai';
+        let selectedReceiptMethod = null;
+
+        // --- FORMATTER ---
+        function formatRupiah(angka) {
+            return 'Rp ' + angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        // --- TAB NAVIGATION ---
+        function switchTab(tabId) {
+            ['main', 'riwayat'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+                
+                const tabEl = document.getElementById(`tab-${v}`);
+                if (tabEl) tabEl.classList.remove('active');
+            });
+            
+            const targetView = document.getElementById(`view-${tabId}`);
+            if (targetView) targetView.classList.remove('hidden');
+
+            const targetTab = document.getElementById(`tab-${tabId}`);
+            if (targetTab) targetTab.classList.add('active');
+
+            if(tabId === 'main') {
+                updateDashboard();
+                renderPendingTable('');
+            }
+            if(tabId === 'riwayat') renderHistoryTable();
+        }
+
+        // --- DASHBOARD & ANTREAN ---
+        function updateDashboard() {
+            document.getElementById('current-date-display').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            let revenue = 0;
+            let piutang = 0;
+            let transCount = 0;
+            let insCount = 0;
+            let pendingCount = 0;
+
+            bills.forEach(b => {
+                if(b.status === 'Lunas') {
+                    revenue += b.paid;
+                    piutang += b.coverAsuransi;
+                    transCount++;
+                    if(b.coverAsuransi > 0) insCount++;
+                } else if(b.status === 'Pending' || b.status === 'Terlewat') {
+                    pendingCount++;
+                }
+            });
+
+            document.getElementById('dash-revenue').innerText = formatRupiah(revenue);
+            document.getElementById('dash-piutang').innerText = formatRupiah(piutang);
+            document.getElementById('dash-trans-count').innerHTML = `<i data-lucide="trending-up" class="w-4 h-4"></i> ${transCount} Transaksi Berhasil`;
+            document.getElementById('dash-ins-count').innerHTML = `<i data-lucide="users" class="w-4 h-4"></i> ${insCount} Pasien Tercover`;
+            document.getElementById('dash-pending-count').innerText = pendingCount;
+            document.getElementById('badge-antrean').innerText = pendingCount;
+            lucide.createIcons();
+        }
+
+        function renderPendingTable(searchQuery = '') {
+            const tbody = document.getElementById('pending-table-body');
+            tbody.innerHTML = '';
+            
+            // Filter Pending OR Terlewat
+            const pendingBills = bills.filter(b => (b.status === 'Pending' || b.status === 'Terlewat') && b.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+            // Sort: Pending on top, Terlewat at bottom
+            pendingBills.sort((a, b) => {
+                if (a.status === 'Pending' && b.status === 'Terlewat') return -1;
+                if (a.status === 'Terlewat' && b.status === 'Pending') return 1;
+                return 0;
+            });
+
+            if(pendingBills.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-12 text-center text-slate-400 font-bold italic">Tidak ada pasien di antrean kasir.</td></tr>`;
+                return;
+            }
+
+            pendingBills.forEach(b => {
+                const subtotal = b.items.reduce((acc, item) => acc + item.price, 0);
+                const grandTotal = Math.max(0, subtotal - b.coverAsuransi);
+                
+                let typeBadge = b.type === 'Umum' 
+                    ? `<span class="bg-blue-50 text-P px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-widest border border-blue-100 shadow-sm">${b.type}</span>`
+                    : `<span class="bg-green-50 text-S px-2.5 py-1 rounded text-[9px] font-black uppercase tracking-widest border border-green-100 shadow-sm">${b.type}</span>`;
+                
+                // Visual for skipped patients
+                let isMissed = b.status === 'Terlewat';
+                let rowClass = isMissed ? 'bg-slate-100/50 opacity-80 hover:opacity-100' : 'table-row-hover';
+                let queueStyle = isMissed 
+                    ? `<div class="inline-flex items-center justify-center bg-slate-200 border-2 border-slate-300 px-3 py-1.5 rounded-xl font-black text-lg text-slate-500 shadow-inner flex-col"><span class="leading-none">${b.queue}</span><span class="text-[8px] uppercase tracking-widest text-red-500 mt-0.5">Terlewat</span></div>`
+                    : `<div class="inline-flex items-center justify-center bg-white border-2 border-slate-200 px-3 py-2 rounded-xl font-black text-lg text-slate-700 shadow-sm group-hover:border-P group-hover:text-P transition-colors leading-none">${b.queue}</div>`;
+
+                tbody.innerHTML += `
+                    <tr class="${rowClass} border-b border-slate-200 group">
+                        <td class="px-5 py-4 text-center whitespace-nowrap align-middle">
+                            ${queueStyle}
+                        </td>
+                        <td class="px-5 py-4 whitespace-nowrap">
+                            <p class="font-black text-slate-800 text-sm mb-1">${b.name}</p>
+                            <p class="font-mono text-[10px] font-bold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200 inline-block">RM: ${b.rm}</p>
+                            <p class="font-mono text-[10px] text-slate-400 ml-2 inline-block">INV: ${b.id.split('-')[1]}</p>
+                        </td>
+                        <td class="px-5 py-4 text-xs font-bold text-slate-600">${b.poli}</td>
+                        <td class="px-5 py-4 text-center whitespace-nowrap">${typeBadge}</td>
+                        <td class="px-5 py-4 text-right whitespace-nowrap">
+                            <div class="font-mono font-black text-base text-slate-800">${formatRupiah(grandTotal)}</div>
+                            ${b.coverAsuransi > 0 ? `<div class="text-[9px] text-orange-500 font-bold uppercase mt-1">Dicover: ${formatRupiah(b.coverAsuransi)}</div>` : ''}
+                        </td>
+                        <td class="px-5 py-4 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <button onclick="callQueue('${b.queue}', '${b.name}')" class="tap w-9 h-9 flex items-center justify-center bg-amber-50 border border-amber-200 text-amber-600 hover:text-amber-700 hover:bg-amber-100 rounded-lg transition-all shadow-sm" title="Panggil Antrean"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                                
+                                ${!isMissed ? `<button onclick="markAsMissed('${b.id}')" class="tap w-9 h-9 flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-500 hover:text-red-500 hover:bg-red-50 hover:border-red-200 rounded-lg transition-all shadow-sm" title="Lewati / Pasien Tidak Hadir"><i data-lucide="user-minus" class="w-4 h-4"></i></button>` : ''}
+                                
+                                <button onclick="printTagihan('${b.id}')" class="tap w-9 h-9 flex items-center justify-center bg-white border border-slate-200 text-slate-600 hover:text-P hover:bg-blue-50 hover:border-blue-200 rounded-lg transition-all shadow-sm" title="Cetak Rincian Sementara"><i data-lucide="printer" class="w-4 h-4"></i></button>
+                                <button onclick="openPayment('${b.id}')" class="tap bg-P text-white px-4 py-2 rounded-lg text-[11px] font-black shadow-md hover:bg-D transition-all uppercase tracking-wider h-9 flex items-center gap-1.5 ml-1">Bayar <i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function markAsMissed(id) {
+            const b = bills.find(x => x.id === id);
+            if(b) {
+                b.status = 'Terlewat';
+                showToast(`Pasien ${b.name} dilewati dan digeser ke bawah.`, 'info');
+                renderPendingTable();
+            }
+        }
+
+        // --- Inisialisasi Voice API ---
+        let availableVoices = [];
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                availableVoices = window.speechSynthesis.getVoices();
+            };
+        }
+
+        // --- TTS PANGGIL ANTREAN (DENGAN SOUND EFFECT & NATURAL AI VOICE) ---
+        function callQueue(queueNumber, patientName) {
+            if ('speechSynthesis' in window) {
+                showToast(`Memanggil antrean ${queueNumber}...`, 'info');
+                
+                // 1. Buat Suara "Ting-Tong" menggunakan Web Audio API
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                const gainNode = ctx.createGain();
+                gainNode.connect(ctx.destination);
+                
+                const osc1 = ctx.createOscillator();
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(659.25, ctx.currentTime);
+                osc1.connect(gainNode);
+                osc1.start(ctx.currentTime);
+                osc1.stop(ctx.currentTime + 0.4);
+                
+                const osc2 = ctx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(523.25, ctx.currentTime + 0.4);
+                osc2.connect(gainNode);
+                osc2.start(ctx.currentTime + 0.4);
+                osc2.stop(ctx.currentTime + 1.2);
+                
+                gainNode.gain.setValueAtTime(0, ctx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                
+                gainNode.gain.setValueAtTime(0, ctx.currentTime + 0.4);
+                gainNode.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.45);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+
+                // 2. Jalankan Teks-to-Speech
+                setTimeout(() => {
+                    const formattedQueue = queueNumber.split('').join(' ');
+                    const textToSpeak = `Panggilan untuk nomor antrean. ${formattedQueue}. atas nama, Bapak atau Ibu ${patientName}. silakan menuju ke loket pembayaran.`;
+                    
+                    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+                    utterance.lang = 'id-ID'; 
+                    utterance.rate = 0.85; 
+                    utterance.pitch = 1.0; 
+                    
+                    if (availableVoices.length === 0) {
+                        availableVoices = window.speechSynthesis.getVoices();
+                    }
+
+                    const voicePreferences = [
+                        'Google Bahasa Indonesia', 
+                        'Microsoft Ardi Online (Natural) - Indonesian (Indonesia)', 
+                        'Microsoft Gadis Online (Natural) - Indonesian (Indonesia)', 
+                        'Microsoft Andika', 
+                        'Microsoft Damar'
+                    ];
+
+                    let selectedVoice = null;
+                    for (let pref of voicePreferences) {
+                        selectedVoice = availableVoices.find(v => v.name.includes(pref));
+                        if (selectedVoice) break; 
+                    }
+
+                    if (!selectedVoice) {
+                        selectedVoice = availableVoices.find(v => v.lang === 'id-ID' || v.lang === 'id_ID');
+                    }
+
+                    if (selectedVoice) {
+                        utterance.voice = selectedVoice;
+                    }
+
+                    window.speechSynthesis.cancel(); 
+                    window.speechSynthesis.speak(utterance);
+                }, 1200);
+
+            } else {
+                showToast('Browser Anda tidak mendukung fitur panggilan suara.', 'error');
+            }
+        }
+
+        // --- PAYMENT MODAL LOGIC ---
+        function openPayment(id) {
+            currentBillToPay = bills.find(b => b.id === id);
+            if(!currentBillToPay) return;
+
+            document.getElementById('pay-inv-number').innerText = currentBillToPay.id;
+            
+            const badge = document.getElementById('pay-badge-type');
+            badge.innerText = currentBillToPay.type;
+            if (currentBillToPay.type === 'Umum') {
+                badge.className = "px-3 py-1 bg-blue-50 text-P rounded-lg text-[10px] font-black uppercase tracking-widest border border-blue-200";
+            } else {
+                badge.className = "px-3 py-1 bg-green-50 text-S rounded-lg text-[10px] font-black uppercase tracking-widest border border-green-200";
+            }
+
+            document.getElementById('pay-pat-name').innerText = currentBillToPay.name;
+            document.getElementById('pay-pat-rm').innerText = `RM: ${currentBillToPay.rm} • ${currentBillToPay.poli}`;
+
+            const itemsContainer = document.getElementById('pay-items-container');
+            itemsContainer.innerHTML = currentBillToPay.items.map(item => `
+                <div class="flex justify-between items-start bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm hover:border-slate-200 transition-colors">
+                    <span class="text-xs font-bold text-slate-600 leading-tight pr-4">${item.name}</span>
+                    <span class="font-mono font-black text-slate-800 text-sm whitespace-nowrap">${formatRupiah(item.price)}</span>
+                </div>
+            `).join('');
+
+            const subtotal = currentBillToPay.items.reduce((acc, item) => acc + item.price, 0);
+            document.getElementById('pay-subtotal').innerText = formatRupiah(subtotal);
+
+            if(currentBillToPay.coverAsuransi > 0) {
+                document.getElementById('pay-cover-row').style.display = 'flex';
+                document.getElementById('pay-cover').innerText = `- ${formatRupiah(currentBillToPay.coverAsuransi)}`;
+            } else {
+                document.getElementById('pay-cover-row').style.display = 'none';
+            }
+
+            const grandTotal = Math.max(0, subtotal - currentBillToPay.coverAsuransi);
+            document.getElementById('pay-grandtotal').innerText = formatRupiah(grandTotal);
+
+            // Reset inputs
+            document.getElementById('pay-cash-input').value = '';
+            document.getElementById('pay-change').innerText = 'Rp 0';
+            document.getElementById('pay-change').className = "font-mono font-black text-4xl text-S relative z-10"; 
+            
+            // Reset Receipt Panel
+            document.getElementById('receipt-input-panel').classList.add('hidden');
+            document.getElementById('btn-receipt-wa').className = "tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-green-50 hover:text-green-600 hover:border-green-300 transition-all flex items-center gap-2 shadow-sm";
+            document.getElementById('btn-receipt-email').className = "tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-all flex items-center gap-2 shadow-sm";
+            selectedReceiptMethod = null;
+            
+            const btnSubmit = document.getElementById('btn-process-payment');
+            
+            if(grandTotal === 0) {
+                document.getElementById('pay-cash-input').value = 0;
+                document.getElementById('pay-cash-input').disabled = true;
+                btnSubmit.disabled = false;
+                btnSubmit.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5"></i> <span>Selesaikan (Ditanggung Penuh)</span>`;
+            } else {
+                document.getElementById('pay-cash-input').disabled = false;
+                btnSubmit.disabled = true;
+                btnSubmit.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5"></i> <span>Selesaikan Transaksi</span>`;
+            }
+
+            selectPaymentMethod('tunai'); 
+            openModal('modal-payment');
+            lucide.createIcons();
+        }
+
+        function selectPaymentMethod(method) {
+            selectedMethod = method;
+            const subtotal = currentBillToPay.items.reduce((acc, item) => acc + item.price, 0);
+            const grandTotal = Math.max(0, subtotal - currentBillToPay.coverAsuransi);
+
+            const btnTunai = document.getElementById('btn-meth-tunai');
+            const btnQris = document.getElementById('btn-meth-qris');
+            const panelTunai = document.getElementById('panel-tunai');
+            const panelQris = document.getElementById('panel-qris');
+            const btnSubmit = document.getElementById('btn-process-payment');
+
+            if(method === 'tunai') {
+                btnTunai.className = "tap border-2 border-P bg-L text-P py-4 rounded-2xl font-black text-sm transition-all flex flex-col items-center justify-center gap-2 shadow-sm";
+                btnQris.className = "tap border-2 border-slate-200 bg-white text-slate-400 py-4 rounded-2xl font-black text-sm transition-all hover:border-P hover:text-P flex flex-col items-center justify-center gap-2 shadow-sm";
+                panelTunai.classList.remove('hidden');
+                panelQris.classList.add('hidden');
+                panelQris.classList.remove('flex');
+                
+                calculateChange();
+                if(grandTotal === 0) btnSubmit.disabled = false;
+
+            } else {
+                btnQris.className = "tap border-2 border-P bg-L text-P py-4 rounded-2xl font-black text-sm transition-all flex flex-col items-center justify-center gap-2 shadow-sm";
+                btnTunai.className = "tap border-2 border-slate-200 bg-white text-slate-400 py-4 rounded-2xl font-black text-sm transition-all hover:border-P hover:text-P flex flex-col items-center justify-center gap-2 shadow-sm";
+                panelTunai.classList.add('hidden');
+                panelQris.classList.remove('hidden');
+                panelQris.classList.add('flex');
+                
+                document.getElementById('qris-overlay').classList.remove('hidden');
+                document.getElementById('qris-overlay').classList.add('flex');
+                document.getElementById('qris-image').classList.add('opacity-20');
+                document.getElementById('qris-image').classList.remove('opacity-100');
+                
+                const btnCheck = document.getElementById('btn-check-qris');
+                btnCheck.classList.add('hidden');
+                btnCheck.innerHTML = 'Cek Status Pembayaran API';
+                btnCheck.className = "hidden tap text-xs font-black text-P bg-L px-6 py-3.5 rounded-xl border border-P border-dashed w-full hover:bg-P hover:text-white transition-all shadow-sm";
+                
+                btnSubmit.disabled = true;
+            }
+        }
+
+        function calculateChange() {
+            if(!currentBillToPay) return;
+            const subtotal = currentBillToPay.items.reduce((acc, item) => acc + item.price, 0);
+            const grandTotal = Math.max(0, subtotal - currentBillToPay.coverAsuransi);
+            
+            const cash = parseInt(document.getElementById('pay-cash-input').value) || 0;
+            const change = cash - grandTotal;
+            
+            const changeEl = document.getElementById('pay-change');
+            const btnSubmit = document.getElementById('btn-process-payment');
+
+            if(cash >= grandTotal) {
+                changeEl.innerText = formatRupiah(change);
+                changeEl.className = "font-mono font-black text-4xl text-S relative z-10";
+                btnSubmit.disabled = false;
+            } else {
+                changeEl.innerText = "Kurang " + formatRupiah(Math.abs(change));
+                changeEl.className = "font-mono font-black text-2xl text-red-400 relative z-10 mt-2";
+                btnSubmit.disabled = true;
+            }
+        }
+
+        function generateQRIS() {
+            document.getElementById('qris-overlay').classList.add('hidden');
+            document.getElementById('qris-overlay').classList.remove('flex');
+            
+            document.getElementById('qris-image').classList.remove('opacity-20');
+            document.getElementById('qris-image').classList.add('opacity-100');
+            
+            document.getElementById('btn-check-qris').classList.remove('hidden');
+            showToast('Menghubungi Payment Gateway...', 'info');
+            setTimeout(() => {
+                showToast('QRIS Dinamis terbentuk. Silakan arahkan pasien untuk scan.', 'success');
+            }, 1000);
+        }
+
+        function checkQRISStatus() {
+            const btn = document.getElementById('btn-check-qris');
+            btn.innerHTML = '<div class="loader"></div>';
+            setTimeout(() => {
+                btn.innerHTML = '<i data-lucide="check" class="w-4 h-4 inline"></i> LUNAS - API Verified';
+                btn.className = "tap text-xs font-black text-white bg-S px-6 py-3.5 rounded-xl w-full transition-all shadow-md";
+                document.getElementById('btn-process-payment').disabled = false;
+                lucide.createIcons();
+                showToast('Notifikasi Webhook: Pembayaran sukses terverifikasi!', 'success');
+            }, 1500);
+        }
+
+        function processPayment() {
+            const subtotal = currentBillToPay.items.reduce((acc, item) => acc + item.price, 0);
+            const grandTotal = Math.max(0, subtotal - currentBillToPay.coverAsuransi);
+
+            currentBillToPay.status = 'Lunas';
+            currentBillToPay.paid = grandTotal;
+            currentBillToPay.method = selectedMethod.toUpperCase();
+
+            closeModal('modal-payment');
+            showToast('Pembayaran berhasil diproses dan dicatat di sistem.', 'success');
+            
+            updateDashboard();
+            renderPendingTable('');
+        }
+
+        // --- RECEIPT SENDER ---
+        function toggleReceiptMethod(method) {
+            selectedReceiptMethod = method;
+            const panel = document.getElementById('receipt-input-panel');
+            const label = document.getElementById('receipt-input-label');
+            const input = document.getElementById('receipt-input-field');
+            
+            const btnWa = document.getElementById('btn-receipt-wa');
+            const btnEmail = document.getElementById('btn-receipt-email');
+            
+            panel.classList.remove('hidden');
+            input.value = ''; 
+            
+            btnWa.className = "tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-green-50 hover:text-green-600 hover:border-green-300 transition-all flex items-center gap-2 shadow-sm";
+            btnEmail.className = "tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-all flex items-center gap-2 shadow-sm";
+            
+            if(method === 'wa') {
+                btnWa.className = "tap bg-green-50 border border-green-400 text-green-700 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm";
+                label.innerText = 'Kirim ke No. WhatsApp Pasien';
+                input.placeholder = 'Contoh: 08123456789';
+                input.type = 'tel';
+            } else {
+                btnEmail.className = "tap bg-blue-50 border border-blue-400 text-blue-700 px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-sm";
+                label.innerText = 'Kirim ke Alamat Email Pasien';
+                input.placeholder = 'Contoh: pasien@email.com';
+                input.type = 'email';
+            }
+        }
+        
+        function simulateSendReceipt() {
+            const inputVal = document.getElementById('receipt-input-field').value;
+            if(!inputVal) {
+                showToast(`Harap masukkan ${selectedReceiptMethod === 'wa' ? 'nomor WhatsApp' : 'alamat email'} pasien terlebih dahulu!`, 'error');
+                return;
+            }
+            
+            const btn = document.getElementById('btn-send-receipt');
+            const originalHTML = btn.innerHTML;
+            
+            btn.innerHTML = '<div class="loader" style="border-color:transparent; border-top-color:#fff; width:14px; height:14px;"></div>';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                
+                if(selectedReceiptMethod === 'wa') {
+                    showToast(`Struk PDF berhasil dikirim ke WhatsApp: ${inputVal}`, 'success');
+                } else {
+                    showToast(`Struk PDF berhasil dikirim ke Email: ${inputVal}`, 'success');
+                }
+                
+                document.getElementById('receipt-input-panel').classList.add('hidden');
+                
+                document.getElementById('btn-receipt-wa').className = "tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-green-50 hover:text-green-600 hover:border-green-300 transition-all flex items-center gap-2 shadow-sm";
+                document.getElementById('btn-receipt-email').className = "tap bg-white border border-slate-200 text-slate-700 px-4 py-2.5 rounded-xl text-xs font-bold hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300 transition-all flex items-center gap-2 shadow-sm";
+                selectedReceiptMethod = null;
+            }, 1500);
+        }
+
+        // --- PRINT LOGIC ---
+        function printInvoiceFromModal() {
+            if(currentBillToPay) {
+                printInvoice(currentBillToPay.id);
+                showToast('Mencetak struk ke printer thermal...', 'info');
+            }
+        }
+
+        function renderHistoryTable() {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+            
+            const paidBills = bills.filter(b => b.status === 'Lunas').reverse();
+
+            if(paidBills.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-6 py-12 text-center text-slate-400 font-bold italic">Belum ada riwayat transaksi.</td></tr>`;
+                return;
+            }
+
+            paidBills.forEach(b => {
+                tbody.innerHTML += `
+                    <tr class="table-row-hover border-b border-slate-100">
+                        <td class="px-6 py-4 font-mono text-xs font-bold text-slate-500 whitespace-nowrap">${b.date}</td>
+                        <td class="px-6 py-4 font-mono text-sm font-black text-slate-800 whitespace-nowrap">${b.id}</td>
+                        <td class="px-6 py-4">
+                            <p class="font-black text-slate-800 text-sm">${b.name}</p>
+                            <p class="font-mono text-[10px] text-slate-400 font-bold">RM: ${b.rm}</p>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border border-slate-200">${b.method || 'ASURANSI'}</span>
+                        </td>
+                        <td class="px-6 py-4 font-mono font-black text-lg text-S text-right whitespace-nowrap">${formatRupiah(b.paid)}</td>
+                        <td class="px-6 py-4 text-center whitespace-nowrap">
+                            <button onclick="printInvoice('${b.id}')" class="tap p-2.5 bg-white border border-slate-200 text-slate-600 hover:text-P hover:bg-blue-50 hover:border-blue-200 rounded-xl transition-all shadow-sm mx-auto flex items-center justify-center" title="Cetak Struk Ulang"><i data-lucide="printer" class="w-4 h-4"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        // Fungsi Cetak Fisik Thermal (Sembunyikan UI, Tampilkan area cetak)
+        function printInvoice(id) {
+            const b = bills.find(x => x.id === id);
+            if(!b) return;
+
+            const subtotal = b.items.reduce((acc, item) => acc + item.price, 0);
+            
+            let printHTML = `
+                <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
+                    <h2 style="font-weight: bold; font-size: 14px; margin: 0; text-transform: uppercase;">Klinik Mata Cemerlang</h2>
+                    <p style="margin: 0; font-size: 10px;">Jl. Kesehatan No. 1, Jakarta</p>
+                    <p style="margin: 0; font-size: 10px;">Telp: (021) 123456</p>
+                </div>
+                <div style="text-align: center; margin-bottom: 8px;">
+                    <h3 style="font-size: 11px; margin: 0; font-weight: bold; text-decoration: underline;">STRUK PEMBAYARAN</h3>
+                </div>
+                <div style="font-size: 10px; margin-bottom: 8px;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr><td style="padding: 1px 0;">Waktu</td><td style="text-align:right; padding: 1px 0;">${b.date}</td></tr>
+                        <tr><td style="padding: 1px 0;">No. INV</td><td style="text-align:right; padding: 1px 0;">${b.id}</td></tr>
+                        <tr><td style="padding: 1px 0;">No. RM</td><td style="text-align:right; padding: 1px 0;">${b.rm}</td></tr>
+                        <tr><td style="padding: 1px 0;">Pasien</td><td style="text-align:right; font-weight:bold; padding: 1px 0;">${b.name.substring(0,15)}</td></tr>
+                        <tr><td style="padding: 1px 0;">Kasir</td><td style="text-align:right; padding: 1px 0;">Indah Permata</td></tr>
+                    </table>
+                </div>
+                <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 4px 0; margin-bottom: 8px;">
+            `;
+
+            b.items.forEach(item => {
+                printHTML += `
+                    <div style="margin-bottom: 4px;">
+                        <div style="font-size:10px;">${item.name}</div>
+                        <div style="text-align:right; font-size:10px; font-weight:bold;">${formatRupiah(item.price)}</div>
+                    </div>
+                `;
+            });
+
+            printHTML += `</div><table style="width: 100%; font-size: 10px; font-weight:bold; border-collapse: collapse;">`;
+            printHTML += `<tr><td style="padding: 2px 0;">SUBTOTAL</td><td style="text-align:right; padding: 2px 0;">${formatRupiah(subtotal)}</td></tr>`;
+            
+            if(b.coverAsuransi > 0) {
+                printHTML += `<tr><td style="padding: 2px 0;">COVER JAMINAN</td><td style="text-align:right; padding: 2px 0;">- ${formatRupiah(b.coverAsuransi)}</td></tr>`;
+            }
+            
+            printHTML += `<tr><td style="padding-top:6px; font-size:12px;">TOTAL BAYAR</td><td style="text-align:right; padding-top:6px; font-size:12px;">${formatRupiah(b.paid)}</td></tr>`;
+            printHTML += `<tr><td style="padding: 2px 0; font-size:9px;">METODE</td><td style="text-align:right; padding: 2px 0; font-size:9px;">${b.method || 'ASURANSI'}</td></tr>`;
+            printHTML += `</table>`;
+            
+            printHTML += `
+                <div style="text-align: center; margin-top: 15px; font-size: 10px;">
+                    <p style="margin: 0; font-weight: bold;">Terima Kasih</p>
+                    <p style="margin: 0; font-style: italic;">Semoga Lekas Sembuh</p>
+                </div>
+            `;
+
+            document.getElementById('print-area').innerHTML = printHTML;
+            window.print();
+        }
+
+        function printTagihan(id) {
+            const b = bills.find(x => x.id === id);
+            if(!b) return;
+
+            const subtotal = b.items.reduce((acc, item) => acc + item.price, 0);
+            const grandTotal = Math.max(0, subtotal - b.coverAsuransi);
+            
+            let printHTML = `
+                <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 8px; margin-bottom: 8px;">
+                    <h2 style="font-weight: bold; font-size: 14px; margin: 0; text-transform: uppercase;">Klinik Mata Cemerlang</h2>
+                    <p style="margin: 0; font-size: 10px;">Jl. Kesehatan No. 1, Jakarta</p>
+                </div>
+                <div style="text-align: center; margin-bottom: 8px;">
+                    <h3 style="font-size: 11px; margin: 0; font-weight: bold; text-transform: uppercase; text-decoration: underline;">RINCIAN TAGIHAN SEMENTARA</h3>
+                    <p style="font-size: 12px; margin: 2px 0 0 0; font-weight: bold;">ANTREAN: ${b.queue}</p>
+                </div>
+                <div style="font-size: 10px; margin-bottom: 8px;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr><td style="padding: 1px 0;">Cetak</td><td style="text-align:right; padding: 1px 0;">${new Date().toLocaleDateString('id-ID')}</td></tr>
+                        <tr><td style="padding: 1px 0;">No. INV</td><td style="text-align:right; padding: 1px 0;">${b.id}</td></tr>
+                        <tr><td style="padding: 1px 0;">No. RM</td><td style="text-align:right; padding: 1px 0;">${b.rm}</td></tr>
+                        <tr><td style="padding: 1px 0;">Pasien</td><td style="text-align:right; font-weight:bold; padding: 1px 0;">${b.name.substring(0,15)}</td></tr>
+                        <tr><td style="padding: 1px 0;">Tipe</td><td style="text-align:right; padding: 1px 0;">${b.type}</td></tr>
+                    </table>
+                </div>
+                <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 4px 0; margin-bottom: 8px;">
+            `;
+
+            b.items.forEach(item => {
+                printHTML += `
+                    <div style="margin-bottom: 4px;">
+                        <div style="font-size:10px;">${item.name}</div>
+                        <div style="text-align:right; font-size:10px; font-weight:bold;">${formatRupiah(item.price)}</div>
+                    </div>
+                `;
+            });
+
+            printHTML += `</div><table style="width: 100%; font-size: 10px; font-weight:bold; border-collapse: collapse;">`;
+            printHTML += `<tr><td style="padding: 2px 0;">TOTAL BIAYA</td><td style="text-align:right; padding: 2px 0;">${formatRupiah(subtotal)}</td></tr>`;
+            
+            if(b.coverAsuransi > 0) {
+                printHTML += `<tr><td style="padding: 2px 0;">DITANGGUNG JAMINAN</td><td style="text-align:right; padding: 2px 0;">- ${formatRupiah(b.coverAsuransi)}</td></tr>`;
+            }
+            
+            printHTML += `<tr><td style="padding-top:8px; font-size:12px;">SISA DIBAYAR</td><td style="text-align:right; padding-top:8px; font-size:12px;">${formatRupiah(grandTotal)}</td></tr>`;
+            printHTML += `</table>`;
+            
+            printHTML += `
+                <div style="text-align: center; margin-top: 15px; font-size: 9px;">
+                    <p style="margin: 0; font-style: italic;">*Ini bukan bukti pembayaran yang sah.</p>
+                    <p style="margin: 0;">Silakan lakukan pembayaran di Kasir.</p>
+                </div>
+            `;
+
+            document.getElementById('print-area').innerHTML = printHTML;
+            window.print();
+        }
+
+        // --- UTILS ---
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const text = document.getElementById('toast-text');
+            
+            text.innerText = msg;
+            t.classList.remove('border-S', 'border-red-500', 'border-amber-500');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle');
+                t.classList.add('border-S'); 
+                icon.className = 'text-S w-7 h-7 shrink-0 drop-shadow-sm';
+            } else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info');
+                t.classList.add('border-amber-500'); 
+                icon.className = 'text-amber-500 w-7 h-7 shrink-0 drop-shadow-sm';
+            } else { 
+                icon.setAttribute('data-lucide', 'x-circle');
+                t.classList.add('border-red-500'); 
+                icon.className = 'text-red-500 w-7 h-7 shrink-0 drop-shadow-sm';
+            }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-32', 'opacity-0'), 3500);
+        }
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.body.style.overflow = ''; }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            switchTab('main');
+        });
+    </script>
+</body>
+</html>

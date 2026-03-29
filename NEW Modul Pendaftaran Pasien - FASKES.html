@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ALMODULA - Front Office (Resepsionis)</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        P: '#1A5FA8', // Primary Blue
+                        D: '#0A2E52', // Dark Blue
+                        G: '#D4A54A', // Gold
+                        L: '#E8F2FF', // Light Blue
+                        S: '#16A34A', // Success Green
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', "Liberation Mono", "Courier New", 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; overflow: hidden; background: #CFE0F0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        .custom-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        
+        /* ── Interactions ── */
+        .tap { transition: transform .12s ease, box-shadow .12s ease; cursor: pointer; }
+        .tap:active:not(:disabled) { transform: scale(.97); }
+        .table-row-hover:hover { background-color: #E8F2FF; }
+        
+        /* Sidebar active state */
+        .nav-item { border-left: 4px solid transparent; transition: all 0.2s; }
+        .nav-item.active { background-color: #E8F2FF; border-left-color: #1A5FA8; color: #1A5FA8; font-weight: 800; }
+
+        /* Forms & Inputs */
+        .inp-almodula {
+            background-color: #F8FAFC;
+            border: 1px solid #E2E8F0; /* Border ditipiskan dari 2px menjadi 1px */
+            transition: all 0.3s ease;
+            border-radius: 1rem;
+        }
+        .inp-almodula:focus {
+            background-color: #FFFFFF;
+            border-color: #1A5FA8;
+            outline: none;
+            box-shadow: 0 4px 14px rgba(26, 95, 168, 0.08);
+        }
+
+        /* Checkbox/Radio styling */
+        .radio-card:has(input:checked) { border-color: #1A5FA8; background-color: #E8F2FF; box-shadow: inset 0 0 0 1px #1A5FA8; }
+
+        /* Loader */
+        .loader {
+            border: 3px solid #E8F2FF;
+            border-top: 3px solid #1A5FA8;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Print Specifics */
+        @media print {
+            body * { visibility: hidden; }
+            #print-ticket-area, #print-ticket-area * { visibility: visible; }
+            #print-ticket-area {
+                position: absolute; left: 0; top: 0; width: 80mm; margin: 0; padding: 10px;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="text-gray-700 flex flex-col">
+
+    <!-- Efek Suara -->
+    <audio id="snd-success" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
+
+    <!-- HEADER -->
+    <header class="bg-D px-8 py-3.5 flex items-center justify-between shrink-0 shadow-2xl z-20 no-print">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-G rounded-2xl flex items-center justify-center shrink-0 shadow-lg">
+                <i data-lucide="hospital" class="w-6 h-6 text-D"></i>
+            </div>
+            <div>
+                <h1 class="font-black text-xl text-white leading-tight tracking-tight">RS UMUM ALMODULA</h1>
+                <p class="text-white/40 text-[10px] uppercase tracking-[.22em] leading-none mt-0.5">Front Office Dashboard</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex items-center gap-2 px-4 py-2 bg-white/10 text-white rounded-full border border-white/20 shadow-inner">
+                <i data-lucide="monitor-speaker" class="w-4 h-4 text-G"></i>
+                <span class="text-xs font-bold tracking-wide">Loket Pendaftaran 1</span>
+            </div>
+            <div class="text-right hidden md:block">
+                <p class="font-black text-xl text-white tabular-nums leading-none" id="live-time">08:45:00</p>
+                <p class="text-white/40 text-[10px] uppercase tracking-wider mt-1" id="live-date">Minggu, 01 Maret 2026</p>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-P border-2 border-G flex items-center justify-center text-white font-black text-sm cursor-pointer shadow-md">RN</div>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <div class="flex flex-1 overflow-hidden h-full w-full no-print">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 h-full z-10 shadow-lg relative">
+            <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+                <h2 class="font-black text-xs text-gray-400 uppercase tracking-widest">Menu Operasional</h2>
+            </div>
+            <nav class="flex-1 overflow-y-auto custom-scroll py-4 space-y-2 px-3">
+                <button onclick="switchView('queue')" id="nav-queue" class="tap nav-item active w-full flex items-center justify-between px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl border-none"> <!-- Menambahkan border-none -->
+                    <div class="flex items-center gap-3 font-bold"><i data-lucide="users" class="w-5 h-5"></i> Monitor Antrean</div>
+                    <span class="bg-P text-white py-0.5 px-2.5 rounded-full text-[10px] font-black shadow-sm" id="badge-queue">3</span>
+                </button>
+                
+                <div class="px-5 py-3 mt-2">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Registrasi & RM</p>
+                </div>
+                
+                <button onclick="switchView('new_patient')" id="nav-new_patient" class="tap nav-item w-full flex items-center gap-3 px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold border-none"> <!-- Menambahkan border-none -->
+                    <i data-lucide="user-plus" class="w-5 h-5"></i> Pasien Baru (RM)
+                </button>
+                <button onclick="switchView('old_patient')" id="nav-old_patient" class="tap nav-item w-full flex items-center gap-3 px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold border-none"> <!-- Menambahkan border-none -->
+                    <i data-lucide="search" class="w-5 h-5"></i> Cari Pasien Lama
+                </button>
+            </nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 flex flex-col relative bg-[#F4F8FC] h-full min-w-0 overflow-hidden">
+            
+            <!-- VIEW 1: MONITOR ANTREAN -->
+            <div id="view-queue" class="flex-1 flex flex-col h-full overflow-y-auto custom-scroll">
+                <div class="p-8 space-y-6 max-w-7xl mx-auto w-full">
+                    <div class="flex flex-col md:flex-row md:justify-between md:items-end gap-4">
+                        <div>
+                            <h1 class="font-black text-3xl text-D tracking-tight">Monitor Antrean Loket</h1>
+                            <p class="text-sm text-gray-500 mt-1 font-medium">Tampung antrean dari Anjungan Mandiri (Kiosk) dan Aplikasi Mobile.</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="showToast('Menyegarkan antrean...', 'info')" class="tap px-5 py-3 bg-white border border-gray-200 text-gray-700 rounded-2xl text-sm font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Segarkan</button>
+                            <button onclick="showToast('Membuka Display TV Ruang Tunggu', 'success')" class="tap px-5 py-3 bg-D text-white rounded-2xl text-sm font-bold shadow-lg hover:bg-black transition-all flex items-center gap-2"><i data-lucide="monitor-play" class="w-4 h-4"></i> Display TV</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <!-- Active Call Panel -->
+                        <div class="lg:col-span-1 space-y-6">
+                            <div class="bg-white rounded-[2rem] shadow-xl border border-gray-100 overflow-hidden text-center flex flex-col h-full relative" id="active-panel-container"> <!-- Mengganti border-t-[8px] border-P menjadi border border-gray-100 -->
+                                <div class="absolute top-4 right-4 bg-L text-P px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest">
+                                    Loket 1 Aktif
+                                </div>
+                                <div class="p-8 flex-1 flex flex-col justify-center items-center mt-6">
+                                    <p class="text-gray-400 font-bold uppercase tracking-widest text-xs mb-2">Memanggil Antrean</p>
+                                    <h1 class="font-black text-7xl text-D tracking-tighter mb-2" id="active-queue-no">---</h1>
+                                    <h2 class="text-xl font-bold text-gray-800" id="active-queue-name">Siap Melayani</h2>
+                                    <p class="text-xs font-bold text-G mt-3 bg-amber-50 px-4 py-1.5 rounded-full border border-amber-200" id="active-queue-type">Pilih antrean di sebelah kanan</p>
+                                </div>
+                                <div class="p-6 bg-gray-50 border-t border-gray-100 flex flex-col gap-3">
+                                    <button onclick="callPatient()" id="btn-call-speaker" disabled class="tap w-full py-4 bg-white border border-P text-P rounded-2xl font-black text-sm hover:bg-L transition-colors flex justify-center items-center gap-2 disabled:opacity-40 disabled:border-gray-300 disabled:text-gray-400"> <!-- Mengganti border-2 menjadi border -->
+                                        <i data-lucide="volume-2" class="w-5 h-5"></i> Panggil via Speaker
+                                    </button>
+                                    <div class="flex gap-3">
+                                        <button onclick="skipActiveQueue()" id="btn-skip-queue" disabled class="tap flex-1 py-4 bg-white border border-red-200 text-red-600 rounded-2xl font-black text-sm hover:bg-red-50 transition-colors flex justify-center items-center gap-2 disabled:opacity-40 disabled:border-gray-200 disabled:text-gray-400 shadow-sm">
+                                            <i data-lucide="skip-forward" class="w-4 h-4"></i> Lewati
+                                        </button>
+                                        <button onclick="processActiveQueue()" id="btn-process-queue" disabled class="tap flex-[2] py-4 bg-P text-white rounded-2xl font-black text-sm hover:bg-D transition-colors flex justify-center items-center gap-2 shadow-lg disabled:opacity-40 disabled:shadow-none">
+                                            Mulai Proses <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Waiting List Table -->
+                        <div class="lg:col-span-2 bg-white rounded-[2rem] shadow-lg border border-gray-100 overflow-hidden flex flex-col">
+                            <div class="px-8 py-4 border-b border-gray-100 flex flex-wrap justify-between items-center bg-white shrink-0 gap-4">
+                                <div class="flex gap-6">
+                                    <button onclick="switchQueueTab('waiting')" id="tab-waiting" class="pb-2 text-lg font-black text-D border-b-4 border-P transition-colors outline-none">
+                                        Menunggu <span class="bg-L text-P px-2 py-0.5 rounded-full text-xs ml-1" id="metric-waiting">3</span>
+                                    </button>
+                                    <button onclick="switchQueueTab('skipped')" id="tab-skipped" class="pb-2 text-lg font-black text-gray-400 hover:text-gray-600 border-b-4 border-transparent transition-colors outline-none">
+                                        Dilewati <span class="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-xs ml-1" id="metric-skipped">0</span>
+                                    </button>
+                                    <button onclick="switchQueueTab('done')" id="tab-done" class="pb-2 text-lg font-black text-gray-400 hover:text-gray-600 border-b-4 border-transparent transition-colors outline-none">
+                                        Selesai <span class="bg-green-50 text-S px-2 py-0.5 rounded-full text-xs ml-1" id="metric-done">0</span>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- List Menunggu -->
+                            <div class="flex-1 overflow-auto custom-scroll p-6" id="waiting-list-container">
+                                <div class="space-y-4" id="waiting-list-wrapper">
+                                    
+                                    <!-- Antrean dari Kiosk: Pasien Ekosistem ALMODULA -->
+                                    <div class="flex items-center justify-between p-5 bg-gradient-to-r from-amber-50 to-white border-2 border-amber-200 rounded-2xl hover:border-amber-500 transition-all shadow-sm ticket-row group" id="q-row-B-007">
+                                        <div class="flex items-center gap-5 min-w-0">
+                                            <div class="w-16 h-16 bg-white rounded-2xl flex flex-col items-center justify-center shrink-0 border border-amber-300 group-hover:bg-amber-500 transition-colors shadow-inner">
+                                                <span class="text-amber-600 group-hover:text-white font-black text-xl leading-none transition-colors">B</span>
+                                                <span class="text-amber-600 group-hover:text-white font-bold text-sm leading-none mt-0.5 transition-colors">007</span>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2 mb-1 flex-nowrap overflow-hidden">
+                                                    <span class="bg-gradient-to-r from-[#D4A54A] to-amber-400 text-white shadow-sm px-2.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider whitespace-nowrap shrink-0 flex items-center gap-1">
+                                                        <i data-lucide="zap" class="w-3 h-3"></i> ALMODULA PASS
+                                                    </span>
+                                                    <h4 class="font-black text-[#0A2E52] text-lg leading-none truncate">Hendra Setiawan</h4>
+                                                </div>
+                                                <p class="text-xs text-gray-600 font-bold mt-1 truncate">Pasien Baru Faskes ini. <span class="font-medium text-gray-500">Data sinkronisasi Cloud siap ditarik.</span></p>
+                                            </div>
+                                        </div>
+                                        <button onclick="setActiveQueue('B-007', 'Hendra Setiawan', 'almodula')" class="btn-panggil tap shrink-0 px-6 py-3 bg-white text-amber-600 font-black text-sm rounded-xl hover:bg-amber-500 hover:text-white transition-colors shadow-sm border border-amber-200 hover:border-amber-500 ml-2">
+                                            Panggil
+                                        </button>
+                                    </div>
+
+                                    <!-- Antrean dari Kiosk: Rujukan BPJS -->
+                                    <div class="flex items-center justify-between p-5 bg-white border-2 border-orange-100 rounded-2xl hover:border-orange-500 transition-all shadow-sm ticket-row group" id="q-row-R-012">
+                                        <div class="flex items-center gap-5 min-w-0">
+                                            <div class="w-16 h-16 bg-orange-50 rounded-2xl flex flex-col items-center justify-center shrink-0 border border-orange-200 group-hover:bg-orange-500 transition-colors">
+                                                <span class="text-orange-600 group-hover:text-white font-black text-xl leading-none transition-colors">R</span>
+                                                <span class="text-orange-600 group-hover:text-white font-bold text-sm leading-none mt-0.5 transition-colors">012</span>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2 mb-1 flex-nowrap overflow-hidden">
+                                                    <span class="bg-gray-200 text-gray-600 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">Manual Kiosk</span>
+                                                    <h4 class="font-black text-gray-900 text-lg leading-none truncate">Pasien Rujukan</h4>
+                                                </div>
+                                                <p class="text-xs text-gray-500 font-medium mt-1 truncate">Validasi Surat Rujukan / Cek Eligibilitas BPJS.</p>
+                                            </div>
+                                        </div>
+                                        <button onclick="setActiveQueue('R-012', 'Pasien Rujukan', 'referral')" class="btn-panggil tap shrink-0 px-6 py-3 bg-gray-100 text-gray-700 font-black text-sm rounded-xl hover:bg-orange-500 hover:text-white transition-colors shadow-sm border border-gray-200 hover:border-orange-500 ml-2">
+                                            Panggil
+                                        </button>
+                                    </div>
+
+                                    <!-- Antrean Lama (Online) -->
+                                    <div class="flex items-center justify-between p-5 bg-white border-2 border-gray-100 rounded-2xl hover:border-gray-400 transition-all shadow-sm ticket-row group" id="q-row-A-042">
+                                        <div class="flex items-center gap-5 min-w-0">
+                                            <div class="w-16 h-16 bg-gray-50 rounded-2xl flex flex-col items-center justify-center shrink-0 border border-gray-200 group-hover:bg-gray-600 transition-colors">
+                                                <span class="text-gray-700 group-hover:text-white font-black text-xl leading-none transition-colors">A</span>
+                                                <span class="text-gray-700 group-hover:text-white font-bold text-sm leading-none mt-0.5 transition-colors">042</span>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-2 mb-1 flex-nowrap overflow-hidden">
+                                                    <span class="bg-green-500 text-white px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">Aplikasi</span>
+                                                    <h4 class="font-black text-gray-900 text-lg leading-none truncate">Siti Aminah</h4>
+                                                </div>
+                                                <p class="text-xs text-gray-500 font-medium font-mono mt-1 truncate">RM: 00-10-994 • Umum</p>
+                                            </div>
+                                        </div>
+                                        <button onclick="setActiveQueue('A-042', 'Siti Aminah', 'old')" class="btn-panggil tap shrink-0 px-6 py-3 bg-gray-100 text-gray-700 font-black text-sm rounded-xl hover:bg-gray-600 hover:text-white transition-colors shadow-sm border border-gray-200 hover:border-gray-600 ml-2">
+                                            Panggil
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="text-center py-10 hidden" id="waiting-empty-state">
+                                    <i data-lucide="inbox" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                                    <p class="text-gray-500 font-medium">Antrean menunggu kosong.</p>
+                                </div>
+                            </div>
+
+                            <!-- List Dilewati -->
+                            <div class="flex-1 overflow-auto custom-scroll p-6 hidden" id="skipped-list-container">
+                                <div class="space-y-4" id="skipped-list-wrapper">
+                                </div>
+                                <div class="text-center py-10" id="skipped-empty-state">
+                                    <i data-lucide="inbox" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                                    <p class="text-gray-500 font-medium">Belum ada antrean yang dilewati.</p>
+                                </div>
+                            </div>
+
+                            <!-- List Selesai -->
+                            <div class="flex-1 overflow-auto custom-scroll p-6 hidden" id="done-list-container">
+                                <div class="space-y-4" id="done-list-wrapper">
+                                </div>
+                                <div class="text-center py-10" id="done-empty-state">
+                                    <i data-lucide="inbox" class="w-12 h-12 text-gray-300 mx-auto mb-3"></i>
+                                    <p class="text-gray-500 font-medium">Belum ada antrean yang selesai diproses.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: PENDAFTARAN PASIEN BARU (MASTER RM) -->
+            <div id="view-new_patient" class="flex-1 flex flex-col h-full hidden overflow-y-auto custom-scroll">
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1" id="new-patient-context-badge" style="display: none;">
+                            <span class="bg-P text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full whitespace-nowrap shrink-0">Proses Antrean: <span id="np-badge-txt">B-007</span></span>
+                        </div>
+                        <h1 class="font-black text-3xl text-D">Pendaftaran Pasien Baru</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Buat berkas Rekam Medis (RM) Induk baru untuk pasien.</p>
+                    </div>
+                    <div class="text-right bg-L border border-blue-200 px-6 py-4 rounded-[1.5rem]">
+                        <p class="text-[10px] text-P font-black uppercase tracking-widest mb-0.5">Auto-Generated RM</p>
+                        <p class="text-2xl font-mono font-black text-D" id="new-rm-display">00-15-892</p>
+                    </div>
+                </div>
+
+                <div class="p-8 max-w-5xl mx-auto w-full space-y-8 pb-20">
+                    
+                    <!-- BLOK 1: IDENTITAS UTAMA -->
+                    <div class="bg-white p-8 rounded-[2rem] shadow-lg border border-gray-100 hover:border-P transition-colors group relative overflow-hidden"> <!-- Mengubah border menjadi 1px dan warna gray -->
+                        
+                        <!-- Latar Belakang VIP ALMODULA (Akan muncul jika ditarik via ALMODULA) -->
+                        <div id="bg-almodula-glow" class="absolute -right-10 -top-10 w-40 h-40 bg-amber-100 rounded-full blur-3xl opacity-0 transition-opacity duration-1000 pointer-events-none"></div>
+
+                        <div class="flex justify-between items-center mb-6 relative z-10">
+                            <div class="flex items-center gap-4">
+                                <div class="w-12 h-12 bg-L text-P rounded-2xl flex items-center justify-center group-hover:bg-P group-hover:text-white transition-colors"><i data-lucide="contact-2" class="w-6 h-6"></i></div>
+                                <h3 class="font-black text-xl text-D">Identitas Demografis</h3>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 relative z-10">
+                            <!-- NIK & Search (Dua Tombol Integrasi) -->
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">No. Induk Kependudukan (NIK) <span class="text-red-500">*</span></label>
+                                <div class="flex gap-3">
+                                    <input type="text" id="reg-nik" placeholder="16 Digit Angka KTP" class="inp-almodula w-full p-4 font-mono text-sm font-bold text-gray-800">
+                                    
+                                    <!-- Tombol Manual/Dukcapil -->
+                                    <button onclick="simulateBPJSCheck()" id="btn-check-nik" class="tap px-6 bg-D text-white font-bold rounded-2xl hover:bg-black transition-colors shadow-md flex items-center justify-center whitespace-nowrap text-sm shrink-0">
+                                        <i data-lucide="search" class="w-4 h-4 mr-2"></i> Tarik Data Dukcapil
+                                    </button>
+
+                                    <!-- Tombol ALMODULA PASS (Muncul jika pasien scan token ALMODULA) -->
+                                    <button onclick="simulateALMODULAPull()" id="btn-check-almodula" class="tap px-6 bg-gradient-to-r from-G to-amber-400 text-white shadow-xl font-black rounded-2xl hover:brightness-110 transition-all flex items-center justify-center whitespace-nowrap text-sm shrink-0 hidden">
+                                        <i data-lucide="cloud-download" class="w-4 h-4 mr-2"></i> Tarik Data Ekosistem
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- No BPJS -->
+                            <div class="md:col-span-1">
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">No. BPJS Kesehatan (Opsional)</label>
+                                <input type="text" id="reg-master-bpjs" placeholder="13 Digit Kartu BPJS" class="inp-almodula w-full p-4 font-mono text-sm font-bold text-gray-800">
+                            </div>
+
+                            <!-- Nama Lengkap -->
+                            <div class="md:col-span-3">
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Nama Lengkap Pasien <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-nama" placeholder="Sesuai KTP tanpa gelar..." class="inp-almodula w-full p-4 font-black text-gray-900 text-lg uppercase">
+                            </div>
+
+                            <!-- TTL & Gender -->
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Tempat Lahir</label>
+                                <input type="text" id="reg-tempat-lahir" placeholder="Kota Lahir..." class="inp-almodula w-full p-4 text-gray-800 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Tanggal Lahir <span class="text-red-500">*</span></label>
+                                <input type="date" id="reg-tgl-lahir" class="inp-almodula w-full p-4 text-gray-800 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Jenis Kelamin <span class="text-red-500">*</span></label>
+                                <select id="reg-gender" class="inp-almodula w-full p-4 text-gray-800 text-sm font-bold cursor-pointer">
+                                    <option value="" disabled selected>Pilih...</option>
+                                    <option value="L">Laki-laki</option>
+                                    <option value="P">Perempuan</option>
+                                </select>
+                            </div>
+
+                            <!-- GolDar, Status, Agama -->
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Gol. Darah</label>
+                                <select id="reg-goldar" class="inp-almodula w-full p-4 text-gray-800 text-sm font-bold cursor-pointer">
+                                    <option value="-">Tidak Tahu</option>
+                                    <option value="A">A</option><option value="B">B</option><option value="AB">AB</option><option value="O">O</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Status Pernikahan</label>
+                                <select id="reg-status-nikah" class="inp-almodula w-full p-4 text-gray-800 text-sm font-bold cursor-pointer">
+                                    <option>Belum Kawin</option><option>Kawin</option><option>Cerai Hidup</option><option>Cerai Mati</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Agama</label>
+                                <select id="reg-agama" class="inp-almodula w-full p-4 text-gray-800 text-sm font-bold cursor-pointer">
+                                    <option>Islam</option><option>Kristen</option><option>Katolik</option><option>Hindu</option><option>Buddha</option><option>Konghucu</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BLOK 2: KONTAK & ALAMAT -->
+                    <div class="bg-white p-8 rounded-[2rem] shadow-lg border border-gray-100 hover:border-blue-300 transition-colors group"> <!-- Mengubah border menjadi 1px dan warna gray -->
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition-colors"><i data-lucide="map-pin" class="w-6 h-6"></i></div>
+                            <h3 class="font-black text-xl text-D">Kontak & Alamat Domisili</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">No. HP / WhatsApp Aktif <span class="text-red-500">*</span></label>
+                                <input type="tel" id="reg-hp" placeholder="08..." class="inp-almodula w-full p-4 font-mono text-sm font-bold">
+                                <p class="text-[10px] text-gray-400 mt-1">Digunakan untuk notifikasi jadwal dan e-Resep.</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Pekerjaan</label>
+                                <input type="text" id="reg-pekerjaan" placeholder="Sesuai KTP..." class="inp-almodula w-full p-4 text-sm font-bold">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Alamat Domisili Lengkap <span class="text-red-500">*</span></label>
+                                <textarea id="reg-alamat" rows="2" class="inp-almodula w-full p-4 text-sm font-bold resize-none" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BLOK 3: PENANGGUNG JAWAB & MEDIS DASAR -->
+                    <div class="bg-white p-8 rounded-[2rem] shadow-lg border border-gray-100 hover:border-purple-500 transition-colors group"> <!-- Mengubah border menjadi 1px dan warna gray -->
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center group-hover:bg-purple-500 group-hover:text-white transition-colors"><i data-lucide="shield" class="w-6 h-6"></i></div>
+                            <h3 class="font-black text-xl text-D">Wali Pasien & Medis Dasar</h3>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Nama Ibu Kandung <span class="text-red-500">*</span></label>
+                                <input type="text" id="reg-ibu" placeholder="Syarat wajib rekam medis..." class="inp-almodula w-full md:w-1/2 p-4 text-sm font-bold uppercase">
+                            </div>
+                            <div class="border-t border-gray-100 md:col-span-2 pt-4"></div>
+                            
+                            <!-- Penanggung Jawab -->
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Nama Penanggung Jawab / Keluarga</label>
+                                <input type="text" id="reg-pj-nama" placeholder="Keluarga yang bisa dihubungi..." class="inp-almodula w-full p-4 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">No. HP Penanggung Jawab</label>
+                                <input type="tel" id="reg-pj-hp" placeholder="08..." class="inp-almodula w-full p-4 font-mono text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Hubungan dengan Pasien</label>
+                                <select id="reg-pj-relasi" class="inp-almodula w-full p-4 text-sm font-bold cursor-pointer">
+                                    <option>Diri Sendiri</option><option>Suami / Istri</option><option>Anak kandung</option><option>Orang Tua</option><option>Saudara</option><option>Lainnya</option>
+                                </select>
+                            </div>
+
+                            <div class="border-t border-gray-100 md:col-span-2 pt-4"></div>
+                            
+                            <!-- Medis Dasar (Alergi) -->
+                            <div class="md:col-span-2">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <label class="block text-xs font-black text-red-500 uppercase tracking-widest">Riwayat Alergi (Keselamatan Medis)</label>
+                                    <span id="badge-alergi-sync" class="hidden bg-green-100 text-green-700 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider"><i data-lucide="check-circle" class="w-3 h-3 inline"></i> Tersinkronisasi</span>
+                                </div>
+                                <input type="text" id="reg-alergi" placeholder="Pisahkan dengan koma (Contoh: Amoxicillin, Seafood)... Kosongkan jika tidak ada." class="inp-almodula w-full p-4 text-sm font-bold text-red-700 border-red-200 focus:border-red-500 placeholder:text-red-300">
+                                <p class="text-[10px] text-gray-400 mt-1">Data ini sangat penting dan akan tampil besar di layar dokter.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex justify-end gap-4 pt-4">
+                        <button onclick="switchView('queue')" class="tap px-8 py-4 text-sm font-black text-gray-600 bg-white border-2 border-gray-200 rounded-2xl hover:bg-gray-50 transition-colors shadow-sm">Batalkan</button>
+                        <button onclick="registerMasterPatient()" class="tap px-10 py-4 text-sm font-black text-white bg-P rounded-2xl hover:bg-D transition-colors shadow-xl flex items-center gap-2">
+                            <i data-lucide="save" class="w-5 h-5"></i> Simpan & Lanjut Antrean Poli
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- VIEW 3: CARI PASIEN LAMA / RUJUKAN -->
+            <div id="view-old_patient" class="flex-1 flex flex-col h-full hidden">
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex justify-between items-center shadow-sm z-10 shrink-0">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1" id="old-patient-context-badge" style="display: none;">
+                            <span class="bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full whitespace-nowrap shrink-0">Proses Rujukan: <span id="op-badge-txt">R-012</span></span>
+                        </div>
+                        <h1 class="font-black text-3xl text-D">Verifikasi Data Pasien</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Cari data pasien lama atau sinkronisasi data rujukan BPJS.</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="bg-white rounded-[2rem] shadow-xl border border-gray-100 overflow-hidden flex flex-col h-full max-w-5xl mx-auto">
+                        <div class="p-8 border-b border-gray-100 bg-[#F4F8FC]">
+                            <div class="relative w-full max-w-3xl mx-auto">
+                                <i data-lucide="search" class="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-P"></i>
+                                <input type="text" id="search-db-pasien" onkeyup="simulateSearchOldPatient(this.value)" placeholder="Ketik No. RM, NIK, No. BPJS, atau Nama..." class="w-full pl-16 pr-6 py-5 bg-white border border-gray-200 rounded-[2rem] text-lg focus:outline-none focus:border-P shadow-lg font-black text-gray-800 transition-all"> <!-- Mengubah border dari 2px menjadi 1px -->
+                            </div>
+                            <p class="text-center text-xs text-gray-400 mt-4 font-bold tracking-wide">Tekan Enter untuk mencari ke server database utama.</p>
+                        </div>
+
+                        <div class="flex-1 overflow-auto custom-scroll p-8">
+                            <div id="search-empty-state" class="text-center py-16">
+                                <div class="w-24 h-24 bg-L rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
+                                    <i data-lucide="database" class="w-10 h-10 text-P"></i>
+                                </div>
+                                <h3 class="font-black text-gray-800 text-2xl mb-2">Sistem Pencarian Pintar</h3>
+                                <p class="text-sm text-gray-500 max-w-md mx-auto leading-relaxed">Ketikkan kata kunci di atas untuk memunculkan data pasien.</p>
+                            </div>
+
+                            <div id="search-result-state" class="hidden">
+                                <h4 class="font-black text-xs text-gray-400 uppercase tracking-widest mb-5 border-b border-gray-100 pb-2">Ditemukan 1 Data Cocok</h4>
+                                <div class="border border-gray-200 rounded-[2rem] p-6 hover:border-P hover:shadow-xl transition-all bg-white flex flex-col md:flex-row justify-between items-center gap-6 group"> <!-- Mengubah border dari 2px menjadi 1px -->
+                                    <div class="flex items-center gap-6 min-w-0 w-full">
+                                        <div class="w-20 h-20 bg-L text-P rounded-[1.5rem] flex items-center justify-center font-black text-3xl shrink-0 group-hover:bg-P group-hover:text-white transition-colors shadow-inner">H</div>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-3 mb-1.5 flex-nowrap overflow-hidden">
+                                                <h3 class="font-black text-2xl text-gray-900 leading-none truncate">Hendra Setiawan</h3>
+                                                <span class="bg-gray-100 text-gray-600 px-2.5 py-1 rounded-md text-[10px] font-black font-mono tracking-widest border border-gray-200 whitespace-nowrap shrink-0">RM: 00-10-994</span>
+                                            </div>
+                                            <p class="text-sm font-medium text-gray-500 truncate">Laki-laki • 45 Tahun (12-05-1980)</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex gap-3 w-full md:w-auto shrink-0">
+                                        <button onclick="openRegisterVisitModal('Hendra Setiawan', '00-10-994')" class="tap flex-1 md:flex-none px-8 py-4 bg-P text-white text-sm font-black rounded-2xl hover:bg-D shadow-lg transition-colors flex items-center justify-center gap-2">
+                                            <i data-lucide="calendar-plus" class="w-5 h-5"></i> Buat Kunjungan Poli
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- MODAL: REGISTRASI KUNJUNGAN POLI (Pendaftaran Hari Ini) -->
+    <div id="modal-register-visit" class="hidden fixed inset-0 bg-D/90 backdrop-blur-sm flex items-center justify-center z-[60] p-4 no-print">
+        <div class="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <div class="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <div>
+                    <h3 class="font-black text-2xl text-D">Pendaftaran Kunjungan Poli</h3>
+                    <p class="text-sm font-medium text-gray-500 mt-1">Pasien: <span id="visit-patient-name" class="font-black text-gray-800">Nama</span> <span class="font-mono text-xs bg-white border border-gray-200 px-2 py-0.5 rounded ml-1" id="visit-patient-rm">RM</span></p>
+                </div>
+                <button onclick="closeModal('modal-register-visit')" class="p-3 bg-white border border-gray-200 hover:bg-gray-100 rounded-full transition-colors"><i data-lucide="x" class="w-6 h-6 text-gray-500"></i></button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto custom-scroll p-8 space-y-8 bg-white">
+                <div class="space-y-4">
+                    <label class="block text-xs font-black text-gray-400 uppercase tracking-widest">Penjamin / Cara Bayar <span class="text-red-500">*</span></label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="radio-card relative flex items-center justify-center p-5 border border-gray-200 rounded-2xl cursor-pointer transition-all hover:bg-gray-50 group"> <!-- Mengubah border dari 2px menjadi 1px -->
+                            <input type="radio" name="visit_jaminan" value="umum" class="peer sr-only" checked onchange="toggleVisitBPJS()">
+                            <span class="font-black text-lg text-gray-600 peer-checked:text-P group-hover:text-P transition-colors">UMUM / Pribadi</span>
+                        </label>
+                        <label class="radio-card relative flex items-center justify-center p-5 border border-gray-200 rounded-2xl cursor-pointer transition-all hover:bg-gray-50 group has-[:checked]:border-S has-[:checked]:bg-green-50/30 has-[:checked]:shadow-[inset_0_0_0_1px_#16A34A]"> <!-- Mengubah border dari 2px menjadi 1px -->
+                            <input type="radio" name="visit_jaminan" id="radio-bpjs" value="bpjs" class="peer sr-only" onchange="toggleVisitBPJS()">
+                            <span class="font-black text-lg text-gray-600 peer-checked:text-S group-hover:text-S transition-colors">BPJS Kesehatan</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="visit-bpjs-fields" class="hidden p-6 bg-green-50/50 border border-green-100 rounded-[1.5rem] space-y-5"> <!-- Mengubah border dari 2px menjadi 1px -->
+                    <div>
+                        <label class="block text-xs font-black text-green-700 uppercase tracking-widest mb-2">Nomor Kartu BPJS</label>
+                        <div class="flex gap-3">
+                            <input type="text" id="visit-no-bpjs" placeholder="13 Digit Angka..." class="inp-almodula flex-1 p-4 text-sm font-mono font-bold bg-white text-gray-800">
+                            <button class="tap px-6 bg-S text-white text-sm font-black rounded-xl hover:bg-green-700 transition-colors shadow-md shrink-0">Cek Eligibilitas</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-black text-green-700 uppercase tracking-widest mb-2">No. Rujukan (Puskesmas)</label>
+                            <input type="text" placeholder="No. Rujukan Faskes 1" class="inp-almodula w-full p-4 text-sm font-mono font-bold bg-white text-gray-800">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-green-700 uppercase tracking-widest mb-2">Atau Surat Kontrol RS</label>
+                            <input type="text" placeholder="No. Surat Kontrol" class="inp-almodula w-full p-4 text-sm font-mono font-bold bg-white text-gray-800">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-100">
+                    <div>
+                        <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Poliklinik Tujuan <span class="text-red-500">*</span></label>
+                        <select id="visit-poli" class="inp-almodula w-full p-4 text-sm font-black text-gray-800 cursor-pointer">
+                            <option value="Mata Umum">Poli Mata Umum</option>
+                            <option value="Retina">Poli Retina</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Dokter Pemeriksa</label>
+                        <select id="visit-dokter" class="inp-almodula w-full p-4 text-sm font-bold text-gray-800 cursor-pointer">
+                            <option value="Dr. Rina Hartati, Sp.M">Dr. Rina Hartati, Sp.M</option>
+                            <option value="Dr. Budi Santoso, Sp.M">Dr. Budi Santoso, Sp.M</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-2">Keluhan Singkat (Opsional)</label>
+                        <textarea id="visit-keluhan" rows="2" class="inp-almodula w-full p-4 text-sm font-medium resize-none" placeholder="Ketik keluhan awal pasien di sini..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-8 py-5 border-t border-gray-100 bg-white flex justify-end gap-4 shrink-0">
+                <button onclick="closeModal('modal-register-visit')" class="tap px-6 py-4 text-sm font-black text-gray-600 bg-gray-100 rounded-2xl hover:bg-gray-200 transition-colors">Batal</button>
+                <button onclick="submitVisitRegistration()" class="tap px-8 py-4 text-sm font-black text-white bg-P rounded-2xl hover:bg-D shadow-xl flex items-center gap-2 transition-colors">
+                    <i data-lucide="printer" class="w-5 h-5"></i> Simpan & Cetak Karcis
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CETAK TIKET ANTREAN -->
+    <div id="modal-print-ticket" class="hidden fixed inset-0 bg-D/90 backdrop-blur-sm flex items-center justify-center z-[70] p-4 no-print">
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-sm overflow-hidden flex flex-col text-center" onclick="event.stopPropagation()">
+            <div class="p-8">
+                <div class="w-20 h-20 bg-green-100 text-S rounded-[2rem] flex items-center justify-center mx-auto mb-5 shadow-inner">
+                    <i data-lucide="check" class="w-10 h-10"></i>
+                </div>
+                <h3 class="font-black text-2xl text-gray-900 mb-2">Kunjungan Sukses!</h3>
+                <p class="text-sm font-medium text-gray-500 mb-8">Pasien berhasil didaftarkan. Karcis siap dicetak.</p>
+
+                <!-- Preview Karcis -->
+                <div class="ticket bg-[#F8FAFC] border border-dashed border-gray-300 p-6 rounded-2xl text-left font-mono mx-auto w-full max-w-[260px] mb-8 shadow-sm relative"> <!-- Mengubah border dari 2px menjadi 1px -->
+                    <div class="text-center border-b border-gray-200 pb-4 mb-4">
+                        <h3 class="font-black text-sm">RS UMUM ALMODULA</h3>
+                        <p class="text-[9px] text-gray-500 mt-1">Pendaftaran Digital</p>
+                    </div>
+                    <div class="text-center mb-5 relative z-10">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">No. Antrean Poli</p>
+                        <h1 class="text-6xl font-black text-D my-2 leading-none" id="preview-ticket-no">P-015</h1>
+                        <p class="text-[10px] font-black uppercase text-white bg-D inline-block px-3 py-1 rounded whitespace-nowrap shrink-0" id="preview-ticket-poli">POLI MATA UMUM</p>
+                    </div>
+                    <div class="text-[10px] space-y-2 border-t border-gray-200 pt-4 font-medium text-gray-600 relative z-10">
+                        <div class="flex justify-between"><span class="text-gray-400">Nama</span><span id="preview-ticket-name" class="font-bold text-gray-900 text-right truncate w-32">Hendra Setiawan</span></div>
+                        <div class="flex justify-between"><span class="text-gray-400">No RM</span><span id="preview-ticket-rm" class="font-bold text-gray-900">00-10-994</span></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <button onclick="printTicketReal()" class="tap w-full py-4 bg-P text-white rounded-2xl text-sm font-black shadow-xl hover:bg-D transition-colors flex justify-center items-center gap-2">
+                        <i data-lucide="printer" class="w-5 h-5"></i> Cetak Printer Thermal
+                    </button>
+                    <button onclick="finishPrintFlow()" class="tap w-full py-4 bg-white border-2 border-gray-200 text-gray-600 rounded-2xl text-sm font-black hover:bg-gray-50 transition-colors">
+                        Tutup Tanpa Mencetak
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AREA CETAK KHUSUS THERMAL -->
+    <div id="print-ticket-area" class="hidden font-mono bg-white text-black text-xs leading-tight"></div>
+    
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-6 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[100] flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl bg-D text-white border-l-[6px] border-S max-w-sm no-print">
+        <i data-lucide="check-circle" class="text-S w-6 h-6 shrink-0" id="toast-icon"></i>
+        <div id="toast-text" class="text-sm font-bold">Operasi Berhasil</div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // State variables
+        let activeQueueContext = null; 
+        let currentActiveData = null;
+
+        // --- TTS & Audio Logic ---
+        function playSound(id){
+            try{
+                const a = document.getElementById(id);
+                if(a){ a.currentTime = 0; a.play().catch(e => console.log("Audio play blocked.")); }
+            } catch(e){}
+        }
+
+        async function speakText(text) {
+            const apiKey = "sk_850f22285ed55b9983a2a5440886ccd56a070ad395c35fa0";
+            const voiceId = "vkW2LzXraZVeZ5G7Yv7c";
+            const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'audio/mpeg',
+                        'Content-Type': 'application/json',
+                        'xi-api-key': apiKey
+                    },
+                    body: JSON.stringify({
+                        text: text,
+                        model_id: "eleven_multilingual_v2", // Model terbaik untuk Bahasa Indonesia
+                        voice_settings: {
+                            stability: 0.5,
+                            similarity_boost: 0.75
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+
+                // Mainkan audio dari ElevenLabs
+                const audioBlob = await response.blob();
+                const audioUrl = URL.createObjectURL(audioBlob);
+                const audio = new Audio(audioUrl);
+                audio.play();
+
+            } catch (error) {
+                console.warn("Gagal memuat API ElevenLabs. Menggunakan suara fallback bawaan browser:", error);
+                fallbackTTS(text);
+            }
+        }
+
+        function fallbackTTS(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'id-ID'; 
+                utterance.rate = 0.85; 
+                utterance.pitch = 1;
+                const voices = window.speechSynthesis.getVoices();
+                const idVoice = voices.find(voice => voice.lang === 'id-ID' && voice.name.toLowerCase().includes('female'));
+                if (idVoice) utterance.voice = idVoice;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = function() {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // --- Clock Logic ---
+        function updateClock() {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+            const clockEl = document.getElementById('live-time');
+            if(clockEl) clockEl.innerText = timeStr;
+        }
+        setInterval(updateClock, 1000);
+
+        // --- Navigation Logic ---
+        function switchView(viewName) {
+            ['queue', 'new_patient', 'old_patient'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+            
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const navId = `nav-${viewName}`;
+            if(document.getElementById(navId)) document.getElementById(navId).classList.add('active');
+
+            const npBadge = document.getElementById('new-patient-context-badge');
+            const opBadge = document.getElementById('old-patient-context-badge');
+            if(npBadge) npBadge.style.display = 'none';
+            if(opBadge) opBadge.style.display = 'none';
+        }
+
+        function openModal(id) { 
+            const m = document.getElementById(id);
+            if(m) m.classList.remove('hidden'); 
+        }
+        function closeModal(id) { 
+            const m = document.getElementById(id);
+            if(m) m.classList.add('hidden'); 
+        }
+
+        // --- Toast ---
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const txt = document.getElementById('toast-text');
+            if(!t || !icon || !txt) return; 
+            
+            txt.innerText = msg;
+            t.classList.remove('border-S', 'border-red-600', 'border-amber-500');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle');
+                t.classList.add('border-S'); 
+                icon.className = 'w-6 h-6 shrink-0 text-S';
+            } else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info');
+                t.classList.add('border-amber-500'); 
+                icon.className = 'w-6 h-6 shrink-0 text-amber-500';
+            } else { 
+                icon.setAttribute('data-lucide', 'x-circle');
+                t.classList.add('border-red-600'); 
+                icon.className = 'w-6 h-6 shrink-0 text-red-600';
+            }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // --- Queue Management ---
+        function switchQueueTab(tabName) {
+            const tabWait = document.getElementById('tab-waiting');
+            const tabSkip = document.getElementById('tab-skipped');
+            const tabDone = document.getElementById('tab-done');
+            const contWait = document.getElementById('waiting-list-container');
+            const contSkip = document.getElementById('skipped-list-container');
+            const contDone = document.getElementById('done-list-container');
+
+            if(!tabWait || !tabSkip || !tabDone || !contWait || !contSkip || !contDone) return;
+
+            tabWait.className = "pb-2 text-lg font-black text-gray-400 hover:text-gray-600 border-b-4 border-transparent transition-colors outline-none";
+            tabSkip.className = "pb-2 text-lg font-black text-gray-400 hover:text-gray-600 border-b-4 border-transparent transition-colors outline-none";
+            tabDone.className = "pb-2 text-lg font-black text-gray-400 hover:text-gray-600 border-b-4 border-transparent transition-colors outline-none";
+            
+            contWait.classList.add('hidden');
+            contSkip.classList.add('hidden');
+            contDone.classList.add('hidden');
+
+            if(tabName === 'waiting') {
+                tabWait.className = "pb-2 text-lg font-black text-D border-b-4 border-P transition-colors outline-none";
+                contWait.classList.remove('hidden');
+            } else if(tabName === 'skipped') {
+                tabSkip.className = "pb-2 text-lg font-black text-red-600 border-b-4 border-red-500 transition-colors outline-none";
+                contSkip.classList.remove('hidden');
+            } else {
+                tabDone.className = "pb-2 text-lg font-black text-S border-b-4 border-S transition-colors outline-none";
+                contDone.classList.remove('hidden');
+            }
+        }
+
+        function setActiveQueue(id, name, typeContext, btnElement) {
+            if (currentActiveData !== null) {
+                showToast('Harap "Mulai Proses" atau "Lewati" antrean yang sedang aktif terlebih dahulu!', 'error');
+                const activePanel = document.getElementById('active-panel-container');
+                if(activePanel) {
+                    activePanel.classList.add('animate-pulse');
+                    setTimeout(() => activePanel.classList.remove('animate-pulse'), 500);
+                }
+                return;
+            }
+
+            const numEl = document.getElementById('active-queue-no');
+            const nameEl = document.getElementById('active-queue-name');
+            if(numEl) numEl.innerText = id;
+            if(nameEl) nameEl.innerText = name;
+            
+            activeQueueContext = typeContext;
+            currentActiveData = { id: id, name: name, typeContext: typeContext };
+
+            const btnProcess = document.getElementById('btn-process-queue');
+            const btnSkip = document.getElementById('btn-skip-queue');
+            const typeLabel = document.getElementById('active-queue-type');
+            const btnSpeaker = document.getElementById('btn-call-speaker');
+
+            if(btnProcess) btnProcess.disabled = false;
+            if(btnSkip) btnSkip.disabled = false;
+            if(btnSpeaker) btnSpeaker.disabled = false;
+
+            if(typeLabel && btnProcess) {
+                if(typeContext === 'almodula') {
+                    typeLabel.innerText = "SINKRONISASI ALMODULA";
+                    typeLabel.className = "text-xs font-bold text-[#0A2E52] mt-3 bg-[#D4A54A] px-4 py-1.5 rounded-full";
+                    btnProcess.innerHTML = `Buka Form RM <i data-lucide="zap" class="w-4 h-4 ml-1"></i>`;
+                } else if(typeContext === 'new') {
+                    typeLabel.innerText = "Pendaftaran Pasien Baru";
+                    typeLabel.className = "text-xs font-bold text-G mt-3 bg-amber-50 border border-amber-200 px-4 py-1.5 rounded-full";
+                    btnProcess.innerHTML = `Buka Form RM <i data-lucide="user-plus" class="w-4 h-4 ml-1"></i>`;
+                } else if(typeContext === 'referral') {
+                    typeLabel.innerText = "Pendaftaran Rujukan (BPJS)";
+                    typeLabel.className = "text-xs font-bold text-G mt-3 bg-amber-50 border border-amber-200 px-4 py-1.5 rounded-full";
+                    btnProcess.innerHTML = `Cek BPJS <i data-lucide="shield-check" class="w-4 h-4 ml-1"></i>`;
+                } else {
+                    typeLabel.innerText = "Pasien Lama (Booking)";
+                    typeLabel.className = "text-xs font-bold text-G mt-3 bg-amber-50 border border-amber-200 px-4 py-1.5 rounded-full";
+                    btnProcess.innerHTML = `Proses Poli <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>`;
+                }
+            }
+            lucide.createIcons();
+
+            document.querySelectorAll('.btn-panggil').forEach(btn => {
+                btn.disabled = true;
+                btn.classList.add('opacity-30', 'cursor-not-allowed');
+            });
+
+            const row = document.getElementById(`q-row-${id}`);
+            let isFromSkipped = false;
+            if(row) {
+                if (row.closest('#skipped-list-container')) isFromSkipped = true;
+                row.style.display = 'none'; 
+            }
+
+            if (isFromSkipped) {
+                updateMetricCount('metric-skipped', -1);
+            } else {
+                updateMetricCount('badge-queue', -1);
+                updateMetricCount('metric-waiting', -1);
+            }
+            checkEmptyStates();
+            callPatient();
+        }
+
+        function callPatient() {
+            playSound('snd-success');
+            const noEl = document.getElementById('active-queue-no');
+            if(noEl) {
+                const rawText = noEl.innerText;
+                let letter = rawText.charAt(0);
+                let numbers = rawText.substring(2).split('');
+                let numText = numbers.map(n => n === '0' ? 'kosong' : n).join(' ');
+                let ttsText = `Nomor Antrean. ${letter}. ${numText}. Silakan menuju ke Loket. Satu.`;
+                
+                setTimeout(() => { speakText(ttsText); }, 1500);
+                showToast(`Memanggil Antrean ${rawText} melalui speaker...`, 'info');
+                noEl.classList.add('text-P');
+                setTimeout(() => noEl.classList.remove('text-P'), 1000);
+            }
+        }
+
+        function skipActiveQueue() {
+            if (!currentActiveData) return;
+            const { id, name, typeContext } = currentActiveData;
+            showToast(`Antrean ${id} dilewati.`, 'warning');
+            
+            const skippedWrapper = document.getElementById('skipped-list-wrapper');
+            const emptyState = document.getElementById('skipped-empty-state');
+            if(emptyState) emptyState.classList.add('hidden');
+            
+            const oldRow = document.getElementById(`q-row-${id}`);
+            if(oldRow) oldRow.remove();
+
+            const parts = id.split('-');
+            const prefix = parts[0];
+            const num = parts[1] || '';
+            
+            let html = `
+                <div class="flex items-center justify-between p-5 bg-white border-2 border-red-100 rounded-2xl shadow-sm ticket-row group opacity-70" id="q-row-${id}">
+                    <div class="flex items-center gap-5 min-w-0">
+                        <div class="w-16 h-16 bg-gray-50 rounded-2xl flex flex-col items-center justify-center shrink-0 border">
+                            <span class="text-gray-700 font-black text-xl leading-none">${prefix}</span>
+                            <span class="text-gray-700 font-bold text-sm leading-none mt-0.5">${num}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1 flex-nowrap overflow-hidden">
+                                <span class="bg-red-100 text-red-600 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider whitespace-nowrap shrink-0">Dilewati</span>
+                                <h4 class="font-black text-gray-900 text-lg leading-none truncate">${name}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="setActiveQueue('${id}', '${name}', '${typeContext}', this)" class="btn-panggil tap shrink-0 px-6 py-3 bg-red-50 text-red-600 font-black text-sm rounded-xl hover:bg-red-500 hover:text-white transition-colors shadow-sm ml-2">
+                        Panggil Lagi
+                    </button>
+                </div>
+            `;
+            if(skippedWrapper) skippedWrapper.insertAdjacentHTML('beforeend', html);
+            updateMetricCount('metric-skipped', 1);
+            resetActivePanel();
+        }
+
+        function moveToDoneQueue(id, name, typeContext) {
+            const doneWrapper = document.getElementById('done-list-wrapper');
+            const emptyState = document.getElementById('done-empty-state');
+            if(emptyState) emptyState.classList.add('hidden');
+            
+            const parts = id.split('-');
+            const prefix = parts[0];
+            const num = parts[1] || '';
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            
+            const html = `
+                <div class="flex items-center justify-between p-5 bg-white border-2 border-green-100 rounded-2xl shadow-sm ticket-row opacity-60">
+                    <div class="flex items-center gap-5 min-w-0">
+                        <div class="w-16 h-16 bg-green-50 rounded-2xl flex flex-col items-center justify-center shrink-0 border border-green-200">
+                            <span class="text-green-600 font-black text-xl leading-none">${prefix}</span>
+                            <span class="text-green-600 font-bold text-sm leading-none mt-0.5">${num}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 mb-1 flex-nowrap overflow-hidden">
+                                <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider whitespace-nowrap shrink-0"><i data-lucide="check" class="w-3 h-3 inline"></i> Selesai</span>
+                                <h4 class="font-black text-gray-900 text-lg leading-none truncate">${name}</h4>
+                            </div>
+                            <p class="text-xs text-gray-500 font-medium mt-1 truncate">Diproses pukul ${timeStr} WIB</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            if(doneWrapper) {
+                doneWrapper.insertAdjacentHTML('afterbegin', html);
+                lucide.createIcons();
+            }
+            updateMetricCount('metric-done', 1);
+        }
+
+        function processActiveQueue() {
+            if (!currentActiveData) return;
+            const { id, name } = currentActiveData;
+
+            const oldRow = document.getElementById(`q-row-${id}`);
+            if(oldRow) oldRow.remove();
+
+            if(activeQueueContext === 'new' || activeQueueContext === 'almodula') {
+                switchView('new_patient');
+                
+                const badge = document.getElementById('new-patient-context-badge');
+                if(badge) {
+                    badge.style.display = 'flex';
+                    const span = badge.querySelector('#np-badge-txt');
+                    if(span) span.innerText = id;
+                }
+
+                // Logika Pemisahan Tombol Integrasi
+                const btnDukcapil = document.getElementById('btn-check-nik');
+                const btnAlmodula = document.getElementById('btn-check-almodula');
+                const glowBg = document.getElementById('bg-almodula-glow');
+                const nikInput = document.getElementById('reg-nik');
+
+                if (activeQueueContext === 'almodula') {
+                    // Pasien Ekosistem VIP
+                    btnDukcapil.classList.add('hidden');
+                    btnAlmodula.classList.remove('hidden');
+                    glowBg.classList.replace('opacity-0', 'opacity-100'); // Efek glow emas
+                    
+                    nikInput.value = "ALMODULA PASS TERDETEKSI";
+                    nikInput.disabled = true;
+                    nikInput.classList.replace('font-mono', 'font-black');
+                    nikInput.classList.add('text-G');
+                    
+                    showToast(`Sistem ALMODULA siap menarik data pasien.`, 'info');
+                } else {
+                    // Pasien Baru Konvensional
+                    btnDukcapil.classList.remove('hidden');
+                    btnAlmodula.classList.add('hidden');
+                    glowBg.classList.replace('opacity-100', 'opacity-0');
+                    
+                    nikInput.value = "";
+                    nikInput.disabled = false;
+                    nikInput.classList.replace('font-black', 'font-mono');
+                    nikInput.classList.remove('text-G');
+                    
+                    showToast(`Silakan isi data NIK untuk antrean ${id}`, 'info');
+                }
+            } 
+            else if (activeQueueContext === 'referral') {
+                switchView('old_patient');
+                const badge = document.getElementById('old-patient-context-badge');
+                if(badge) {
+                    badge.style.display = 'flex';
+                    badge.querySelector('#op-badge-txt').innerText = id;
+                }
+                setTimeout(() => {
+                    openRegisterVisitModal(name, "RM Baru", true);
+                    const bpjsRadio = document.getElementById('radio-bpjs');
+                    if(bpjsRadio) bpjsRadio.checked = true;
+                    toggleVisitBPJS();
+                }, 500);
+            }
+            else {
+                openRegisterVisitModal(name, '00-10-994', false); 
+            }
+        }
+
+        function resetActivePanel() {
+            const noEl = document.getElementById('active-queue-no');
+            const nameEl = document.getElementById('active-queue-name');
+            const typeEl = document.getElementById('active-queue-type');
+            const btnProcess = document.getElementById('btn-process-queue');
+            const btnSkip = document.getElementById('btn-skip-queue');
+            const btnSpeaker = document.getElementById('btn-call-speaker');
+
+            if(noEl) noEl.innerText = "---";
+            if(nameEl) nameEl.innerText = "Siap Melayani";
+            if(typeEl) {
+                typeEl.innerText = "Pilih antrean di sebelah kanan";
+                typeEl.className = "text-xs font-bold text-G mt-3 bg-amber-50 px-4 py-1.5 rounded-full border border-amber-200";
+            }
+            
+            if(btnProcess) {
+                btnProcess.disabled = true;
+                btnProcess.innerHTML = `Mulai Proses <i data-lucide="arrow-right" class="w-5 h-5 ml-1"></i>`;
+            }
+            if(btnSkip) btnSkip.disabled = true;
+            if(btnSpeaker) btnSpeaker.disabled = true;
+            
+            document.querySelectorAll('.btn-panggil').forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove('opacity-30', 'cursor-not-allowed');
+            });
+
+            lucide.createIcons();
+            activeQueueContext = null;
+            currentActiveData = null;
+            checkEmptyStates();
+        }
+
+        function updateMetricCount(id, change) {
+            const el = document.getElementById(id);
+            if (el) {
+                let count = parseInt(el.innerText) + change;
+                el.innerText = count > 0 ? count : 0;
+            }
+        }
+
+        function checkEmptyStates() {
+            const wWrapper = document.getElementById('waiting-list-wrapper');
+            const wEmpty = document.getElementById('waiting-empty-state');
+            if(wWrapper && wEmpty) {
+                if(wWrapper.children.length === 0) wEmpty.classList.remove('hidden');
+                else wEmpty.classList.add('hidden');
+            }
+            
+            const sWrapper = document.getElementById('skipped-list-wrapper');
+            const sEmpty = document.getElementById('skipped-empty-state');
+            if(sWrapper && sEmpty) {
+                if(sWrapper.children.length === 0) sEmpty.classList.remove('hidden');
+                else sEmpty.classList.add('hidden');
+            }
+        }
+
+        // --- Registration Logic ---
+        function toggleVisitBPJS() {
+            const valEl = document.querySelector('input[name="visit_jaminan"]:checked');
+            if(!valEl) return;
+            const group = document.getElementById('visit-bpjs-fields');
+            if(group) {
+                if(valEl.value === 'bpjs') group.classList.remove('hidden');
+                else group.classList.add('hidden');
+            }
+        }
+
+        // FUNGSI LAMA: Dukcapil
+        function simulateBPJSCheck() {
+            const nik = document.getElementById('reg-nik').value;
+            const btn = document.getElementById('btn-check-nik');
+            if(!nik || nik.length < 10) { showToast("Masukkan NIK minimal 10 digit", "error"); return; }
+            
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader"></div>';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                document.getElementById('reg-nama').value = 'MOCKUP PASIEN DUKCAPIL';
+                showToast('Data Dukcapil berhasil ditarik!', 'success');
+            }, 1000);
+        }
+
+        // FUNGSI BARU: Almodula Pull Data (Alergi Included)
+        function simulateALMODULAPull() {
+            const btn = document.getElementById('btn-check-almodula');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loader border-t-[#0A2E52]"></div> Memproses...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                btn.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 mr-2"></i> Data Tersinkronisasi`;
+                btn.classList.replace('from-G', 'from-[#16A34A]');
+                btn.classList.replace('to-amber-400', 'to-green-500');
+                
+                // Auto Fill Semua Data
+                document.getElementById('reg-nik').value = '3271123456789012';
+                document.getElementById('reg-nama').value = 'HENDRA SETIAWAN';
+                document.getElementById('reg-tempat-lahir').value = 'DEPOK';
+                document.getElementById('reg-tgl-lahir').value = '1985-05-12';
+                document.getElementById('reg-gender').value = 'L';
+                document.getElementById('reg-goldar').value = 'O';
+                document.getElementById('reg-hp').value = '081234567890';
+                document.getElementById('reg-alamat').value = 'Jl. Margonda Raya No. 123, Depok';
+                document.getElementById('reg-pekerjaan').value = 'Karyawan Swasta';
+                
+                // Tarik Data Alergi dari Cloud!
+                const inputAlergi = document.getElementById('reg-alergi');
+                inputAlergi.value = 'Seafood, Amoxicillin';
+                inputAlergi.classList.add('bg-red-50');
+                document.getElementById('badge-alergi-sync').classList.remove('hidden');
+
+                showToast('Data identitas & ALERGI berhasil ditarik dari Ekosistem ALMODULA!', 'success');
+                lucide.createIcons();
+            }, 1200);
+        }
+
+        function registerMasterPatient() {
+            const nama = document.getElementById('reg-nama').value;
+            const nik = document.getElementById('reg-nik').value;
+            if(!nama || !nik) {
+                showToast('Silakan lengkapi Identitas Pasien (Min NIK & Nama)', 'error');
+                return;
+            }
+
+            const autoRM = document.getElementById('new-rm-display').innerText;
+
+            showToast('Menyimpan Data Induk Pasien...', 'info');
+            setTimeout(() => {
+                showToast('Data Pasien Tersimpan!', 'success');
+                openRegisterVisitModal(nama, autoRM, true);
+                
+                // Reset form after saving
+                document.getElementById('reg-nik').value = '';
+                document.getElementById('reg-nama').value = '';
+                document.getElementById('reg-tempat-lahir').value = '';
+                document.getElementById('reg-tgl-lahir').value = '';
+                document.getElementById('reg-hp').value = '';
+                document.getElementById('reg-ibu').value = '';
+                document.getElementById('reg-alergi').value = '';
+                document.getElementById('reg-alergi').classList.remove('bg-red-50');
+                document.getElementById('badge-alergi-sync').classList.add('hidden');
+                document.getElementById('btn-check-almodula').classList.add('hidden');
+                document.getElementById('btn-check-nik').classList.remove('hidden');
+                document.getElementById('bg-almodula-glow').classList.replace('opacity-100', 'opacity-0');
+            }, 800);
+        }
+
+        function openRegisterVisitModal(nama, rm, isNew = false) {
+            const nameEl = document.getElementById('visit-patient-name');
+            const rmEl = document.getElementById('visit-patient-rm');
+            if(nameEl) nameEl.innerText = nama;
+            if(rmEl) rmEl.innerText = rm;
+            
+            const rUmum = document.querySelector('input[name="visit_jaminan"][value="umum"]');
+            if(rUmum) rUmum.checked = true;
+            toggleVisitBPJS(); 
+            openModal('modal-register-visit');
+        }
+
+        function submitVisitRegistration() {
+            playSound('snd-success');
+            const poliEl = document.getElementById('visit-poli');
+            const nameEl = document.getElementById('visit-patient-name');
+            const rmEl = document.getElementById('visit-patient-rm');
+            
+            printQueueData = { 
+                no: "P-0" + (Math.floor(Math.random() * 80) + 15), 
+                poli: poliEl ? poliEl.value : 'Poli', 
+                nama: nameEl ? nameEl.innerText : 'Pasien', 
+                rm: rmEl ? rmEl.innerText : 'RM', 
+                time: new Date().toLocaleString('id-ID') 
+            };
+
+            const ptNo = document.getElementById('preview-ticket-no');
+            const ptPoli = document.getElementById('preview-ticket-poli');
+            const ptName = document.getElementById('preview-ticket-name');
+            const ptRm = document.getElementById('preview-ticket-rm');
+            
+            if(ptNo) ptNo.innerText = printQueueData.no;
+            if(ptPoli) ptPoli.innerText = "POLI " + printQueueData.poli.toUpperCase();
+            if(ptName) ptName.innerText = printQueueData.nama;
+            if(ptRm) ptRm.innerText = printQueueData.rm;
+
+            closeModal('modal-register-visit');
+            
+            setTimeout(() => {
+                openModal('modal-print-ticket');
+                switchView('queue');
+                
+                if(currentActiveData) {
+                    moveToDoneQueue(currentActiveData.id, currentActiveData.name, currentActiveData.typeContext);
+                    resetActivePanel();
+                }
+            }, 300);
+        }
+
+        function printTicketReal() {
+            const printArea = document.getElementById('print-ticket-area');
+            if(!printArea) return;
+            printArea.innerHTML = `
+                <div style="text-align: center; border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px; font-family: monospace;">
+                    <h3 style="margin:0; font-size: 14px;">RS UMUM ALMODULA</h3>
+                    <p style="margin:0; font-size: 10px;">Pendaftaran Poli Digital</p>
+                </div>
+                <div style="text-align: center; margin-bottom: 10px; font-family: monospace;">
+                    <p style="margin:0; font-size: 10px; text-transform: uppercase;">Nomor Antrean Poli</p>
+                    <h1 style="margin:5px 0; font-size: 36px; font-weight: bold;">${printQueueData.no}</h1>
+                    <p style="margin:0; font-size: 11px; font-weight: bold; text-transform: uppercase;">POLI ${printQueueData.poli}</p>
+                </div>
+                <div style="font-size: 10px; border-top: 1px dashed #000; padding-top: 10px; font-family: monospace;">
+                    <p style="margin:2px 0;">NAMA: <b>${printQueueData.nama}</b></p>
+                    <p style="margin:2px 0;">NO RM: ${printQueueData.rm}</p>
+                </div>
+            `;
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+            finishPrintFlow();
+        }
+
+        function finishPrintFlow() {
+            closeModal('modal-print-ticket');
+            showToast('Pendaftaran selesai. Karcis dicetak.', 'success');
+        }
+
+        let searchTimeout;
+        function simulateSearchOldPatient(val) {
+            clearTimeout(searchTimeout);
+            const emptyState = document.getElementById('search-empty-state');
+            const resultState = document.getElementById('search-result-state');
+
+            if(val.length < 3) {
+                if(emptyState) emptyState.classList.remove('hidden');
+                if(resultState) resultState.classList.add('hidden');
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                if(emptyState) emptyState.classList.add('hidden');
+                if(resultState) resultState.classList.remove('hidden');
+                lucide.createIcons();
+            }, 800);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            switchView('queue');
+            checkEmptyStates();
+        });
+    </script>
+</body>
+</html>

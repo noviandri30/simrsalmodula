@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SATUMATA - Manajemen Rekam Medis (Admin)</title>
+    
+    <!-- Google Fonts: Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        P: '#1A5FA8', // Primary Blue
+                        D: '#0A2E52', // Dark Blue
+                        G: '#D4A54A', // Gold
+                        L: '#E8F2FF', // Light Blue
+                        S: '#16A34A', // Success Green
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['ui-monospace', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body { height: 100%; width: 100%; overflow: hidden; background: #CFE0F0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        .custom-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        
+        /* ── Interactions ── */
+        .tap { transition: transform .12s ease, box-shadow .12s ease; cursor: pointer; }
+        .tap:active:not(:disabled) { transform: scale(.97); }
+        .table-row-hover:hover { background-color: #E8F2FF; }
+        
+        /* Sidebar active state */
+        .nav-item { border-left: 4px solid transparent; transition: all 0.2s; }
+        .nav-item.active { background-color: #E8F2FF; border-left-color: #1A5FA8; color: #1A5FA8; font-weight: 800; }
+
+        /* Forms & Inputs */
+        .inp-satu {
+            background-color: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            transition: all 0.3s ease;
+            border-radius: 1rem;
+            width: 100%;
+            padding: 1rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .inp-satu:focus {
+            background-color: #FFFFFF;
+            border-color: #1A5FA8;
+            outline: none;
+            box-shadow: 0 4px 14px rgba(26, 95, 168, 0.08);
+        }
+
+        /* Animation */
+        .view-section { animation: fadeUp .3s ease forwards; }
+        @keyframes fadeUp{from{opacity:0;transform:translateY(15px);}to{opacity:1;transform:translateY(0);}}
+        
+        .accordion-content { transition: max-height 0.3s ease-out, padding 0.3s ease-out; overflow: hidden; }
+    </style>
+</head>
+<body class="text-gray-700 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-D px-8 py-3.5 flex items-center justify-between shrink-0 shadow-2xl z-20 no-print">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-G rounded-2xl flex items-center justify-center shrink-0 shadow-lg">
+                <i data-lucide="folders" class="w-6 h-6 text-D"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-black text-xl text-white leading-tight tracking-tight">SATUMATA</h1>
+                    <span class="bg-green-500/20 border border-green-500 text-green-300 text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest whitespace-nowrap">SatuSehat Ready</span>
+                </div>
+                <p class="text-white/40 text-[10px] uppercase tracking-[.22em] leading-none mt-0.5">Sistem Informasi Rekam Medis</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex flex-col text-right">
+                <span class="text-xs font-bold text-white leading-none">Unit Rekam Medis (Casemix)</span>
+                <span class="text-[10px] text-G font-black uppercase mt-1">Admin RM & Koding</span>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-P border-2 border-G flex items-center justify-center text-white font-black text-sm cursor-pointer shadow-md">RM</div>
+        </div>
+    </header>
+
+    <!-- MAIN LAYOUT -->
+    <div class="flex flex-1 overflow-hidden h-full w-full no-print">
+        
+        <!-- SIDEBAR KIRI -->
+        <aside class="w-72 bg-white border-r border-gray-200 flex flex-col shrink-0 h-full z-10 shadow-lg relative">
+            <div class="p-6 border-b border-gray-100 bg-gray-50/50 text-left">
+                <h2 class="font-black text-xs text-gray-400 uppercase tracking-widest">Menu Utama</h2>
+            </div>
+            <nav class="flex-1 overflow-y-auto custom-scroll py-4 space-y-2 px-3">
+                <button onclick="switchView('dashboard')" id="nav-dashboard" class="tap nav-item active w-full flex items-center gap-3 px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dasbor RM
+                </button>
+                <button onclick="switchView('master')" id="nav-master" class="tap nav-item w-full flex items-center gap-3 px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold">
+                    <i data-lucide="users" class="w-5 h-5"></i> Master Data Pasien
+                </button>
+
+                <div class="px-5 py-3 mt-2 text-left">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Kepatuhan & Klaim</p>
+                </div>
+
+                <button onclick="switchView('koding')" id="nav-koding" class="tap nav-item w-full flex items-center justify-between px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold">
+                    <div class="flex items-center gap-3"><i data-lucide="file-code-2" class="w-5 h-5"></i> Verifikasi Koding</div>
+                    <span class="bg-orange-500 text-white py-0.5 px-2.5 rounded-full text-[10px] font-black shadow-sm" id="badge-koding">0</span>
+                </button>
+                <button onclick="switchView('klpcm')" id="nav-klpcm" class="tap nav-item w-full flex items-center justify-between px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold" title="Ketidaklengkapan Pengisian Catatan Medis">
+                    <div class="flex items-center gap-3"><i data-lucide="file-warning" class="w-5 h-5"></i> KLPCM</div>
+                    <span class="bg-red-500 text-white py-0.5 px-2.5 rounded-full text-[10px] font-black shadow-sm" id="badge-klpcm">0</span>
+                </button>
+
+                <div class="px-5 py-3 mt-2 text-left">
+                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">Layanan Mediko-Legal</p>
+                </div>
+                
+                <button onclick="switchView('pelepasan')" id="nav-pelepasan" class="tap nav-item w-full flex items-center gap-3 px-5 py-4 text-sm text-gray-600 hover:bg-L rounded-2xl font-bold">
+                    <i data-lucide="file-output" class="w-5 h-5"></i> Pelepasan Informasi
+                </button>
+            </nav>
+        </aside>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 flex flex-col relative overflow-hidden bg-[#F4F8FC]">
+            
+            <!-- VIEW 1: DASHBOARD -->
+            <div id="view-dashboard" class="flex-1 overflow-y-auto custom-scroll p-8 view-section">
+                <div class="max-w-6xl mx-auto space-y-8">
+                    <div class="text-left">
+                        <h1 class="font-black text-3xl text-D tracking-tight">Dasbor Manajemen Rekam Medis</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Ringkasan aktivitas berkas medis, kepatuhan pengisian, dan status integrasi Kemenkes.</p>
+                    </div>
+
+                    <!-- Metrics -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="bg-white p-6 rounded-[2rem] shadow-xl border-b-4 border-P flex flex-col gap-2">
+                            <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">RM Baru Hari Ini</p>
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-black text-4xl text-D tracking-tighter" id="dash-total-pasien">10</h3>
+                                <div class="w-12 h-12 bg-L text-P rounded-2xl flex items-center justify-center shadow-inner"><i data-lucide="folder-plus" class="w-6 h-6"></i></div>
+                            </div>
+                            <p class="text-[10px] text-P font-black mt-2">Total Master: 15.420 Pasien</p>
+                        </div>
+                        
+                        <!-- METRIC: SATUSEHAT SYNC -->
+                        <div class="bg-white p-6 rounded-[2rem] shadow-xl border-b-4 border-S bg-green-50/20 flex flex-col gap-2">
+                            <p class="text-[10px] font-black text-green-600 uppercase tracking-widest">SatuSehat Terhubung</p>
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-black text-4xl text-S tracking-tighter" id="dash-satusehat">98%</h3>
+                                <div class="w-12 h-12 bg-green-100 text-S rounded-2xl flex items-center justify-center shadow-inner"><i data-lucide="cloud-cog" class="w-6 h-6"></i></div>
+                            </div>
+                            <p class="text-[10px] text-green-600 font-black mt-2">IHS Number Mapping</p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-[2rem] shadow-xl border-b-4 border-orange-500 bg-orange-50/30 flex flex-col gap-2">
+                            <p class="text-[10px] font-black text-orange-600 uppercase tracking-widest">Antrean Koding (E-Klaim)</p>
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-black text-4xl text-orange-600 tracking-tighter" id="dash-koding">0</h3>
+                                <div class="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center shadow-inner"><i data-lucide="file-search-2" class="w-6 h-6"></i></div>
+                            </div>
+                            <p class="text-[10px] text-orange-500 font-black mt-2">Menunggu Verifikasi ICD</p>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-[2rem] shadow-xl border-b-4 border-red-500 bg-red-50/30 flex flex-col gap-2">
+                            <p class="text-[10px] font-black text-red-600 uppercase tracking-widest">Kasus KLPCM</p>
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-black text-4xl text-red-600 tracking-tighter" id="dash-klpcm">0</h3>
+                                <div class="w-12 h-12 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center shadow-inner"><i data-lucide="file-warning" class="w-6 h-6"></i></div>
+                            </div>
+                            <p class="text-[10px] text-red-500 font-black mt-2">Belum Lengkap / Tanpa TTE</p>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions & Alerts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-gray-100">
+                            <h3 class="font-black text-xl text-D mb-6 border-b border-gray-100 pb-4">Tugas Prioritas (Hari Ini)</h3>
+                            <div class="space-y-4">
+                                <div class="p-5 border-2 border-red-100 bg-red-50 rounded-2xl flex justify-between items-center group hover:border-red-300 transition-all">
+                                    <div>
+                                        <p class="text-sm font-black text-red-700"><span id="alert-klpcm">0</span> Berkas Belum Lengkap (KLPCM)</p>
+                                        <p class="text-[10px] font-bold text-red-500 mt-1 uppercase tracking-wider">Batas waktu 2x24 Jam hampir habis.</p>
+                                    </div>
+                                    <button onclick="switchView('klpcm')" class="tap text-xs font-black text-red-700 bg-white border border-red-200 px-4 py-2.5 rounded-xl hover:bg-red-100 shadow-sm whitespace-nowrap">Lihat Detail</button>
+                                </div>
+                                <div class="p-5 border-2 border-orange-100 bg-orange-50 rounded-2xl flex justify-between items-center group hover:border-orange-300 transition-all">
+                                    <div>
+                                        <p class="text-sm font-black text-orange-700"><span id="alert-koding">0</span> Pasien Menunggu Grouping BPJS</p>
+                                        <p class="text-[10px] font-bold text-orange-500 mt-1 uppercase tracking-wider">Verifikasi kode diagnosa INA-CBG.</p>
+                                    </div>
+                                    <button onclick="switchView('koding')" class="tap text-xs font-black text-orange-700 bg-white border border-orange-200 px-4 py-2.5 rounded-xl hover:bg-orange-100 shadow-sm whitespace-nowrap">Proses Koding</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-gray-100">
+                            <h3 class="font-black text-xl text-D mb-6 border-b border-gray-100 pb-4">Pencarian Berkas Medis</h3>
+                            <div class="flex gap-3">
+                                <input type="text" placeholder="Masukkan No. RM atau NIK..." class="inp-satu flex-1 font-mono text-base tracking-widest text-center">
+                                <button onclick="switchView('master'); showToast('Gunakan filter di Master Data', 'info')" class="tap bg-P text-white px-8 rounded-2xl font-black hover:bg-D transition-colors shadow-lg"><i data-lucide="search" class="w-6 h-6"></i></button>
+                            </div>
+                            <div class="mt-8 flex flex-col items-center justify-center p-8 border-2 border-dashed border-gray-200 rounded-[2rem] text-gray-400 bg-gray-50/50">
+                                <i data-lucide="folder-search" class="w-12 h-12 mb-3 text-gray-300"></i>
+                                <p class="text-xs font-bold text-center">Ketik nomor RM untuk melihat riwayat lengkap & melakukan pelepasan informasi (Cetak Resume).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 2: MASTER DATA PASIEN -->
+            <div id="view-master" class="flex-1 flex flex-col h-full hidden view-section">
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex justify-between items-center shadow-sm shrink-0">
+                    <div>
+                        <h1 class="font-black text-3xl text-D">Master Data Pasien</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Kelola integritas data pasien, koreksi NIK, dan pemetaan IHS Kemenkes secara tersentralisasi.</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden flex flex-col">
+                        <div class="p-6 border-b border-gray-100 flex gap-4 bg-[#F8FAFC] items-center">
+                            <div class="relative flex-1 max-w-lg">
+                                <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"></i>
+                                <input type="text" placeholder="Cari Nama / No. RM / NIK / IHS..." class="inp-satu pl-12 py-3 font-bold">
+                            </div>
+                            <select class="inp-satu py-3 w-auto bg-white cursor-pointer font-bold text-gray-600">
+                                <option value="Semua">Filter: Semua Status</option>
+                                <option value="Aktif">Status: Aktif</option>
+                                <option value="Non-Aktif">Status: Non-Aktif</option>
+                            </select>
+                            <button onclick="showToast('Mensinkronkan data dengan SatuSehat...', 'info')" class="tap ml-auto bg-white border border-gray-200 text-gray-700 px-5 py-3 rounded-2xl font-bold flex items-center gap-2 hover:bg-gray-50 whitespace-nowrap">
+                                <i data-lucide="refresh-ccw" class="w-4 h-4"></i> Sync IHS Kemenkes
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-white text-[10px] text-gray-400 uppercase tracking-widest border-b border-gray-100">
+                                    <tr>
+                                        <th class="px-5 py-4 font-black text-gray-500 whitespace-nowrap">No. Rekam Medis</th>
+                                        <th class="px-5 py-4 font-black text-gray-500">Nama Pasien</th>
+                                        <th class="px-5 py-4 font-black text-gray-500 whitespace-nowrap">Kependudukan & IHS</th>
+                                        <th class="px-5 py-4 font-black text-gray-500 whitespace-nowrap">Tgl Lahir / Umur</th>
+                                        <th class="px-5 py-4 font-black text-gray-500 text-center whitespace-nowrap">Status Berkas</th>
+                                        <th class="px-5 py-4 font-black text-gray-500 text-center whitespace-nowrap">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="master-table-body" class="divide-y divide-gray-50 text-gray-700 font-medium">
+                                    <!-- Terisi via Javascript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: VERIFIKASI KODING (CASEMIX) -->
+            <div id="view-koding" class="flex-1 flex flex-col h-full hidden view-section">
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex justify-between items-center shadow-sm shrink-0">
+                    <div>
+                        <h1 class="font-black text-3xl text-D">Verifikasi Koding & Casemix</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Validasi kode ICD-10 (Diagnosa) dan ICD-9-CM (Tindakan) dari dokter sebelum bridging E-Klaim BPJS.</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-[#F8FAFC] text-[10px] text-gray-400 uppercase tracking-widest border-b border-gray-100">
+                                    <tr>
+                                        <th class="px-5 py-4 font-black whitespace-nowrap">Tgl Kunjungan</th>
+                                        <th class="px-5 py-4 font-black whitespace-nowrap">Pasien (RM)</th>
+                                        <th class="px-5 py-4 font-black">Poli & DPJP</th>
+                                        <th class="px-5 py-4 font-black">Input Diagnosa Dokter</th>
+                                        <th class="px-5 py-4 font-black text-center whitespace-nowrap">Status Koding</th>
+                                        <th class="px-5 py-4 font-black text-center whitespace-nowrap">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="koding-table-body" class="divide-y divide-gray-50">
+                                    <!-- Terisi via Javascript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 4: KLPCM -->
+            <div id="view-klpcm" class="flex-1 flex flex-col h-full hidden view-section">
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex justify-between items-center shadow-sm shrink-0">
+                    <div>
+                        <h1 class="font-black text-3xl text-D">Analisis KLPCM</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Pemantauan Ketidaklengkapan Pengisian Catatan Medis (SLA < 24 Jam) & Validasi TTE.</p>
+                    </div>
+                    <button onclick="showToast('Laporan KLPCM Diekspor', 'success')" class="tap flex items-center gap-2 bg-white border-2 border-gray-200 text-gray-700 font-black text-sm px-6 py-3.5 rounded-2xl shadow-sm hover:bg-gray-50 transition-all whitespace-nowrap">
+                        <i data-lucide="download" class="w-5 h-5"></i> Export Laporan
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="bg-white rounded-[2.5rem] shadow-xl border border-gray-100 overflow-hidden">
+                        <div class="p-6 bg-red-50 border-b border-red-100 flex items-center gap-4">
+                            <div class="p-2 bg-red-100 text-red-600 rounded-xl"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+                            <p class="text-base font-black text-red-800" id="klpcm-alert-text">Terdapat 0 Berkas Medis yang belum dilengkapi oleh DPJP (Melewati batas 1x24 jam).</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-[#F8FAFC] text-[10px] text-gray-400 uppercase tracking-widest border-b border-gray-100">
+                                    <tr>
+                                        <th class="px-5 py-4 font-black whitespace-nowrap">Pasien (RM)</th>
+                                        <th class="px-5 py-4 font-black whitespace-nowrap">Tgl Pelayanan</th>
+                                        <th class="px-5 py-4 font-black">Poli & DPJP</th>
+                                        <th class="px-5 py-4 font-black">Komponen Belum Lengkap</th>
+                                        <th class="px-5 py-4 font-black text-center whitespace-nowrap">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="klpcm-table-body" class="divide-y divide-gray-50">
+                                    <!-- Terisi via Javascript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 5: PELEPASAN INFORMASI -->
+            <div id="view-pelepasan" class="flex-1 flex flex-col h-full hidden view-section">
+                <div class="bg-white border-b border-gray-200 px-8 py-6 flex justify-between items-center shadow-sm shrink-0">
+                    <div>
+                        <h1 class="font-black text-3xl text-D">Pelepasan Informasi Medis</h1>
+                        <p class="text-sm text-gray-500 mt-1 font-medium">Log permintaan resume medis pasien untuk keperluan asuransi, kepolisian, atau rujukan.</p>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8 flex items-center justify-center">
+                    <div class="text-center p-12 bg-white rounded-[3rem] shadow-xl border border-gray-100 w-full max-w-2xl">
+                        <div class="w-24 h-24 bg-L text-P rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-inner">
+                            <i data-lucide="file-text" class="w-12 h-12"></i>
+                        </div>
+                        <h2 class="text-2xl font-black text-D mb-3">Pencetakan Resume Medis / Visum</h2>
+                        <p class="text-sm text-gray-500 mb-8 font-medium leading-relaxed">Cari rekam medis pasien untuk mencetak laporan resmi (Sistem otomatis memverifikasi ketersediaan TTE DPJP pada dokumen).</p>
+                        
+                        <div class="flex gap-4 max-w-md mx-auto">
+                            <input type="text" placeholder="Masukkan No RM..." class="inp-satu font-mono text-center text-xl font-black tracking-widest">
+                            <button onclick="showToast('Data ditemukan, membuka format cetak...', 'success')" class="tap bg-D text-white px-8 rounded-2xl font-black text-lg hover:bg-black transition-colors shadow-lg flex items-center gap-2 whitespace-nowrap"><i data-lucide="search" class="w-5 h-5"></i> Cari</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 6: DETAIL REKAM MEDIS PASIEN (Buku Status) -->
+            <div id="view-patient-detail" class="flex-1 flex flex-col h-full hidden view-section absolute inset-0 bg-[#F4F8FC] z-30">
+                <!-- Header -->
+                <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm shrink-0">
+                    <div class="flex items-center gap-4">
+                        <button onclick="switchView('master')" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500" title="Kembali">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider bg-P/10 text-P px-2 py-0.5 rounded border border-P/20 mb-1 inline-block">Buku Status RME (Read Only)</span>
+                            <h1 class="font-black text-2xl text-D leading-none" id="detail-pat-name">Nama Pasien</h1>
+                        </div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="showToast('Mencetak Full Resume Medis (Bertanda Tangan Elektronik)', 'success')" class="tap px-5 py-2.5 bg-white border-2 border-gray-200 text-gray-700 font-black text-sm rounded-xl hover:bg-gray-50 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Resume Ter-TTE
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex-1 overflow-auto custom-scroll p-8">
+                    <div class="max-w-5xl mx-auto space-y-6">
+                        <!-- Patient Info Card -->
+                        <div class="bg-D text-white p-6 rounded-[2rem] shadow-xl flex items-center gap-6 relative overflow-hidden">
+                            <div class="absolute -right-10 -top-10 opacity-10"><i data-lucide="folder-open" class="w-48 h-48"></i></div>
+                            <div class="w-16 h-16 bg-white/10 rounded-[1.5rem] flex items-center justify-center font-black text-2xl border border-white/20" id="detail-pat-initial">NA</div>
+                            <div class="relative z-10 flex-1">
+                                <p class="text-xs text-white/60 font-bold uppercase tracking-widest mb-1">Nomor Rekam Medis</p>
+                                <h2 class="font-mono font-black text-3xl tracking-widest text-G" id="detail-pat-rm">RM-XXX</h2>
+                                <p class="text-sm font-bold mt-2" id="detail-pat-meta">Data Demografi</p>
+                            </div>
+                            <!-- HIS Number / SatuSehat Display -->
+                            <div class="relative z-10 bg-white/10 p-4 rounded-xl border border-white/20 text-right">
+                                <p class="text-[10px] font-bold text-white/70 uppercase tracking-widest mb-1">SatuSehat IHS ID</p>
+                                <p class="font-mono text-base font-black text-green-300" id="detail-pat-ihs">P-XXXXXXXX</p>
+                            </div>
+                        </div>
+
+                        <h3 class="font-black text-xl text-D mt-8 mb-4 border-b border-gray-200 pb-2">Riwayat Kunjungan (Encounters)</h3>
+
+                        <!-- Container Akordion Kunjungan -->
+                        <div id="detail-encounters-container" class="space-y-6">
+                            <!-- Diisi via JS -->
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- MODAL: EDIT PASIEN -->
+    <div id="modal-edit-patient" class="hidden fixed inset-0 bg-D/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col" onclick="event.stopPropagation()">
+            <div class="px-10 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <div>
+                    <h3 class="font-black text-2xl text-D leading-none">Edit Data Pasien</h3>
+                    <p class="text-sm font-medium text-gray-500 mt-1">Perbarui informasi master pasien dan status sinkronisasi.</p>
+                </div>
+                <button onclick="closeModal('modal-edit-patient')" class="p-3 bg-white border border-gray-200 hover:bg-gray-100 rounded-full transition-colors"><i data-lucide="x" class="w-6 h-6 text-gray-500"></i></button>
+            </div>
+            <div class="p-10 bg-white grid grid-cols-1 md:grid-cols-2 gap-6">
+                <input type="hidden" id="edit-pat-rm">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">Nama Pasien</label>
+                    <input type="text" id="edit-pat-name" class="inp-satu">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">NIK</label>
+                    <input type="text" id="edit-pat-nik" class="inp-satu font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">SatuSehat IHS ID</label>
+                    <input type="text" id="edit-pat-ihs" class="inp-satu font-mono text-green-600 focus:border-green-500" placeholder="PXXXXXXXX">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">Tanggal Lahir / Umur</label>
+                    <input type="text" id="edit-pat-dob" class="inp-satu">
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">Status Rekam Medis</label>
+                    <select id="edit-pat-status" class="inp-satu cursor-pointer">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Non-Aktif">Non-Aktif</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-10 py-6 border-t border-gray-100 bg-gray-50 flex justify-end gap-4">
+                <button onclick="closeModal('modal-edit-patient')" class="tap px-8 py-4 text-sm font-black text-gray-600 bg-white border-2 border-gray-200 rounded-2xl hover:bg-gray-50 shadow-sm whitespace-nowrap">Batal</button>
+                <button onclick="savePatientEdit()" class="tap px-10 py-4 text-sm font-black text-white bg-P rounded-2xl hover:bg-D shadow-xl flex items-center gap-2 whitespace-nowrap">
+                    <i data-lucide="save" class="w-5 h-5"></i> Simpan Perubahan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: HAPUS PASIEN -->
+    <div id="modal-delete-patient" class="hidden fixed inset-0 bg-D/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-lg overflow-hidden flex flex-col text-center p-10" onclick="event.stopPropagation()">
+            <div class="w-20 h-20 bg-red-100 text-red-600 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6 shadow-inner">
+                <i data-lucide="trash-2" class="w-10 h-10"></i>
+            </div>
+            <h3 class="font-black text-2xl text-D mb-2">Hapus Rekam Medis?</h3>
+            <p class="text-sm font-medium text-gray-500 mb-8 leading-relaxed">Tindakan ini akan menghapus data pasien beserta riwayat kunjungannya secara permanen dari sistem.</p>
+            
+            <input type="hidden" id="delete-pat-rm">
+            
+            <div class="flex justify-center gap-4">
+                <button onclick="closeModal('modal-delete-patient')" class="tap px-8 py-4 text-sm font-black text-gray-600 bg-white border-2 border-gray-200 rounded-2xl hover:bg-gray-50 shadow-sm flex-1 whitespace-nowrap">Batal</button>
+                <button onclick="executeDeletePatient()" class="tap px-8 py-4 text-sm font-black text-white bg-red-600 rounded-2xl hover:bg-red-700 shadow-xl flex items-center justify-center gap-2 flex-1 whitespace-nowrap">
+                    Ya, Hapus Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: VERIFIKASI KODING -->
+    <div id="modal-koding" class="hidden fixed inset-0 bg-D/90 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-[3rem] shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <div class="px-10 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                <div>
+                    <h3 class="font-black text-2xl text-D leading-none">Verifikasi Koding Klaim</h3>
+                    <p class="text-sm font-bold text-gray-500 mt-2 font-mono">Pasien: <span id="kod-pasien" class="text-P"></span> • DPJP: <span id="kod-dpjp" class="text-D"></span></p>
+                </div>
+                <button onclick="closeModal('modal-koding')" class="p-3 bg-white border border-gray-200 hover:bg-gray-100 rounded-full transition-colors"><i data-lucide="x" class="w-6 h-6 text-gray-500"></i></button>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto custom-scroll p-10 bg-white space-y-8">
+                
+                <!-- Resume Dokter (Read Only) -->
+                <div class="p-6 bg-blue-50/50 border-2 border-blue-100 rounded-[2rem] relative">
+                    <div class="absolute -top-4 right-6 bg-white border border-gray-200 px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest text-gray-500 shadow-sm">Read Only (RME Kemenkes)</div>
+                    <h4 class="text-[10px] font-black text-P uppercase tracking-widest mb-3 flex items-center gap-2"><i data-lucide="stethoscope" class="w-4 h-4"></i> Catatan Klinis Dokter (S-O)</h4>
+                    <p class="text-sm text-gray-700 italic font-medium leading-relaxed" id="kod-soap-desc">"..."</p>
+                </div>
+
+                <!-- Input Koding -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <!-- Koding Diagnosa -->
+                    <div class="space-y-6">
+                        <h4 class="text-xs font-black text-gray-400 uppercase tracking-widest border-b-2 border-gray-100 pb-2">Diagnosa (ICD-10)</h4>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Diagnosa Utama (Dari Dokter)</label>
+                            <input type="text" id="kod-diag" class="inp-satu font-black text-D bg-gray-50 opacity-70 cursor-not-allowed" readonly>
+                        </div>
+                        <div class="p-4 bg-orange-50 border-2 border-orange-100 rounded-2xl">
+                            <label class="block text-[10px] font-black text-orange-600 uppercase tracking-widest mb-2">Koreksi Koder (Final E-Klaim)</label>
+                            <div class="flex gap-3">
+                                <input type="text" id="kod-koreksi-code" class="inp-satu w-28 font-mono text-center border-orange-200 focus:border-orange-500 bg-white text-orange-700">
+                                <input type="text" id="kod-koreksi-name" class="inp-satu flex-1 border-orange-200 focus:border-orange-500 bg-white font-bold text-gray-800">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Koding Tindakan -->
+                    <div class="space-y-6">
+                        <h4 class="text-xs font-black text-gray-400 uppercase tracking-widest border-b-2 border-gray-100 pb-2">Tindakan Medis (ICD-9-CM)</h4>
+                        <div>
+                            <label class="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">Tindakan Utama</label>
+                            <div class="flex gap-3">
+                                <input type="text" placeholder="Kode" class="inp-satu w-28 font-mono text-center bg-white">
+                                <input type="text" placeholder="Deskripsi Tindakan" class="inp-satu flex-1 bg-white font-bold">
+                            </div>
+                        </div>
+                        <button class="w-full py-4 border-2 border-dashed border-gray-200 rounded-2xl text-gray-400 font-black hover:border-P hover:text-P transition-all text-sm uppercase tracking-widest whitespace-nowrap">
+                            + Tambah Tindakan Lanjutan
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="px-10 py-6 border-t border-gray-100 bg-gray-50 flex justify-end gap-4">
+                <input type="hidden" id="current-kod-rm">
+                <input type="hidden" id="current-kod-enc">
+                <button onclick="closeModal('modal-koding')" class="tap px-8 py-4 text-sm font-black text-gray-600 bg-white border-2 border-gray-200 rounded-2xl hover:bg-gray-50 shadow-sm transition-all whitespace-nowrap">Batal</button>
+                <button onclick="submitKoding()" class="tap px-10 py-4 text-sm font-black text-white bg-S rounded-2xl hover:bg-green-700 shadow-xl flex items-center gap-3 transition-all uppercase tracking-widest whitespace-nowrap">
+                    <i data-lucide="check-circle" class="w-5 h-5"></i> Finalisasi & Bridging V-Claim
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION (Kiosk Style) -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 transform transition-all duration-300 translate-y-32 opacity-0 z-[100] flex items-center gap-4 px-8 py-5 rounded-[2rem] shadow-2xl bg-D text-white border-l-[8px] border-S max-w-md pointer-events-none text-left">
+        <i data-lucide="check-circle" class="text-S w-8 h-8 shrink-0" id="toast-icon"></i>
+        <div class="flex flex-col text-left">
+            <p id="toast-text" class="text-base font-black leading-none text-left">Operasi Berhasil</p>
+            <p class="text-[10px] text-white/50 font-bold uppercase tracking-widest mt-1 text-left">Manajemen RM SATUMATA</p>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- DATA SIMULASI (Bersih dari data duplikat/ganda) ---
+        let PATIENTS_DATA = [
+            { rm: '00-15-882', name: 'Hendra Setiawan', nik: '3271123456789001', ihs: 'P0192837465', dob: '12 Mei 1980 (45 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-001', date: '02 Mar 2026', poli: 'Poli Mata', dpjp: 'dr. Rina Hartati, Sp.M', diag_code: 'H16.0', diag_name: 'Corneal ulcer', action: '-', kod_status: 'Pending', klpcm: null, tte_status: true,
+                    soap: { s: 'Mata kanan perih, merah, dan buram sejak 3 hari lalu.', o: 'Visus OD 6/60, OS 6/6. TIO OD 22, OS 15. Slit lamp OD: Injeksi silier (+), infiltrat kornea sentral (+).', a: 'Corneal ulcer (H16.0)', p: 'Resep Cravit ED 6x1 gtt OD' }
+                  },
+                  { id: 'ENC-000', date: '10 Feb 2026', poli: 'Poli Mata', dpjp: 'dr. Rina Hartati, Sp.M', diag_code: 'H25.1', diag_name: 'Senile nuclear cataract', action: '13.19', kod_status: 'Verified', klpcm: null, tte_status: true,
+                    soap: { s: 'Pandangan buram seperti tertutup kabut.', o: 'Lensa keruh.', a: 'Senile nuclear cataract (H25.1)', p: 'Edukasi operasi katarak.' }
+                  }
+              ]
+            },
+            { rm: '00-10-112', name: 'Siti Aminah', nik: '3201122334455667', ihs: 'P0192231221', dob: '01 Jan 1960 (66 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-003', date: '01 Mar 2026', poli: 'Penyakit Dalam', dpjp: 'dr. Andi, Sp.PD', diag_code: 'I10', diag_name: 'Essential (primary) hypertension', action: '-', kod_status: 'Verified', klpcm: null, tte_status: true,
+                    soap: { s: 'Tengkuk terasa berat.', o: 'TD 160/95 mmHg.', a: 'Hypertension (I10)', p: 'Amlodipine 5mg 1x1' }
+                  }
+              ]
+            },
+            { rm: '00-11-900', name: 'Ahmad Fauzi', nik: '3271122334455002', ihs: 'P0992384723', dob: '15 Agu 1990 (35 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-004', date: '01 Mar 2026', poli: 'Penyakit Dalam', dpjp: 'dr. Andi, Sp.PD', diag_code: '', diag_name: '', action: '-', kod_status: 'Pending', klpcm: ['TTE Dokter', 'Diagnosis Utama (A)'], tte_status: false,
+                    soap: { s: 'Mual dan muntah.', o: 'Nyeri tekan epigastrium (+).', a: '', p: 'Omeprazole 20mg' }
+                  }
+              ]
+            },
+            { rm: '00-12-333', name: 'Budi Raharjo', nik: '3271122334455003', ihs: 'P0883726351', dob: '20 Sep 1975 (50 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-005', date: '02 Mar 2026', poli: 'Saraf', dpjp: 'dr. Budi, Sp.S', diag_code: 'R42', diag_name: 'Dizziness and giddiness', action: '-', kod_status: 'Pending', klpcm: null, tte_status: true,
+                    soap: { s: 'Pusing berputar (vertigo).', o: 'Nistagmus (+).', a: 'Vertigo (R42)', p: 'Betahistine 24mg 2x1' }
+                  }
+              ]
+            },
+            { rm: '00-09-881', name: 'Lina Marlina', nik: '3271122334455004', ihs: 'P0223412345', dob: '10 Okt 1988 (37 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-006', date: '02 Mar 2026', poli: 'Poli Mata', dpjp: 'dr. Rina Hartati, Sp.M', diag_code: 'H10.1', diag_name: 'Acute atopic conjunctivitis', action: '-', kod_status: 'Pending', klpcm: null, tte_status: true,
+                    soap: { s: 'Kedua mata gatal dan berair.', o: 'Konjungtiva hiperemis, papil (+).', a: 'Conjunctivitis alergi (H10.1)', p: 'C. Crolom 4x1 gtt ODS' }
+                  }
+              ]
+            },
+            { rm: '00-15-442', name: 'Dewi Persik', nik: '3271122334455005', ihs: 'P0112233445', dob: '05 Apr 1982 (43 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-007', date: '02 Mar 2026', poli: 'Poli Mata', dpjp: 'dr. Rina Hartati, Sp.M', diag_code: 'H00.0', diag_name: 'Hordeolum and other deep inflammation of eyelid', action: '-', kod_status: 'Pending', klpcm: null, tte_status: true,
+                    soap: { s: 'Benjolan nyeri di kelopak mata kiri.', o: 'Massa di palpebra superior OS, hiperemis.', a: 'Hordeolum OS (H00.0)', p: 'Kompres hangat, salep antibiotik' }
+                  }
+              ]
+            },
+            { rm: '00-22-111', name: 'Eko Patrio', nik: '3271122334455006', ihs: '', dob: '30 Nov 1970 (55 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-008', date: '02 Mar 2026', poli: 'Saraf', dpjp: 'dr. Budi, Sp.S', diag_code: 'M54.5', diag_name: 'Low back pain', action: '-', kod_status: 'Pending', klpcm: null, tte_status: true,
+                    soap: { s: 'Nyeri punggung bawah menjalar ke kaki.', o: 'Lasegue sign (+).', a: 'LBP (M54.5)', p: 'Meloxicam, rujuk Fisioterapi' }
+                  }
+              ]
+            },
+            { rm: '00-14-556', name: 'Irfan Hakim', nik: '3271122334455007', ihs: 'P0776655443', dob: '15 Jul 1985 (40 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-009', date: '01 Mar 2026', poli: 'Penyakit Dalam', dpjp: 'dr. Andi, Sp.PD', diag_code: '', diag_name: '', action: '-', kod_status: 'Pending', klpcm: ['TTE Dokter'], tte_status: false,
+                    soap: { s: 'Demam 4 hari.', o: 'Suhu 39C, Trombosit 100k.', a: 'Dengue Fever', p: 'Rawat Inap' }
+                  }
+              ]
+            },
+            { rm: '00-16-778', name: 'Zaskia Gotik', nik: '3271122334455008', ihs: 'P0123987654', dob: '22 Mar 1992 (34 Thn)', status: 'Aktif',
+              encounters: [
+                  { id: 'ENC-010', date: '02 Mar 2026', poli: 'Poli Mata', dpjp: 'dr. Rina Hartati, Sp.M', diag_code: 'H52.1', diag_name: 'Myopia', action: '-', kod_status: 'Pending', klpcm: null, tte_status: true,
+                    soap: { s: 'Melihat jauh kabur.', o: 'Visus OD 6/12, OS 6/12. Koreksi S-1.00 menjadi 6/6.', a: 'Myopia ODS (H52.1)', p: 'Resep Kacamata' }
+                  }
+              ]
+            }
+        ];
+
+        // --- RENDER FUNCTIONS ---
+        function renderMasterTable() {
+            const tbody = document.getElementById('master-table-body');
+            tbody.innerHTML = '';
+            
+            PATIENTS_DATA.forEach(p => {
+                let statusBadge = p.status === 'Aktif' 
+                    ? `<span class="px-3 py-1 bg-green-100 text-S rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm whitespace-nowrap">Aktif</span>`
+                    : `<span class="px-3 py-1 bg-gray-200 text-gray-500 rounded-full text-[10px] font-black uppercase tracking-widest shadow-sm whitespace-nowrap">Non-Aktif</span>`;
+                
+                let actionBtn = `
+                    <div class="flex items-center justify-center gap-2 whitespace-nowrap">
+                        <button onclick="openPatientDetail('${p.rm}')" class="tap p-2 bg-blue-50 text-P hover:bg-P hover:text-white rounded-xl transition-all shadow-sm" title="Buka Rekam Medis"><i data-lucide="folder-open" class="w-4 h-4"></i></button>
+                        <button onclick="openEditModal('${p.rm}')" class="tap p-2 bg-gray-100 text-gray-500 hover:text-P hover:bg-L rounded-xl transition-all shadow-sm" title="Edit Master"><i data-lucide="edit" class="w-4 h-4"></i></button>
+                        <button onclick="confirmDeletePatient('${p.rm}')" class="tap p-2 bg-gray-100 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all shadow-sm" title="Hapus Data"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </div>
+                `;
+
+                let rowClass = p.status === 'Aktif' ? 'table-row-hover transition-colors' : 'opacity-60 grayscale bg-gray-50';
+
+                // Tampilan IHS Number
+                const ihsDisplay = p.ihs ? `<span class="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 border border-green-200 rounded font-bold inline-block mt-1 whitespace-nowrap">IHS: ${p.ihs}</span>` 
+                                         : `<span class="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 border border-red-200 rounded font-bold inline-block mt-1 whitespace-nowrap">IHS: Belum Sync</span>`;
+
+                tbody.innerHTML += `
+                    <tr class="${rowClass}">
+                        <td class="px-5 py-4 font-mono font-black text-P text-base whitespace-nowrap">${p.rm}</td>
+                        <td class="px-5 py-4 font-black text-D text-base">${p.name}</td>
+                        <td class="px-5 py-4 font-mono text-sm">${p.nik}<br>${ihsDisplay}</td>
+                        <td class="px-5 py-4 text-sm whitespace-nowrap">${p.dob}</td>
+                        <td class="px-5 py-4 text-center whitespace-nowrap">${statusBadge}</td>
+                        <td class="px-5 py-4 text-center whitespace-nowrap">${actionBtn}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('dash-total-pasien').innerText = PATIENTS_DATA.length;
+            lucide.createIcons();
+        }
+
+        function renderKodingTable() {
+            const tbody = document.getElementById('koding-table-body');
+            tbody.innerHTML = '';
+            let pendingCount = 0;
+
+            PATIENTS_DATA.forEach(p => {
+                p.encounters.forEach(enc => {
+                    if (!enc.klpcm) {
+                        if (enc.kod_status === 'Pending') pendingCount++;
+                        
+                        let badgeClass = enc.kod_status === 'Pending' ? 'bg-orange-100 text-orange-600 border-orange-200' : 'bg-green-100 text-S border-green-200';
+                        let actionBtn = enc.kod_status === 'Pending' ? 
+                            `<div class="flex items-center justify-center whitespace-nowrap"><button onclick="openCodingModal('${p.rm}', '${enc.id}')" class="tap bg-P text-white px-5 py-2.5 rounded-xl text-xs font-black shadow-md hover:bg-D transition-all uppercase tracking-wider">Verifikasi</button></div>` : 
+                            `<div class="flex items-center justify-center whitespace-nowrap"><button class="tap bg-white border-2 border-gray-200 text-gray-600 px-5 py-2.5 rounded-xl text-xs font-black hover:bg-gray-50 transition-all uppercase tracking-wider shadow-sm">Lihat</button></div>`;
+
+                        tbody.innerHTML += `
+                            <tr class="table-row-hover transition-colors ${enc.kod_status === 'Pending' ? 'bg-orange-50/10' : ''}">
+                                <td class="px-5 py-4 font-mono text-sm font-bold whitespace-nowrap">${enc.date}</td>
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <p class="font-black text-D text-base">${p.name.replace(/<[^>]*>?/gm, '')}</p>
+                                    <p class="font-mono text-[10px] text-gray-400 font-bold mt-0.5">${p.rm.replace(/<[^>]*>?/gm, '')}</p>
+                                </td>
+                                <td class="px-5 py-4 text-sm font-bold text-gray-700">${enc.poli}<br><span class="text-xs font-medium text-gray-500">${enc.dpjp}</span></td>
+                                <td class="px-5 py-4">
+                                    <p class="font-black ${enc.kod_status === 'Pending' ? 'text-red-600' : 'text-gray-800'} text-sm">${enc.diag_code} - ${enc.diag_name}</p>
+                                    <p class="text-xs text-gray-500 mt-1 font-medium">Tindakan: ${enc.action}</p>
+                                </td>
+                                <td class="px-5 py-4 text-center whitespace-nowrap"><span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border shadow-sm ${badgeClass}">${enc.kod_status}</span></td>
+                                <td class="px-5 py-4 text-center whitespace-nowrap">${actionBtn}</td>
+                            </tr>
+                        `;
+                    }
+                });
+            });
+
+            document.getElementById('badge-koding').innerText = pendingCount;
+            document.getElementById('dash-koding').innerText = pendingCount;
+            document.getElementById('alert-koding').innerText = pendingCount;
+            lucide.createIcons();
+        }
+
+        function renderKLPCMTable() {
+            const tbody = document.getElementById('klpcm-table-body');
+            tbody.innerHTML = '';
+            let klpcmCount = 0;
+
+            PATIENTS_DATA.forEach(p => {
+                p.encounters.forEach(enc => {
+                    if (enc.klpcm) {
+                        klpcmCount++;
+                        let badges = enc.klpcm.map(k => `<span class="inline-block bg-red-100 text-red-700 px-3 py-1 rounded-lg text-xs font-black mr-2 border border-red-200 shadow-sm">${k}</span>`).join('');
+                        
+                        tbody.innerHTML += `
+                            <tr class="table-row-hover transition-colors bg-red-50/10">
+                                <td class="px-5 py-4 whitespace-nowrap">
+                                    <p class="font-black text-D text-base">${p.name}</p>
+                                    <p class="font-mono text-[10px] text-gray-400 font-bold mt-0.5">${p.rm}</p>
+                                </td>
+                                <td class="px-5 py-4 text-sm font-mono text-red-600 font-black whitespace-nowrap">${enc.date} <br><span class="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full inline-block mt-1 whitespace-nowrap">&gt; 24 Jam</span></td>
+                                <td class="px-5 py-4 text-sm font-bold text-gray-700">${enc.poli}<br><span class="text-xs font-medium text-gray-500">${enc.dpjp}</span></td>
+                                <td class="px-5 py-4">${badges}</td>
+                                <td class="px-5 py-4 text-center whitespace-nowrap">
+                                    <div class="flex items-center justify-center whitespace-nowrap">
+                                        <button onclick="showToast('Notifikasi pengingat dikirim ke aplikasi dokter', 'info')" class="tap bg-white border-2 border-gray-200 text-gray-600 px-4 py-2.5 rounded-xl text-xs font-black hover:bg-gray-50 transition-all shadow-sm flex items-center justify-center gap-2 uppercase tracking-wider"><i data-lucide="bell-ring" class="w-4 h-4"></i> Remind DPJP</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }
+                });
+            });
+
+            document.getElementById('badge-klpcm').innerText = klpcmCount;
+            document.getElementById('dash-klpcm').innerText = klpcmCount;
+            document.getElementById('klpcm-alert-text').innerText = `Terdapat ${klpcmCount} Berkas Medis yang belum dilengkapi oleh DPJP (Melewati batas 1x24 jam).`;
+            document.getElementById('alert-klpcm').innerText = klpcmCount;
+            lucide.createIcons();
+        }
+
+        // --- NAVIGATION & UI LOGIC ---
+        function switchView(viewName) {
+            ['dashboard', 'master', 'koding', 'klpcm', 'pelepasan', 'patient-detail'].forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (el) el.classList.add('hidden');
+            });
+            
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            if(viewName !== 'patient-detail') {
+                const navId = `nav-${viewName}`;
+                if(document.getElementById(navId)) document.getElementById(navId).classList.add('active');
+            }
+        }
+
+        function openModal(id) { 
+            const m = document.getElementById(id);
+            if(m) { m.classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+        }
+        function closeModal(id) { 
+            const m = document.getElementById(id);
+            if(m) { m.classList.add('hidden'); document.body.style.overflow = ''; }
+        }
+
+        // Buka Detail Pasien (Buku Status)
+        function openPatientDetail(rm) {
+            const patient = PATIENTS_DATA.find(p => p.rm === rm || p.rm.includes(rm)); 
+            if(!patient) return;
+
+            const cleanName = patient.name.replace(/<[^>]*>?/gm, '');
+            const cleanRM = patient.rm.replace(/<[^>]*>?/gm, '');
+
+            document.getElementById('detail-pat-rm').innerText = cleanRM;
+            document.getElementById('detail-pat-name').innerText = cleanName;
+            document.getElementById('detail-pat-meta').innerText = `${patient.dob} • NIK: ${patient.nik}`;
+            
+            // Render IHS Number conditionally
+            const ihsEl = document.getElementById('detail-pat-ihs');
+            if (patient.ihs) {
+                ihsEl.innerText = patient.ihs;
+                ihsEl.className = "font-mono text-base font-black text-green-300 whitespace-nowrap";
+            } else {
+                ihsEl.innerText = "TIDAK TERHUBUNG";
+                ihsEl.className = "font-mono text-sm font-bold text-red-300 whitespace-nowrap";
+            }
+            
+            const initials = cleanName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            document.getElementById('detail-pat-initial').innerText = initials;
+            
+            // Render Encounters (Accordions Closed by Default)
+            const container = document.getElementById('detail-encounters-container');
+            container.innerHTML = '';
+
+            if (patient.encounters.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 italic">Belum ada riwayat kunjungan.</p>`;
+            } else {
+                patient.encounters.forEach((enc, index) => {
+                    const iconPoli = enc.poli.includes('Mata') ? 'eye' : (enc.poli.includes('Saraf') ? 'brain' : 'stethoscope');
+                    const badgeKoding = enc.kod_status === 'Verified' ? `<span class="bg-green-100 text-S px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border border-green-200">Selesai Dikoding</span>` : `<span class="bg-orange-100 text-orange-600 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border border-orange-200">Menunggu Koding</span>`;
+                    
+                    const tteBadge = enc.tte_status ? 
+                        `<div class="mt-4 flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 px-4 py-2 rounded-xl text-xs font-bold w-fit"><i data-lucide="shield-check" class="w-4 h-4"></i> Dokumen ini telah diverifikasi TTE oleh DPJP</div>` :
+                        `<div class="mt-4 flex items-center gap-2 bg-red-50 border border-red-200 text-red-700 px-4 py-2 rounded-xl text-xs font-bold w-fit"><i data-lucide="shield-alert" class="w-4 h-4"></i> Dokumen ini Belum di-TTE (Tidak Sah)</div>`;
+                    
+                    const html = `
+                        <div class="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center cursor-pointer hover:bg-gray-100 transition-colors" onclick="toggleSOAP('soap-${enc.id}', 'icon-${enc.id}')">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-10 h-10 bg-P text-white rounded-xl flex items-center justify-center shadow-inner"><i data-lucide="${iconPoli}" class="w-5 h-5"></i></div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h4 class="font-black text-D text-lg">${enc.poli}</h4>
+                                            ${badgeKoding}
+                                            ${enc.tte_status ? '<i data-lucide="check-circle-2" class="w-4 h-4 text-green-500" title="TTE Valid"></i>' : '<i data-lucide="alert-circle" class="w-4 h-4 text-red-500" title="Belum TTE"></i>'}
+                                        </div>
+                                        <p class="text-xs text-gray-500 font-bold mt-0.5">${enc.date} • ${enc.dpjp}</p>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-down" class="w-5 h-5 text-gray-400 transition-transform" id="icon-${enc.id}"></i>
+                            </div>
+                            
+                            <!-- Detail SOAP (Read Only) - HIDDEN BY DEFAULT -->
+                            <div id="soap-${enc.id}" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-white hidden accordion-content">
+                                <div class="space-y-4">
+                                    <div class="bg-blue-50/30 border border-blue-100 p-4 rounded-xl">
+                                        <h5 class="text-[10px] font-black text-P uppercase tracking-widest mb-1 flex items-center gap-1"><span class="w-4 h-4 bg-P text-white rounded flex items-center justify-center">S</span> Subjective</h5>
+                                        <p class="text-sm text-gray-700 font-medium">${enc.soap.s}</p>
+                                    </div>
+                                    <div class="bg-amber-50/30 border border-amber-100 p-4 rounded-xl">
+                                        <h5 class="text-[10px] font-black text-G uppercase tracking-widest mb-2 flex items-center gap-1"><span class="w-4 h-4 bg-G text-white rounded flex items-center justify-center">O</span> Objective</h5>
+                                        <p class="text-xs text-gray-700 mt-2 font-medium">${enc.soap.o}</p>
+                                    </div>
+                                </div>
+                                <div class="space-y-4 flex flex-col justify-between">
+                                    <div>
+                                        <div class="bg-purple-50/30 border border-purple-100 p-4 rounded-xl mb-4">
+                                            <h5 class="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-2 flex items-center gap-1"><span class="w-4 h-4 bg-purple-500 text-white rounded flex items-center justify-center">A</span> Assessment (ICD-10)</h5>
+                                            <div class="flex items-start gap-2">
+                                                <span class="bg-purple-100 text-purple-700 px-2 py-1 rounded border border-purple-200 font-mono text-xs font-bold">${enc.diag_code || '-'}</span>
+                                                <p class="text-sm font-bold text-gray-800">${enc.diag_name || 'Belum diisi'}</p>
+                                            </div>
+                                        </div>
+                                        <div class="bg-green-50/30 border border-green-100 p-4 rounded-xl">
+                                            <h5 class="text-[10px] font-black text-S uppercase tracking-widest mb-2 flex items-center gap-1"><span class="w-4 h-4 bg-S text-white rounded flex items-center justify-center">P</span> Plan / Tatalaksana</h5>
+                                            <p class="text-sm text-gray-700 font-medium mb-2">${enc.soap.p.replace(/\n/g, '<br>')}</p>
+                                        </div>
+                                    </div>
+                                    ${tteBadge}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += html;
+                });
+            }
+
+            lucide.createIcons();
+            switchView('patient-detail');
+        }
+
+        function toggleSOAP(contentId, iconId) {
+            const content = document.getElementById(contentId);
+            const icon = document.getElementById(iconId);
+            
+            if(content) {
+                if(content.classList.contains('hidden')) {
+                    content.classList.remove('hidden');
+                    if(icon) icon.classList.add('rotate-180');
+                } else {
+                    content.classList.add('hidden');
+                    if(icon) icon.classList.remove('rotate-180');
+                }
+            }
+        }
+
+        // --- EDIT & DELETE PATIENT LOGIC ---
+        function openEditModal(rm) {
+            const p = PATIENTS_DATA.find(x => x.rm === rm || x.rm.includes(rm));
+            if (!p) return;
+            
+            document.getElementById('edit-pat-rm').value = rm;
+            document.getElementById('edit-pat-name').value = p.name.replace(/<[^>]*>?/gm, '').trim();
+            document.getElementById('edit-pat-nik').value = p.nik;
+            document.getElementById('edit-pat-ihs').value = p.ihs || '';
+            document.getElementById('edit-pat-dob').value = p.dob;
+            document.getElementById('edit-pat-status').value = p.status;
+            
+            openModal('modal-edit-patient');
+        }
+
+        function savePatientEdit() {
+            const rm = document.getElementById('edit-pat-rm').value;
+            const p = PATIENTS_DATA.find(x => x.rm === rm || x.rm.includes(rm));
+            
+            if(p) {
+                p.name = document.getElementById('edit-pat-name').value;
+                p.nik = document.getElementById('edit-pat-nik').value;
+                p.ihs = document.getElementById('edit-pat-ihs').value;
+                p.dob = document.getElementById('edit-pat-dob').value;
+                p.status = document.getElementById('edit-pat-status').value;
+                
+                closeModal('modal-edit-patient');
+                showToast('Data pasien berhasil diperbarui', 'success');
+                renderMasterTable();
+            }
+        }
+
+        function confirmDeletePatient(rm) {
+            document.getElementById('delete-pat-rm').value = rm;
+            openModal('modal-delete-patient');
+        }
+
+        function executeDeletePatient() {
+            const rm = document.getElementById('delete-pat-rm').value;
+            PATIENTS_DATA = PATIENTS_DATA.filter(x => x.rm !== rm && !x.rm.includes(rm));
+            
+            closeModal('modal-delete-patient');
+            showToast('Data Rekam Medis pasien berhasil dihapus', 'success');
+            
+            // Update Dashboard Counters dynamically
+            document.getElementById('dash-total-pasien').innerText = PATIENTS_DATA.length;
+            renderMasterTable();
+            renderKodingTable();
+            renderKLPCMTable();
+        }
+
+        // --- KODING LOGIC ---
+        function openCodingModal(rm, encId) {
+            const patient = PATIENTS_DATA.find(p => p.rm === rm);
+            const enc = patient.encounters.find(e => e.id === encId);
+
+            document.getElementById('kod-pasien').innerText = patient.name.replace(/<[^>]*>?/gm, '');
+            document.getElementById('kod-dpjp').innerText = enc.dpjp;
+            document.getElementById('kod-diag').value = `${enc.diag_code} - ${enc.diag_name}`;
+            
+            document.getElementById('kod-soap-desc').innerHTML = `<b>S:</b> ${enc.soap.s} <br><b>O:</b> ${enc.soap.o}`;
+            
+            document.getElementById('kod-koreksi-code').value = enc.diag_code;
+            document.getElementById('kod-koreksi-name').value = enc.diag_name;
+
+            document.getElementById('current-kod-rm').value = rm;
+            document.getElementById('current-kod-enc').value = encId;
+
+            openModal('modal-koding');
+        }
+
+        function submitKoding() {
+            const rm = document.getElementById('current-kod-rm').value;
+            const encId = document.getElementById('current-kod-enc').value;
+
+            const patient = PATIENTS_DATA.find(p => p.rm === rm);
+            const enc = patient.encounters.find(e => e.id === encId);
+
+            if(enc) {
+                enc.kod_status = 'Verified';
+                enc.diag_code = document.getElementById('kod-koreksi-code').value;
+                enc.diag_name = document.getElementById('kod-koreksi-name').value;
+            }
+
+            closeModal('modal-koding');
+            showToast('Koding diverifikasi, data siap dikirim ke E-Klaim BPJS.', 'success');
+            
+            renderKodingTable();
+        }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const txt = document.getElementById('toast-text');
+            const icon = document.getElementById('toast-icon');
+            if(!t || !txt || !icon) return;
+
+            txt.innerText = msg;
+            t.classList.remove('border-S', 'border-red-600', 'border-amber-500');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle'); 
+                t.classList.add('border-S'); 
+                icon.className = 'text-S w-8 h-8 shrink-0'; 
+            } else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info'); 
+                t.classList.add('border-amber-500'); 
+                icon.className = 'text-amber-500 w-8 h-8 shrink-0'; 
+            } else { 
+                icon.setAttribute('data-lucide', 'x-circle'); 
+                t.classList.add('border-red-600'); 
+                icon.className = 'text-red-600 w-8 h-8 shrink-0'; 
+            }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => { if(t) t.classList.add('translate-y-32', 'opacity-0'); }, 3500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderMasterTable();
+            renderKodingTable();
+            renderKLPCMTable();
+            lucide.createIcons();
+            switchView('dashboard');
+        });
+    </script>
+</body>
+</html>

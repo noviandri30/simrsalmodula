@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Modul - SATUMATA Console</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Lucide) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F8F9FA',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi Transisi Halus */
+        .module-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .module-card:hover { transform: translateY(-6px); }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .view-section { transition: opacity 0.3s ease, transform 0.3s ease; }
+        .hidden-section { display: none; opacity: 0; transform: translateY(10px); }
+
+        .modal-animate { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        #toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 150; }
+        .toast { animation: slideIn 0.3s ease-out forwards; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .tag-enter { animation: tagPop 0.2s ease-out; }
+        @keyframes tagPop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Custom Scrollbar */
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f8fafc; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .icon-grid-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .icon-grid-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(35, 95, 148, 0.1);
+            background-color: #f1f5f9;
+        }
+
+        /* Action Button Glow */
+        .btn-action-primary {
+            box-shadow: 0 2px 8px 0 rgba(35, 95, 148, 0.1);
+        }
+        .btn-action-primary:hover {
+            box-shadow: 0 4px 16px rgba(35, 95, 148, 0.15);
+        }
+
+        /* Parent-Child table styling */
+        .child-row { background-color: #fcfdfe; }
+        .child-indicator { position: relative; padding-left: 3rem !important; }
+        .child-indicator::before {
+            content: '';
+            position: absolute;
+            left: 1.5rem;
+            top: -1px;
+            bottom: 50%;
+            width: 15px;
+            border-left: 2px solid #235F94;
+            border-bottom: 2px solid #235F94;
+            border-bottom-left-radius: 8px;
+            opacity: 0.3;
+        }
+
+        /* Custom Color Swatch Tool */
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-satu-surface min-h-screen font-body text-gray-700 flex flex-col">
+
+    <div id="toast-container" class="flex flex-col gap-2"></div>
+
+    <!-- MODAL OVERLAY: REFERENSI IKON -->
+    <div id="iconModal" class="fixed inset-0 bg-satu-dark/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col h-full max-h-[85vh] modal-animate">
+            <div class="p-6 border-b border-gray-100 bg-white space-y-4 shrink-0">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="font-display font-bold text-xl text-satu-dark">Pilih Ikon Modul</h3>
+                        <p class="text-xs text-gray-400 mt-0.5">Cari ikon Lucide atau unggah gambar kustom untuk modul.</p>
+                    </div>
+                    <button onclick="closeIconModal()" class="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative group flex-1">
+                        <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 group-focus-within:text-satu-primary transition-colors"></i>
+                        <input type="text" id="iconSearchInput" onkeyup="searchIconsInModal()" placeholder="Cari ribuan ikon (misal: activity, user, chart...)" class="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none focus:border-satu-primary focus:bg-white focus:ring-4 focus:ring-satu-primary/5 transition-all">
+                    </div>
+                    <label class="flex items-center justify-center gap-2 px-6 py-3.5 bg-satu-primary/10 border border-satu-primary/20 rounded-xl text-sm font-bold text-satu-primary hover:bg-satu-primary hover:text-white cursor-pointer transition-all shadow-sm">
+                        <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                        <span>Unggah Kustom</span>
+                        <input type="file" class="hidden" id="iconUpload" onchange="handleIconUpload(event)" accept="image/*">
+                    </label>
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto custom-scroll bg-slate-50/30 p-8">
+                <div id="iconPickerGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4"></div>
+            </div>
+            
+            <div class="p-5 bg-white border-t border-gray-100 flex justify-between items-center px-8 shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-satu-primary animate-pulse"></span>
+                    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Lucide Icons Library</p>
+                </div>
+                <p id="iconCountInfo" class="text-[10px] text-satu-primary font-black bg-blue-50 px-3 py-1 rounded-full border border-blue-100"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER UTAMA -->
+    <header class="bg-satu-dark text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-[1440px] mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="showListView()">
+                <img src="https://noviandri.com/wp-content/uploads/2025/11/SATUMATA-e1763948072282.png" alt="SATUMATA Logo" class="h-10 w-auto object-contain rounded-lg bg-white/10 p-1">
+                <div class="flex flex-col">
+                    <span class="font-display font-bold text-lg tracking-wider leading-none text-white text-sm">SATUMATA</span>
+                    <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Super Control Console</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="w-9 h-9 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold font-display shadow-sm cursor-pointer">AD</div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+        <!-- VIEW 1: DAFTAR MODUL -->
+        <div id="listView" class="view-section space-y-8">
+            <div class="relative bg-gradient-to-br from-slate-900 via-satu-dark to-indigo-900 rounded-2xl p-10 text-white shadow-xl overflow-hidden border border-white/5">
+                <div class="absolute right-0 top-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl -mr-40 -mt-40"></div>
+                <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-8">
+                    <div>
+                        <h1 class="font-display font-bold text-3xl md:text-4xl">Orchestrator Modul</h1>
+                        <p class="text-white/60 mt-3 text-sm max-w-2xl leading-relaxed">
+                            Pusat kendali ekosistem SATUMATA. Kelola hirarki modul, lisensi, kategori, dan strategi Marketplace dalam satu antarmuka terpadu.
+                        </p>
+                    </div>
+                    <button onclick="showFormView()" class="shrink-0 flex items-center gap-3 px-8 py-4 bg-satu-gold hover:bg-yellow-500 text-satu-dark font-bold text-sm rounded-xl transition-all shadow-lg active:scale-95 group">
+                        <i data-lucide="plus" class="w-5 h-5 group-hover:rotate-90 transition-transform"></i>
+                        Tambah Modul Baru
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center bg-white rounded-xl px-5 py-3 w-full md:w-[400px] shadow-sm border border-gray-100 focus-within:border-satu-primary transition-all">
+                    <i data-lucide="search" class="w-5 h-5 text-gray-400"></i>
+                    <input type="text" id="searchInput" onkeyup="filterModules()" placeholder="Cari nama modul..." class="bg-transparent border-none focus:outline-none text-sm ml-3 w-full text-gray-700 font-bold">
+                </div>
+                <div class="flex gap-2 p-1 bg-white rounded-xl shadow-sm border border-gray-100">
+                    <button onclick="switchListViewMode('grid')" id="btnGridView" title="Grid View" class="p-2.5 transition-all rounded-lg bg-satu-primary text-white shadow-sm">
+                        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="switchListViewMode('table')" id="btnTableView" title="Table View" class="p-2.5 transition-all rounded-lg text-gray-400 hover:text-satu-primary">
+                        <i data-lucide="list" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="moduleGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"></div>
+
+            <div id="moduleTable" class="hidden bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-gray-50 uppercase text-[10px] font-bold tracking-widest text-gray-400">
+                            <tr>
+                                <th class="px-8 py-5">Modul Induk / Anak</th>
+                                <th class="px-8 py-5">Endpoint API</th>
+                                <th class="px-8 py-5">Tipe Lisensi</th>
+                                <th class="px-8 py-5">Biaya (Bln)</th>
+                                <th class="px-8 py-5 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y divide-gray-50"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: HALAMAN FORMULIR -->
+        <div id="formView" class="view-section hidden-section space-y-8">
+            <button onclick="showListView()" class="flex items-center gap-2 text-satu-primary font-bold text-sm hover:translate-x-[-4px] transition-transform">
+                <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                Kembali ke Daftar
+            </button>
+
+            <div class="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
+                <div class="p-10 md:p-14 space-y-12">
+                    <header>
+                        <h2 id="formTitle" class="font-display font-bold text-3xl text-satu-dark">Tambah Modul Baru</h2>
+                        <p id="formSubtitle" class="text-gray-400 font-medium mt-2 uppercase tracking-widest text-xs">Pendaftaran Layanan Baru</p>
+                    </header>
+
+                    <div class="grid grid-cols-1 gap-14">
+                        <!-- SECTION 1 -->
+                        <section class="space-y-8">
+                            <div class="flex items-center gap-4">
+                                <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-satu-primary text-white font-bold shadow-md shadow-blue-900/10">1</span>
+                                <h3 class="text-lg font-bold text-satu-dark">Identitas & Hirarki Teknis</h3>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                                <!-- KOLOM KIRI (NAMA, KATEGORI & PARENT) -->
+                                <div class="lg:col-span-2 space-y-6">
+                                    
+                                    <div>
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Nama Modul</label>
+                                        <input type="text" id="modName" class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-xl text-lg font-bold outline-none focus:border-satu-primary transition-all" placeholder="E-Laboratory">
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Hirarki (Modul Induk)</label>
+                                            <select id="modParent" class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none cursor-pointer focus:border-satu-primary transition-all appearance-none">
+                                                <option value="">Berdiri Sendiri (Core Module)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Kategori Modul (Grup Menu)</label>
+                                            <select id="modCategory" class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none cursor-pointer focus:border-satu-primary transition-all appearance-none">
+                                                <option value="Admin Rumah Sakit">Admin Rumah Sakit</option>
+                                                <option value="Dokter">Dokter</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Endpoint API (Production Gateway)</label>
+                                        <input type="text" id="modEndpoint" class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-mono outline-none focus:border-satu-primary transition-all" placeholder="https://api.satumata.id/v1/...">
+                                    </div>
+
+                                    <!-- INTEGRATED VISUAL IDENTITY FIELD -->
+                                    <div class="bg-gray-50/50 border border-gray-200 p-6 rounded-2xl">
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-4 tracking-widest">Identitas Visual (Ikon & Warna Tema)</label>
+                                        <div class="flex flex-col md:flex-row items-center gap-8">
+                                            <!-- Preview Box -->
+                                            <div id="iconPreviewContainer" class="w-24 h-24 flex items-center justify-center rounded-2xl shadow-sm border border-gray-200 bg-white text-satu-primary transition-all duration-300 relative overflow-hidden group">
+                                                <i id="iconPreview" data-lucide="package" class="w-10 h-10 transition-transform group-hover:scale-110"></i>
+                                                <img id="customIconPreview" src="" class="w-full h-full object-cover hidden">
+                                            </div>
+                                            
+                                            <!-- Selectors Area -->
+                                            <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+                                                <div class="space-y-2">
+                                                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Pilih Simbol Ikon</label>
+                                                    <div class="flex gap-2">
+                                                        <input type="text" id="modIcon" class="hidden" value="package">
+                                                        <button onclick="openIconModal()" class="flex-1 px-5 py-3.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-satu-dark hover:border-satu-primary transition-all flex items-center justify-between group">
+                                                            <span id="modIconLabel">Lucide: Package</span>
+                                                            <i data-lucide="chevron-down" class="w-4 h-4 opacity-40 group-hover:opacity-100"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <div class="space-y-2">
+                                                    <label class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Tentukan Warna Tema</label>
+                                                    <div class="flex gap-3">
+                                                        <div class="relative w-12 h-12 shrink-0">
+                                                            <input type="color" id="customColorInput" oninput="selectCustomColor(this.value)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                                            <div id="customColorDisplay" class="w-full h-full rounded-xl border-2 border-white shadow-sm ring-1 ring-gray-200 transition-all"></div>
+                                                        </div>
+                                                        <div class="flex-1">
+                                                            <input type="text" id="customColorHex" onchange="selectCustomColor(this.value)" class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-mono font-bold uppercase outline-none focus:border-satu-primary transition-all" placeholder="#FFFFFF">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- KOLOM KANAN (LICENSE & ID) -->
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Lisensi Dasar</label>
+                                        <select id="modLicense" onchange="updateFormLayout()" class="w-full px-5 py-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-bold outline-none cursor-pointer focus:border-satu-primary transition-all">
+                                            <option value="Bundle">Bundle (Core SSO)</option>
+                                            <option value="Marketplace">Marketplace (Add-on)</option>
+                                        </select>
+                                    </div>
+                                    <div class="p-6 bg-blue-50/50 border border-blue-100 rounded-xl">
+                                        <span class="text-[10px] font-bold text-satu-primary uppercase block mb-1">Global Module ID</span>
+                                        <p id="modCode" class="text-xl font-mono font-bold text-satu-dark tracking-tighter uppercase">AUTO-GEN-ID</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- SECTION 2 -->
+                        <section class="space-y-8">
+                            <div class="flex items-center gap-4">
+                                <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-satu-primary text-white font-bold shadow-md shadow-blue-900/10">2</span>
+                                <h3 class="text-lg font-bold text-satu-dark">Aksesibilitas Peran</h3>
+                            </div>
+                            <div class="space-y-6">
+                                <div class="relative max-w-xl">
+                                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Cari Peran</label>
+                                    <div class="flex items-center px-4 bg-gray-50 border border-gray-200 rounded-xl focus-within:border-satu-primary transition-all shadow-sm">
+                                        <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
+                                        <input type="text" id="roleSearchInput" onkeyup="filterRoleSuggestions()" class="w-full bg-transparent p-4 text-sm font-bold outline-none placeholder-gray-300" placeholder="Ketik Admin, Dokter, Perawat...">
+                                    </div>
+                                    <div id="roleDropdown" class="absolute left-0 right-0 mt-2 bg-white border border-gray-100 shadow-xl rounded-xl overflow-hidden z-[80] hidden max-h-48 overflow-y-auto no-scrollbar"></div>
+                                </div>
+                                <div id="roleTagsContainer" class="flex flex-wrap gap-2 min-h-[80px] p-6 bg-gray-50 border border-dashed border-gray-200 rounded-2xl"></div>
+                            </div>
+                        </section>
+
+                        <!-- SECTION 3 -->
+                        <section id="marketplaceSection" class="space-y-8 pt-8 border-t border-gray-100 hidden">
+                            <div class="flex items-center gap-4">
+                                <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-orange-500 text-white font-bold">3</span>
+                                <h3 class="text-lg font-bold text-satu-dark">Harga & Pemasaran Marketplace</h3>
+                            </div>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 bg-orange-50/20 p-8 rounded-2xl border border-orange-100">
+                                <div class="space-y-6">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-3 tracking-widest">Jenis Penagihan Marketplace</label>
+                                        <div class="flex gap-4">
+                                            <label class="flex items-center gap-2 cursor-pointer bg-white px-4 py-2 rounded-xl border border-orange-100">
+                                                <input type="radio" name="mktBillingType" value="Paid" checked onchange="updatePricingVisibility()" class="w-4 h-4 text-satu-primary border-gray-300 focus:ring-satu-primary">
+                                                <span class="text-sm font-bold text-gray-700">Berbayar</span>
+                                            </label>
+                                            <label class="flex items-center gap-2 cursor-pointer bg-white px-4 py-2 rounded-xl border border-orange-100">
+                                                <input type="radio" name="mktBillingType" value="Gratis" onchange="updatePricingVisibility()" class="w-4 h-4 text-satu-primary border-gray-300 focus:ring-satu-primary">
+                                                <span class="text-sm font-bold text-gray-700">Gratis (Free Add-on)</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div id="pricingContainer">
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-4 tracking-widest">Skema Penagihan (IDR)</label>
+                                        <div class="grid grid-cols-3 gap-3">
+                                            <div class="p-3 bg-white border border-orange-100 rounded-xl shadow-sm text-center">
+                                                <span class="text-[8px] font-bold text-gray-400 block mb-1 uppercase">1 Bln</span>
+                                                <input type="number" id="priceMonthly" class="w-full bg-transparent text-sm font-bold outline-none text-satu-primary text-center" value="0">
+                                            </div>
+                                            <div class="p-3 bg-white border border-orange-100 rounded-xl shadow-sm text-center">
+                                                <span class="text-[8px] font-bold text-gray-400 block mb-1 uppercase">6 Bln</span>
+                                                <input type="number" id="priceSemester" class="w-full bg-transparent text-sm font-bold outline-none text-satu-primary text-center" value="0">
+                                            </div>
+                                            <div class="p-3 bg-white border border-orange-100 rounded-xl shadow-sm text-center">
+                                                <span class="text-[8px] font-bold text-gray-400 block mb-1 uppercase">12 Bln</span>
+                                                <input type="number" id="priceYearly" class="w-full bg-transparent text-sm font-bold outline-none text-satu-primary text-center" value="0">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Label Promosi Etalase</label>
+                                        <input type="text" id="mktPromo" class="w-full px-5 py-3 bg-white border border-orange-200 rounded-xl text-sm font-bold outline-none" placeholder="Contoh: Terpopuler, Baru">
+                                    </div>
+                                </div>
+                                <div class="flex flex-col">
+                                    <label class="text-[10px] font-bold text-gray-400 uppercase block mb-2 tracking-widest">Deskripsi Publik Marketplace</label>
+                                    <textarea id="mktDesc" class="flex-1 min-h-[140px] px-6 py-4 bg-white border border-orange-200 rounded-xl text-sm outline-none focus:border-satu-primary transition-all" placeholder="Bahasa pemasaran yang menarik..."></textarea>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="mt-14 flex flex-col md:flex-row gap-4 pt-10 border-t border-gray-100">
+                        <button onclick="showListView()" class="px-10 py-4 bg-gray-50 text-gray-500 font-bold rounded-xl text-sm hover:bg-gray-100 transition-all">Batal & Keluar</button>
+                        <button id="submitBtn" onclick="handleAction()" class="flex-1 py-4 bg-satu-primary text-white font-bold rounded-xl text-base shadow-lg shadow-blue-900/20 active:scale-[0.98] transition-all btn-action-primary">
+                            Simpan Konfigurasi Modul
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="py-8 text-center text-[10px] text-gray-400 font-bold uppercase tracking-[0.2em]">
+        &copy; 2026 SATUMATA Dashboard v3.0.0
+    </footer>
+
+    <script>
+        // --- DATA & STATE ---
+        const $ = (id) => document.getElementById(id);
+        const ALL_ROLES = ['Super Administrator', 'Tim Verifikator (SSO)', 'Dokter Mata (Sp.M)', 'Dokter Residen (PPDS)', 'Admin Faskes', 'Tim Casemix & Asuransi', 'IT Implementator Faskes'];
+        
+        // Comprehensive Icons List
+        const LUCIDE_ICONS = ['activity', 'airplay', 'alarm-check', 'alarm-clock', 'alert-circle', 'alert-octagon', 'alert-triangle', 'align-center', 'align-justify', 'align-left', 'align-right', 'anchor', 'aperture', 'archive', 'arrow-down', 'at-sign', 'award', 'bar-chart', 'battery', 'bell', 'bluetooth', 'bold', 'book', 'bookmark', 'box', 'briefcase', 'calendar', 'camera', 'cast', 'check', 'chevron-down', 'chrome', 'circle', 'clipboard', 'clock', 'cloud', 'code', 'codepen', 'codesandbox', 'coffee', 'columns', 'command', 'compass', 'copy', 'cpu', 'credit-card', 'crop', 'crosshair', 'database', 'delete', 'disc', 'divide', 'dollar-sign', 'download', 'droplet', 'edit', 'eye', 'facebook', 'fast-forward', 'feather', 'figma', 'file', 'file-text', 'film', 'filter', 'flag', 'folder', 'gift', 'git-branch', 'globe', 'grid', 'hard-drive', 'hash', 'headphones', 'heart', 'help-circle', 'hexagon', 'home', 'image', 'inbox', 'info', 'instagram', 'italic', 'key', 'layers', 'layout', 'life-buoy', 'link', 'linkedin', 'list', 'loader', 'lock', 'mail', 'map', 'maximize', 'meh', 'menu', 'message-circle', 'mic', 'minimize', 'monitor', 'moon', 'mouse-pointer', 'move', 'music', 'navigation', 'octagon', 'package', 'paperclip', 'pause', 'pen-tool', 'percent', 'phone', 'pie-chart', 'play', 'plus', 'pocket', 'power', 'printer', 'radio', 'refresh-ccw', 'refresh-cw', 'repeat', 'rewind', 'rotate-ccw', 'rotate-cw', 'rss', 'save', 'scissors', 'search', 'send', 'server', 'settings', 'share', 'shield', 'shopping-bag', 'shopping-cart', 'shuffle', 'sidebar', 'smartphone', 'smile', 'speaker', 'square', 'star', 'stop-circle', 'sun', 'sunrise', 'sunset', 'tablet', 'tag', 'target', 'terminal', 'thermometer', 'thumbs-up', 'toggle-left', 'tool', 'trash', 'trello', 'trending-up', 'triangle', 'truck', 'tv', 'twitch', 'twitter', 'type', 'umbrella', 'underline', 'unlock', 'upload', 'user', 'users', 'video', 'voicemail', 'volume', 'watch', 'wifi', 'wind', 'x', 'zap', 'zoom-in'];
+
+        let modulesData = [
+            // Kategori: Dokter
+            { 
+                name: "E-Medical Record", code: "EMR-CORE", parentCode: null, endpoint: "api.satumata.id/emr-v2", type: "Gratis", license: "Bundle", icon: "file-text", isCustomIcon: false, color: '#235F94', category: 'Dokter',
+                prices: { monthly: 0, semester: 0, yearly: 0 }, roles: ['Super Administrator', 'Dokter Mata (Sp.M)', 'Admin Faskes'],
+                mkt: { desc: "Pencatatan rekam medis elektronik standar nasional.", promo: "Core" }
+            },
+            { 
+                name: "NetraLog Registry", code: "NETRA-REG", parentCode: null, endpoint: "api.satumata.id/netralog", type: "Gratis", license: "Marketplace", icon: "database", isCustomIcon: false, color: '#10B981', category: 'Dokter',
+                prices: { monthly: 0, semester: 0, yearly: 0 }, roles: ['Dokter Mata (Sp.M)', 'Dokter Residen (PPDS)'],
+                mkt: { desc: "Core engine untuk pendaftaran data pasien klinis mata.", promo: "Core Engine" }
+            },
+            { 
+                name: "Registry Uveitis", code: "REG-UVE", parentCode: "NETRA-REG", endpoint: "api.satumata.id/uveitis", type: "Paid", license: "Marketplace", icon: "eye", isCustomIcon: false, color: '#8B5CF6', category: 'Dokter',
+                prices: { monthly: 75000, semester: 400000, yearly: 750000 }, roles: ['Dokter Mata (Sp.M)'],
+                mkt: { desc: "Modul penunjang NetraLog khusus untuk kasus Uveitis.", promo: "Add-on Module" }
+            },
+            { 
+                name: "Resep Elektronik", code: "E-RESEP", parentCode: "EMR-CORE", endpoint: "api.satumata.id/eresep", type: "Gratis", license: "Bundle", icon: "edit", isCustomIcon: false, color: '#3B82F6', category: 'Dokter',
+                prices: { monthly: 0, semester: 0, yearly: 0 }, roles: ['Dokter Mata (Sp.M)', 'Dokter Residen (PPDS)'],
+                mkt: { desc: "Penulisan resep secara elektronik yang terintegrasi dengan farmasi.", promo: "Included" }
+            },
+
+            // Kategori: Admin Rumah Sakit
+            { 
+                name: "Manajemen Fasilitas", code: "ADM-FASKES", parentCode: null, endpoint: "api.satumata.id/faskes", type: "Gratis", license: "Bundle", icon: "home", isCustomIcon: false, color: '#F59E0B', category: 'Admin Rumah Sakit',
+                prices: { monthly: 0, semester: 0, yearly: 0 }, roles: ['Super Administrator', 'Admin Faskes'],
+                mkt: { desc: "Pengaturan profil rumah sakit, poliklinik, dan jadwal dokter.", promo: "Admin Core" }
+            },
+            { 
+                name: "Billing & Asuransi", code: "ADM-BILL", parentCode: "ADM-FASKES", endpoint: "api.satumata.id/billing", type: "Paid", license: "Marketplace", icon: "credit-card", isCustomIcon: false, color: '#EF4444', category: 'Admin Rumah Sakit',
+                prices: { monthly: 150000, semester: 800000, yearly: 1500000 }, roles: ['Admin Faskes', 'Tim Casemix & Asuransi'],
+                mkt: { desc: "Modul terintegrasi untuk penagihan, klaim BPJS, dan asuransi komersial.", promo: "Terpopuler" }
+            },
+            { 
+                name: "Laporan Kinerja RS", code: "ADM-REPORT", parentCode: "ADM-FASKES", endpoint: "api.satumata.id/reports", type: "Paid", license: "Marketplace", icon: "bar-chart", isCustomIcon: false, color: '#06B6D4', category: 'Admin Rumah Sakit',
+                prices: { monthly: 90000, semester: 500000, yearly: 950000 }, roles: ['Admin Faskes', 'Super Administrator'],
+                mkt: { desc: "Dashboard analitik untuk memantau kinerja harian, bulanan, dan tahunan rumah sakit.", promo: "Analitik" }
+            }
+        ];
+
+        let tempSelectedRoles = [];
+        let tempSelectedColor = '#235F94';
+        let currentEditingCode = null;
+        let customIconData = null;
+
+        // --- UI UTILS ---
+        function getContrastYIQ(hexcolor){
+            if (!hexcolor || hexcolor.length < 6) return 'black';
+            hexcolor = hexcolor.replace("#", "");
+            var r = parseInt(hexcolor.substr(0,2),16);
+            var g = parseInt(hexcolor.substr(2,2),16);
+            var b = parseInt(hexcolor.substr(4,2),16);
+            var yiq = ((r*299)+(g*587)+(b*114))/1000;
+            return (yiq >= 128) ? 'black' : 'white';
+        }
+
+        // --- UI RENDERER ---
+        function renderUI() {
+            const grid = $('moduleGrid');
+            const tableBody = $('tableBody');
+            if (!grid || !tableBody) return;
+
+            // GRID
+            grid.innerHTML = modulesData.map(mod => {
+                const parentMod = mod.parentCode ? modulesData.find(m => m.code === mod.parentCode) : null;
+                const textColor = getContrastYIQ(mod.color);
+                const pricingLabel = mod.license === 'Bundle' ? "Price: Included" : (mod.type === 'Gratis' ? "Price: Free Add-on" : "Rp " + mod.prices.monthly.toLocaleString());
+                const categoryLabel = mod.category || "Admin Rumah Sakit";
+
+                return `
+                    <div class="module-item bg-white rounded-2xl p-8 shadow-sm border border-gray-100 module-card flex flex-col justify-between" data-title="${mod.name}">
+                        <div>
+                            <div class="flex justify-between items-start mb-6">
+                                <div class="p-3.5 rounded-xl shadow-sm border border-black/5" style="background-color: ${mod.color}15; color: ${mod.color};">
+                                    ${mod.isCustomIcon ? `<img src="${mod.icon}" class="w-7 h-7 object-cover rounded">` : `<i data-lucide="${mod.icon || 'package'}" class="w-7 h-7"></i>`}
+                                </div>
+                                <div class="flex flex-col items-end gap-2 text-right">
+                                    <div class="flex items-center gap-1.5 px-3 py-1 ${mod.license === 'Bundle' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'} rounded-full text-[10px] font-black uppercase tracking-wider">
+                                        ${mod.license}
+                                    </div>
+                                    <div class="text-[11px] font-bold ${mod.type === 'Gratis' ? 'text-satu-success bg-green-50/50 border-green-100' : 'text-satu-gold bg-gray-50/80 border-gray-100'} px-3 py-1 rounded-lg border">
+                                        ${pricingLabel}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2 mb-4">
+                                ${mod.parentCode 
+                                    ? `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-satu-primary/10 text-satu-primary text-[10px] font-black rounded-lg uppercase tracking-tight">
+                                        <i data-lucide="corner-down-right" class="w-3 h-3"></i>
+                                        Sub-module of ${parentMod ? parentMod.name : mod.parentCode}
+                                       </div>` 
+                                    : `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-500 text-[10px] font-black rounded-lg uppercase tracking-tight">
+                                        <i data-lucide="shield" class="w-3 h-3"></i>
+                                        Core Module
+                                       </div>`
+                                }
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-purple-50 text-purple-600 border border-purple-100 text-[10px] font-black rounded-lg uppercase tracking-tight">
+                                    <i data-lucide="tag" class="w-3 h-3"></i>
+                                    ${categoryLabel}
+                                </div>
+                            </div>
+
+                            <h3 class="font-display font-bold text-lg text-gray-800 leading-tight">${mod.name}</h3>
+                            <p class="text-[10px] text-gray-400 font-mono mt-1.5 truncate opacity-70">${mod.endpoint}</p>
+                        </div>
+                        <button onclick="showFormView('${mod.code}')" class="mt-8 flex items-center justify-between group px-5 py-4 bg-satu-primary/5 text-satu-primary font-bold text-xs rounded-xl transition-all btn-action-primary">
+                            <span class="flex items-center gap-2"><i data-lucide="settings" class="w-4 h-4 transition-transform group-hover:rotate-45"></i> Setup & Configuration</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 opacity-50 group-hover:translate-x-1 group-hover:opacity-100 transition-all"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            // TABLE
+            const topLevelModules = modulesData.filter(m => !m.parentCode);
+            let tableHTML = "";
+            topLevelModules.forEach(parent => {
+                tableHTML += renderTableRow(parent, false);
+                const children = modulesData.filter(m => m.parentCode === parent.code);
+                children.forEach(child => { tableHTML += renderTableRow(child, true); });
+            });
+            tableBody.innerHTML = tableHTML;
+            lucide.createIcons();
+        }
+
+        function renderTableRow(mod, isChild) {
+            let displayPrice = mod.license === 'Bundle' ? "Included" : (mod.type === 'Gratis' ? "Free Add-on" : "Rp " + mod.prices.monthly.toLocaleString());
+            const categoryLabel = mod.category || "Admin Rumah Sakit";
+            return `
+                <tr class="hover:bg-blue-50/20 transition-colors text-xs ${isChild ? 'child-row' : ''}">
+                    <td class="px-8 py-5 ${isChild ? 'child-indicator' : ''}">
+                        <div class="flex items-center gap-4">
+                            <div class="w-9 h-9 flex items-center justify-center rounded-lg border border-gray-100 overflow-hidden shrink-0" style="background-color: ${mod.color}15; color: ${mod.color};">
+                                ${mod.isCustomIcon ? `<img src="${mod.icon}" class="w-full h-full object-cover">` : `<i data-lucide="${mod.icon || 'package'}" class="w-5 h-5"></i>`}
+                            </div>
+                            <div>
+                                <div class="font-bold text-satu-dark flex items-center gap-2">
+                                    ${mod.name}
+                                    ${!isChild ? '<span class="text-[8px] bg-gray-200 text-gray-500 px-1.5 py-0.5 rounded font-black uppercase">Core</span>' : ''}
+                                </div>
+                                <div class="text-[9px] text-gray-400 font-bold uppercase tracking-tighter">${mod.code} &bull; ${categoryLabel}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-8 py-5 font-mono text-gray-400 font-bold text-xs">${mod.endpoint}</td>
+                    <td class="px-8 py-5"><span class="px-3 py-1 rounded-full text-[9px] font-bold uppercase ${mod.license === 'Bundle' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'} border border-black/5">${mod.license}</span></td>
+                    <td class="px-8 py-5"><div class="font-bold ${mod.type === 'Paid' ? 'text-orange-600' : 'text-green-600'} uppercase">${displayPrice}</div></td>
+                    <td class="px-8 py-5 text-center"><button onclick="showFormView('${mod.code}')" class="text-satu-primary font-bold hover:underline bg-satu-primary/5 px-4 py-2 rounded-lg transition-colors">Setup</button></td>
+                </tr>
+            `;
+        }
+
+        // --- NAVIGATION & FORMS ---
+        function showFormView(targetCode = null) {
+            const mod = targetCode ? modulesData.find(m => m.code === targetCode) : null;
+            currentEditingCode = targetCode;
+
+            // Hirarki Select
+            const parentSelect = $('modParent');
+            if (parentSelect) {
+                parentSelect.innerHTML = '<option value="">Berdiri Sendiri (Core Module)</option>' + 
+                    modulesData.filter(m => !m.parentCode && m.code !== targetCode).map(m => `<option value="${m.code}" ${mod?.parentCode === m.code ? 'selected' : ''}>${m.name}</option>`).join('');
+            }
+
+            // Basic Data
+            $('modName').value = mod ? mod.name : '';
+            $('modCategory').value = mod ? (mod.category || 'Admin Rumah Sakit') : 'Admin Rumah Sakit';
+            $('modIcon').value = mod && !mod.isCustomIcon ? mod.icon : (mod ? 'Ikon Kustom' : 'package');
+            $('modEndpoint').value = mod ? mod.endpoint : '';
+            $('modLicense').value = mod ? mod.license : 'Bundle';
+            $('modCode').innerText = mod ? mod.code : 'ID-' + Math.floor(Math.random()*10000);
+            
+            // Billing Type
+            const billingTypeRadios = document.getElementsByName('mktBillingType');
+            if (mod && mod.license === 'Marketplace') {
+                billingTypeRadios[0].checked = (mod.type === 'Paid');
+                billingTypeRadios[1].checked = (mod.type === 'Gratis');
+            } else {
+                billingTypeRadios[0].checked = true;
+            }
+
+            // Pricing & Marketing
+            $('priceMonthly').value = mod ? mod.prices.monthly : 0;
+            $('priceSemester').value = mod ? mod.prices.semester : 0;
+            $('priceYearly').value = mod ? mod.prices.yearly : 0;
+            $('mktPromo').value = mod ? mod.mkt.promo : '';
+            $('mktDesc').value = mod ? mod.mkt.desc : '';
+
+            // Roles & Visual
+            tempSelectedRoles = mod ? [...mod.roles] : [];
+            tempSelectedColor = mod ? mod.color : '#235F94';
+            customIconData = mod && mod.isCustomIcon ? mod.icon : null;
+            
+            // Re-sync UI components
+            renderRoleTags();
+            updateFormLayout();
+            updatePricingVisibility();
+            selectCustomColor(tempSelectedColor);
+            previewIcon();
+            
+            // Animation
+            $('listView').classList.add('hidden-section');
+            setTimeout(() => {
+                $('listView').classList.add('hidden');
+                $('formView').classList.remove('hidden');
+                setTimeout(() => $('formView').classList.remove('hidden-section'), 50);
+            }, 300);
+        }
+
+        function showListView() {
+            $('formView').classList.add('hidden-section');
+            setTimeout(() => {
+                $('formView').classList.add('hidden');
+                $('listView').classList.remove('hidden');
+                setTimeout(() => { $('listView').classList.remove('hidden-section'); renderUI(); }, 50);
+            }, 300);
+        }
+
+        function updateFormLayout() {
+            const license = $('modLicense').value;
+            $('marketplaceSection').classList.toggle('hidden', license === 'Bundle');
+        }
+
+        function updatePricingVisibility() {
+            const billingType = document.querySelector('input[name="mktBillingType"]:checked').value;
+            const pricingContainer = $('pricingContainer');
+            if (billingType === 'Gratis') {
+                pricingContainer.classList.add('opacity-40', 'pointer-events-none');
+                pricingContainer.querySelectorAll('input').forEach(i => i.value = 0);
+            } else {
+                pricingContainer.classList.remove('opacity-40', 'pointer-events-none');
+            }
+        }
+
+        // --- VISUAL IDENTITY LOGIC ---
+        function selectCustomColor(hex) {
+            tempSelectedColor = hex;
+            $('customColorInput').value = hex;
+            $('customColorHex').value = hex;
+            $('customColorDisplay').style.backgroundColor = hex;
+            previewIcon();
+        }
+
+        function openIconModal() {
+            $('iconSearchInput').value = '';
+            renderIconPickerGrid(LUCIDE_ICONS);
+            $('iconModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeIconModal() { $('iconModal').classList.add('hidden'); }
+        function searchIconsInModal() {
+            const query = $('iconSearchInput').value.toLowerCase();
+            const filtered = LUCIDE_ICONS.filter(icon => icon.includes(query));
+            renderIconPickerGrid(filtered);
+            lucide.createIcons();
+        }
+        function renderIconPickerGrid(icons) {
+            $('iconCountInfo').innerText = `${icons.length} Ikon`;
+            if (icons.length === 0) {
+                $('iconPickerGrid').innerHTML = `<div class="col-span-full py-16 text-center text-gray-400 font-bold uppercase tracking-widest text-[10px]">Ikon tidak ditemukan</div>`;
+                return;
+            }
+            $('iconPickerGrid').innerHTML = icons.map(icon => `
+                <button onclick="selectIcon('${icon}')" class="icon-grid-btn p-5 bg-white border border-gray-100 rounded-2xl transition-all flex flex-col items-center gap-3 group">
+                    <div class="p-2 bg-gray-50 rounded-lg group-hover:bg-slate-100 transition-colors"><i data-lucide="${icon}" class="w-6 h-6"></i></div>
+                    <span class="text-[9px] font-black text-gray-400 uppercase truncate w-full text-center tracking-tighter">${icon}</span>
+                </button>
+            `).join('');
+        }
+        function selectIcon(icon) { 
+            $('modIcon').value = icon; 
+            $('modIconLabel').innerText = "Lucide: " + icon.charAt(0).toUpperCase() + icon.slice(1);
+            customIconData = null; 
+            previewIcon(); 
+            closeIconModal(); 
+        }
+        
+        function handleIconUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    customIconData = e.target.result;
+                    $('modIcon').value = 'Ikon Kustom'; 
+                    $('modIconLabel').innerText = "Gambar Kustom Terunggah";
+                    previewIcon(); 
+                    showToast('Ikon kustom diunggah!');
+                    closeIconModal();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function previewIcon() {
+            const iconName = $('modIcon').value;
+            const previewIco = $('iconPreview');
+            const previewImg = $('customIconPreview');
+            const container = $('iconPreviewContainer');
+            if (!container) return;
+
+            container.style.backgroundColor = tempSelectedColor + "15";
+            container.style.color = tempSelectedColor;
+            container.style.borderColor = tempSelectedColor + "30";
+
+            if (customIconData) {
+                previewIco.classList.add('hidden'); previewImg.classList.remove('hidden'); previewImg.src = customIconData;
+            } else {
+                previewIco.classList.remove('hidden'); previewImg.classList.add('hidden'); previewIco.setAttribute('data-lucide', iconName || 'package'); lucide.createIcons();
+            }
+        }
+
+        // --- ROLES & TAGS ---
+        function filterRoleSuggestions() {
+            const query = $('roleSearchInput').value.toLowerCase();
+            if (!query) { $('roleDropdown').classList.add('hidden'); return; }
+            const filtered = ALL_ROLES.filter(r => r.toLowerCase().includes(query) && !tempSelectedRoles.includes(r));
+            if (filtered.length === 0) { $('roleDropdown').innerHTML = `<div class="p-4 text-xs text-gray-400 italic text-center">Data tidak ditemukan</div>`; }
+            else { $('roleDropdown').innerHTML = filtered.map(r => `<div onclick="addRoleTag('${r}')" class="p-4 text-sm hover:bg-blue-50 cursor-pointer font-bold text-gray-600 border-b border-gray-50 last:border-0">${r}</div>`).join(''); }
+            $('roleDropdown').classList.remove('hidden');
+        }
+        function addRoleTag(role) { tempSelectedRoles.push(role); renderRoleTags(); $('roleSearchInput').value = ''; $('roleDropdown').classList.add('hidden'); }
+        function removeRoleTag(role) { tempSelectedRoles = tempSelectedRoles.filter(r => r !== role); renderRoleTags(); }
+        function renderRoleTags() {
+            if(tempSelectedRoles.length === 0) { $('roleTagsContainer').innerHTML = `<span class="text-gray-300 italic text-xs">Pilih peran aksesibilitas...</span>`; return; }
+            $('roleTagsContainer').innerHTML = tempSelectedRoles.map(role => `
+                <div class="tag-enter flex items-center gap-2 bg-white text-satu-primary px-4 py-2.5 rounded-xl border border-blue-100 text-xs font-bold shadow-sm">
+                    ${role}
+                    <button onclick="removeRoleTag('${role}')" class="hover:text-red-500 transition-colors"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // --- ACTIONS ---
+        function handleAction() {
+            const name = $('modName').value;
+            const endpoint = $('modEndpoint').value;
+            if(!name || !endpoint) return showToast('Mohon isi data wajib!', 'error');
+            const license = $('modLicense').value;
+            const category = $('modCategory').value;
+            let mktType = license === 'Bundle' ? 'Gratis' : document.querySelector('input[name="mktBillingType"]:checked').value;
+            
+            const payload = {
+                name, endpoint, license, category,
+                parentCode: $('modParent').value || null,
+                icon: customIconData || $('modIcon').value || 'package',
+                isCustomIcon: !!customIconData,
+                color: tempSelectedColor,
+                code: currentEditingCode || $('modCode').innerText,
+                roles: [...tempSelectedRoles],
+                prices: {
+                    monthly: parseInt($('priceMonthly').value) || 0,
+                    semester: parseInt($('priceSemester').value) || 0,
+                    yearly: parseInt($('priceYearly').value) || 0
+                },
+                mkt: { desc: $('mktDesc').value || "", promo: $('mktPromo').value || "" },
+                type: mktType
+            };
+            
+            if(currentEditingCode) {
+                const idx = modulesData.findIndex(m => m.code === currentEditingCode);
+                modulesData[idx] = payload; showToast(`Modul "${name}" diperbarui!`);
+            } else {
+                modulesData.unshift(payload); showToast(`Modul "${name}" didaftarkan!`);
+            }
+            showListView();
+        }
+
+        function switchListViewMode(view) {
+            $('moduleGrid').classList.toggle('hidden', view === 'table');
+            $('moduleTable').classList.toggle('hidden', view === 'grid');
+            $('btnGridView').className = view === 'grid' ? "p-2.5 transition-all rounded-lg bg-satu-primary text-white shadow-sm" : "p-2.5 transition-all rounded-lg text-gray-400 hover:text-satu-primary";
+            $('btnTableView').className = view === 'table' ? "p-2.5 transition-all rounded-lg bg-satu-primary text-white shadow-sm" : "p-2.5 transition-all rounded-lg text-gray-400 hover:text-satu-primary";
+            lucide.createIcons();
+        }
+
+        function filterModules() {
+            const query = $('searchInput').value.toLowerCase();
+            document.querySelectorAll('.module-item').forEach(card => card.style.display = card.getAttribute('data-title').toLowerCase().includes(query) ? 'flex' : 'none');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = $('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `${type === 'success' ? 'bg-satu-success' : 'bg-satu-error'} text-white px-6 py-3 rounded-xl shadow-lg flex items-center gap-3 toast min-w-[280px] z-[150]`;
+            toast.innerHTML = `<span class="font-bold text-sm">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        window.onload = () => { renderUI(); lucide.createIcons(); };
+    </script>
+</body>
+</html>

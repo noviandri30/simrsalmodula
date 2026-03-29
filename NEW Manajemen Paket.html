@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SATUMATA - Manajemen Paket Modul</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        satu: {
+                            primary: '#235F94',
+                            dark: '#01315F',
+                            gold: '#CFA766',
+                            surface: '#F3F4F6',
+                            error: '#B00020',
+                            success: '#10B981',
+                            warning: '#F59E0B',
+                            white: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Poppins', 'sans-serif'],
+                        body: ['Roboto', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'card': '0 2px 10px rgba(0, 0, 0, 0.03)',
+                        'hover': '0 10px 30px rgba(35, 95, 148, 0.10)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            overflow: hidden; 
+        }
+
+        /* Sembunyikan scrollbar tetapi pertahankan fungsi scroll */
+        .custom-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .table-row-hover:hover { background-color: #F0F9FF; }
+
+        /* Custom toggle switch */
+        .toggle-checkbox:checked { right: 0; border-color: #235F94; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #235F94; }
+        
+        /* Radio button model harga */
+        input[name="pricing_model"]:checked + label {
+            border-color: #235F94;
+            background-color: #EFF6FF;
+            box-shadow: 0 0 0 2px rgba(35,95,148,0.2);
+        }
+
+        /* Checkbox styling custom SATUMATA */
+        .satu-checkbox:checked {
+            background-color: #235F94;
+            border-color: #235F94;
+        }
+        
+        .satu-checkbox:disabled {
+            background-color: #9CA3AF;
+            border-color: #9CA3AF;
+            cursor: not-allowed;
+        }
+
+        /* Kartu aktif dalam daftar sidebar */
+        .pkg-card.active {
+            border-color: #235F94;
+            background-color: #EFF6FF;
+            box-shadow: 0 4px 15px rgba(35, 95, 148, 0.1);
+        }
+        .pkg-card.active .pkg-title {
+            color: #235F94;
+        }
+    </style>
+</head>
+<body class="bg-satu-surface font-body text-gray-700 flex flex-col">
+
+    <!-- 1. HEADER (Tinggi Tetap) -->
+    <header class="bg-satu-dark text-white shadow-md z-50 shrink-0 h-16 flex items-center px-6 justify-between border-b border-white/10">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center">
+                <i data-lucide="package" class="w-5 h-5 text-satu-gold"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-display font-bold text-lg tracking-wider leading-none text-white">SATUMATA</span>
+                <span class="font-light text-white/70 text-[10px] uppercase tracking-widest leading-none">Ecosystem Control Center</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-full border border-white/10">
+                <i data-lucide="shield-check" class="w-4 h-4 text-satu-gold"></i>
+                <span class="text-xs font-medium">Super Admin Pusat</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-satu-gold border-2 border-white flex items-center justify-center text-satu-dark font-bold text-xs cursor-pointer" onclick="showToast('Profil Admin', 'info')">AD</div>
+        </div>
+    </header>
+
+    <!-- 2. MAIN LAYOUT (Susunan Master-Detail) -->
+    <div class="flex flex-1 overflow-hidden h-full w-full">
+        
+        <!-- SIDEBAR KIRI: DAFTAR PAKET -->
+        <aside class="w-80 bg-white border-r border-gray-200 flex flex-col shrink-0 h-full z-20 shadow-lg">
+            <div class="p-5 border-b border-gray-100 bg-gray-50/50 shrink-0">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="font-display font-bold text-lg text-satu-dark">Daftar Paket</h2>
+                </div>
+                <button onclick="createNewPackage()" class="w-full mb-4 px-3 py-2.5 bg-satu-primary text-white rounded-lg hover:bg-satu-dark transition-colors shadow-sm flex items-center justify-center text-sm font-bold">
+                    <i data-lucide="plus" class="w-4 h-4 mr-2"></i> Tambah Paket Baru
+                </button>
+                <div class="relative">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                    <input type="text" id="search-pkg" onkeyup="filterPackages()" placeholder="Cari paket..." class="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all shadow-sm">
+                </div>
+            </div>
+            
+            <!-- Area daftar kartu paket (Scrollable) -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3" id="package-list-container">
+                <!-- Kartu Paket akan di-generate via JavaScript -->
+            </div>
+        </aside>
+
+        <!-- MAIN KANAN: KONFIGURASI PAKET -->
+        <main class="flex-1 flex flex-col relative bg-gray-50/50 h-full min-w-0 overflow-hidden w-full" id="package-detail-view">
+            
+            <!-- Sticky Header Konfigurasi -->
+            <div class="bg-white border-b border-gray-200 px-8 py-5 flex justify-between items-center shadow-sm z-10 shrink-0">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest" id="header-subtitle">Edit Paket</span>
+                    <h1 class="font-display font-bold text-2xl text-satu-dark mt-1" id="header-title">Premium Enterprise</h1>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="deleteCurrentPackage()" class="px-4 py-2.5 text-sm font-bold text-red-600 bg-red-50 border border-red-100 rounded-xl hover:bg-red-100 transition-colors shadow-sm flex items-center gap-2" id="btn-delete-pkg">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Hapus
+                    </button>
+                    <button onclick="saveCurrentPackage()" class="px-6 py-2.5 text-sm font-bold text-white bg-satu-primary rounded-xl hover:bg-satu-dark transition-colors shadow-md flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i> <span id="btn-save-text">Simpan Paket</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Form Konfigurasi (Scrollable) -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-8">
+                <div class="max-w-6xl mx-auto grid grid-cols-1 xl:grid-cols-3 gap-8 items-start">
+                    
+                    <!-- Kolom Kiri: Form Input -->
+                    <div class="xl:col-span-2 space-y-6" id="package-form-container">
+                        <!-- Mode Indicator Banner -->
+                        <div id="mode-indicator" class="hidden"></div>
+
+                        <form id="package-form" class="space-y-6" onsubmit="event.preventDefault();">
+                            <input type="hidden" id="pkg-id">
+
+                            <!-- Blok 1: Info Dasar & SLA -->
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 class="font-display text-lg font-bold text-gray-800 mb-5 border-b pb-2">1. Identitas & Layanan Paket</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Nama Paket <span class="text-red-500">*</span></label>
+                                        <input type="text" id="package_name" required class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all font-bold text-gray-800" oninput="window.updatePreview()" placeholder="Contoh: Paket Premium">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Deskripsi Singkat (Target Pasar)</label>
+                                        <textarea id="package_desc" rows="2" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all" placeholder="Jelaskan keunggulan paket ini..."></textarea>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Tingkat Dukungan (SLA Support)</label>
+                                        <select id="package_sla" class="w-full p-3 border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all font-medium text-gray-700" onchange="window.updatePreview()">
+                                            <option value="Standar">Standard Support (Email/Tiket 2x24 Jam)</option>
+                                            <option value="Prioritas">Priority Support (Live Chat/WA Hari Kerja)</option>
+                                            <option value="Dedicated">Dedicated 24/7 (Account Manager Khusus)</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Siklus Langganan</label>
+                                        <select id="package_duration" class="w-full p-3 border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all font-medium text-gray-700" onchange="window.updatePreview()">
+                                            <option value="Bulan">Bulanan (Monthly)</option>
+                                            <option value="Tahun">Tahunan (Annually)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Uji Coba Gratis (Free Trial) -->
+                                    <div class="md:col-span-2 p-4 bg-gray-50 border border-gray-200 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-2">
+                                        <div>
+                                            <h4 class="font-bold text-gray-800 text-sm">Sediakan Masa Percobaan (Free Trial)</h4>
+                                            <p class="text-xs text-gray-500 mt-1">Berikan akses gratis sementara untuk akuisisi klinik baru.</p>
+                                        </div>
+                                        <div class="flex items-center gap-4">
+                                            <label class="relative inline-flex items-center cursor-pointer">
+                                                <input type="checkbox" id="package_trial_toggle" class="sr-only peer toggle-checkbox" onchange="document.getElementById('trial_days_wrapper').classList.toggle('hidden', !this.checked); window.updatePreview();">
+                                                <div class="w-10 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all toggle-label"></div>
+                                            </label>
+                                            <div id="trial_days_wrapper" class="hidden flex items-center gap-2">
+                                                <input type="number" id="package_trial_days" value="14" class="w-16 p-2 border border-gray-300 rounded-lg text-center text-sm font-bold outline-none focus:border-satu-primary" oninput="window.updatePreview()">
+                                                <span class="text-xs font-bold text-gray-500">Hari</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- Blok 2: Harga Komersial -->
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 class="font-display text-lg font-bold text-gray-800 mb-5 border-b pb-2">2. Harga & Komersial</h3>
+                                <div class="space-y-5">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">Model Penetapan Harga</label>
+                                        <div class="grid grid-cols-2 gap-4">
+                                            <input type="radio" name="pricing_model" id="model_total" value="total" class="hidden" onchange="handlePricingModelChange(); window.updatePreview();">
+                                            <label for="model_total" class="p-4 border border-gray-200 rounded-xl cursor-pointer text-center transition-all">
+                                                <span class="font-bold text-gray-800 block mb-1">Harga Bundling (Total)</span>
+                                                <span class="text-xs text-gray-500">Satu harga tetap untuk semua fitur.</span>
+                                            </label>
+                                            
+                                            <input type="radio" name="pricing_model" id="model_per_module" value="per_module" class="hidden" onchange="handlePricingModelChange(); window.updatePreview();">
+                                            <label for="model_per_module" class="p-4 border border-gray-200 rounded-xl cursor-pointer text-center transition-all">
+                                                <span class="font-bold text-gray-800 block mb-1">Harga Per Modul</span>
+                                                <span class="text-xs text-gray-500">Harga diakumulasi dari fitur yang dipilih.</span>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                        <div id="total-price-section">
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Harga Dasar Paket <span class="text-red-500">*</span></label>
+                                            <div class="flex items-center shadow-sm rounded-xl">
+                                                <span class="bg-gray-100 border border-r-0 border-gray-300 rounded-l-xl px-4 py-3 text-sm font-bold text-gray-500">Rp</span>
+                                                <input type="number" id="package_price" placeholder="0" class="w-full p-3 border border-gray-300 rounded-r-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all font-bold text-gray-800" oninput="window.updatePreview()">
+                                            </div>
+                                        </div>
+
+                                        <!-- Biaya Setup -->
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Biaya Implementasi (Setup Fee)</label>
+                                            <div class="flex items-center shadow-sm rounded-xl">
+                                                <span class="bg-gray-100 border border-r-0 border-gray-300 rounded-l-xl px-4 py-3 text-sm font-bold text-gray-500">Rp</span>
+                                                <input type="number" id="package_setup_fee" placeholder="0" class="w-full p-3 border border-gray-300 rounded-r-xl focus:ring-2 focus:ring-satu-primary/20 focus:border-satu-primary outline-none transition-all font-bold text-gray-800" oninput="window.updatePreview()">
+                                            </div>
+                                            <p class="text-[10px] text-gray-400 mt-1">Ditagihkan sekali di awal (One-time fee).</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-5 p-4 bg-orange-50 border border-orange-100 rounded-xl">
+                                        <div>
+                                            <label class="block text-xs font-bold text-orange-800 uppercase tracking-wide mb-2">Tipe Diskon Promosi</label>
+                                            <select id="discount_type" class="w-full p-3 border border-orange-200 rounded-xl bg-white focus:ring-2 focus:ring-orange-200 outline-none transition-all" onchange="toggleDiscountInput(); window.updatePreview();">
+                                                <option value="none">Tidak Ada Diskon</option>
+                                                <option value="percent">Persen (%)</option>
+                                                <option value="flat">Potongan Harga (Rp)</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-bold text-orange-800 uppercase tracking-wide mb-2">Jumlah Diskon</label>
+                                            <input type="number" id="package_discount" placeholder="0" class="w-full p-3 border border-orange-200 rounded-xl focus:ring-2 focus:ring-orange-200 outline-none transition-all bg-white" disabled oninput="window.updatePreview()">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Blok 3: Kuota & Overage -->
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 class="font-display text-lg font-bold text-gray-800 mb-5 border-b pb-2">3. Batas Kuota & Biaya Ekstra (Overage)</h3>
+                                <div class="bg-blue-50/50 p-4 border border-blue-100 rounded-xl mb-6 text-sm text-blue-800 flex gap-2">
+                                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                                    <p>Tentukan batas penggunaan fasilitas. Jika melebihi batas, sistem tidak akan diblokir melainkan akan dikenakan <b>Biaya Ekstra (Overage)</b> pada tagihan bulan berikutnya.</p>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="border border-gray-200 p-4 rounded-xl space-y-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2"><i data-lucide="users" class="w-3 h-3 inline mr-1"></i> Maks. Akun Pegawai</label>
+                                            <input type="number" id="limit_user" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-satu-primary outline-none text-sm" placeholder="Contoh: 10">
+                                        </div>
+                                        <div class="pt-4 border-t border-gray-100">
+                                            <label class="block text-[10px] font-bold text-orange-600 uppercase tracking-wide mb-2">Biaya Ekstra per User</label>
+                                            <div class="flex items-center">
+                                                <span class="bg-gray-100 border border-r-0 border-gray-300 rounded-l-lg px-3 py-2 text-xs font-bold text-gray-500">Rp</span>
+                                                <input type="number" id="overage_user" class="w-full p-2 border border-gray-300 rounded-r-lg focus:ring-2 focus:ring-satu-primary outline-none text-sm font-bold text-gray-700" placeholder="Contoh: 50000">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="border border-gray-200 p-4 rounded-xl space-y-4">
+                                        <div>
+                                            <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2"><i data-lucide="network" class="w-3 h-3 inline mr-1"></i> Batas Hit API (SatuSehat)</label>
+                                            <div class="flex">
+                                                <input type="number" id="limit_api" class="w-full p-2 border border-r-0 border-gray-300 rounded-l-lg focus:ring-2 focus:ring-satu-primary outline-none text-sm" placeholder="Contoh: 10000">
+                                                <span class="bg-gray-100 border border-gray-300 rounded-r-lg px-3 py-2 text-xs text-gray-500">Hit/Bln</span>
+                                            </div>
+                                        </div>
+                                        <div class="pt-4 border-t border-gray-100">
+                                            <label class="block text-[10px] font-bold text-orange-600 uppercase tracking-wide mb-2">Biaya Ekstra per 1.000 Hit</label>
+                                            <div class="flex items-center">
+                                                <span class="bg-gray-100 border border-r-0 border-gray-300 rounded-l-lg px-3 py-2 text-xs font-bold text-gray-500">Rp</span>
+                                                <input type="number" id="overage_api" class="w-full p-2 border border-gray-300 rounded-r-lg focus:ring-2 focus:ring-satu-primary outline-none text-sm font-bold text-gray-700" placeholder="Contoh: 20000">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="md:col-span-2">
+                                        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2"><i data-lucide="git-branch" class="w-3 h-3 inline mr-1"></i> Maks. Fasilitas Cabang</label>
+                                        <div class="flex items-center w-1/2">
+                                            <input type="number" id="limit_branch" class="w-full bg-white border border-r-0 border-gray-300 rounded-l-xl px-4 py-2.5 text-sm focus:outline-none focus:border-satu-primary font-bold" placeholder="0 = Khusus Pusat">
+                                            <span class="bg-gray-100 border border-l-0 border-gray-300 rounded-r-xl px-4 py-2.5 text-sm text-gray-500">Cabang</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Blok 4: Modul & Kapabilitas (Pop Up Mode) -->
+                        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between mb-5 border-b pb-3 gap-4">
+                                <div>
+                                    <h3 class="font-display text-lg font-bold text-gray-800">4. Aktivasi Modul & Kapabilitas</h3>
+                                    <p class="text-xs text-gray-500 mt-1">Daftar modul yang diaktifkan untuk paket ini. Modul wajib tidak bisa dihapus.</p>
+                                </div>
+                                <button type="button" onclick="openModuleSelectionModal()" class="px-5 py-2.5 bg-blue-50 text-satu-primary border border-blue-200 rounded-xl text-sm font-bold hover:bg-blue-100 transition-colors flex items-center gap-2 shrink-0">
+                                    <i data-lucide="layers" class="w-4 h-4"></i> Pilih Modul
+                                </button>
+                            </div>
+                            
+                            <!-- Area Grid untuk Modul Aktif -->
+                            <div id="active-module-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Kartu Modul Aktif akan di-generate via JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kolom Kanan: Pratinjau Sticky (Live Preview) -->
+                    <div class="xl:col-span-1">
+                        <div class="sticky top-8 space-y-6">
+                            
+                            <!-- Status Paket -->
+                            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                                <h3 class="font-bold text-gray-800 mb-1">Status Visibilitas Paket</h3>
+                                <p class="text-[10px] text-gray-500 mb-4">Atur apakah paket ini dapat dibeli oleh klinik baru.</p>
+                                
+                                <select id="package_status" class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-satu-primary/20 outline-none text-sm font-bold text-gray-700" onchange="window.updatePreview()">
+                                    <option value="active">Aktif (Tersedia untuk Publik)</option>
+                                    <option value="draft">Draft (Disembunyikan)</option>
+                                    <option value="legacy">Legacy / Arsip (Hanya Klien Lama)</option>
+                                </select>
+                            </div>
+
+                            <!-- Kartu Pratinjau (Live Preview) -->
+                            <div class="bg-white rounded-2xl shadow-lg border border-satu-primary/20 overflow-hidden relative">
+                                <div class="bg-satu-primary text-white text-center py-4 relative" id="preview-header">
+                                    <p class="text-[10px] font-bold uppercase tracking-widest text-satu-gold mb-1" id="preview-badge-status">Pratinjau Paket</p>
+                                    <h3 id="preview-name" class="font-display font-bold text-2xl truncate px-4">Nama Paket</h3>
+                                </div>
+                                
+                                <div class="p-6 text-center border-b border-gray-100 bg-[#fafafa]">
+                                    <p id="original-price" class="text-sm text-gray-400 line-through mb-1 hidden">Rp 0</p>
+                                    <div class="flex items-end justify-center gap-1">
+                                        <h2 id="preview-price" class="font-display font-bold text-3xl text-gray-900 tracking-tight">Rp 0</h2>
+                                    </div>
+                                    <p id="preview-duration" class="text-xs text-gray-500 mt-1">/ Bulan</p>
+                                    
+                                    <!-- Info Komersial -->
+                                    <div id="preview-commercial-info" class="mt-4 flex flex-col gap-2 items-center">
+                                        <!-- Di-generate via JS -->
+                                    </div>
+                                </div>
+                                
+                                <div class="p-6 bg-white max-h-[400px] overflow-y-auto custom-scroll">
+                                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 border-b border-gray-100 pb-2 flex justify-between">
+                                        <span>Dukungan / SLA</span>
+                                        <span id="preview-sla" class="text-satu-primary font-bold">Standard</span>
+                                    </h4>
+                                    
+                                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 mt-4">Akses Modul:</h4>
+                                    <div id="preview-modules" class="space-y-4">
+                                        <!-- Pratinjau Modul -->
+                                        <p class="text-sm text-gray-400 text-center italic">Pilih modul di sebelah kiri.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODALS                                                    -->
+    <!-- ========================================================= -->
+
+    <!-- MODAL: PEMILIHAN MODUL (POP UP) -->
+    <div id="module-selection-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <!-- Header -->
+            <div class="px-6 py-5 border-b bg-gray-50 flex flex-col md:flex-row md:justify-between md:items-center shrink-0 gap-4">
+                <div>
+                    <h3 class="text-lg font-display font-bold text-satu-dark">Pilih Modul Aktif</h3>
+                    <p class="text-xs text-gray-500 mt-1">Pilih modul yang akan dimasukkan ke dalam penawaran paket ini.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="relative w-full md:w-64">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"></i>
+                        <input type="text" id="search-modal-mod" onkeyup="filterModalModules()" placeholder="Cari nama modul..." class="w-full bg-white border border-gray-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-satu-primary focus:ring-1 focus:ring-satu-primary transition-all">
+                    </div>
+                    <button onclick="closeModuleSelectionModal()" class="p-2 rounded-full hover:bg-gray-200 transition-colors shrink-0"><i data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+                </div>
+            </div>
+
+            <!-- Body (GRID LAYOUT) -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-6 bg-gray-50/50">
+                <div id="module-selection-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Grid Cards will be injected here via JS -->
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-4 border-t bg-gray-50 flex justify-between items-center shrink-0">
+                <span class="text-xs font-bold text-gray-500" id="modal-selected-count">0 Modul Dipilih</span>
+                <div class="flex gap-3">
+                    <button onclick="closeModuleSelectionModal()" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors">Batal</button>
+                    <button onclick="saveModuleSelection()" class="px-6 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark transition-colors flex items-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i> Terapkan Modul
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: KONFIGURASI KAPABILITAS MODUL -->
+    <div id="config-modul-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <!-- Header Modal -->
+            <div class="px-6 py-5 border-b bg-gray-50 flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="text-lg font-display font-bold text-satu-dark">Konfigurasi Kapabilitas</h3>
+                    <p class="text-xs text-gray-500 mt-1">Atur akses spesifik untuk modul: <span id="configModulName" class="font-bold text-gray-800"></span></p>
+                </div>
+                <button onclick="closeConfigModal()" class="p-2 rounded-full hover:bg-gray-200 transition-colors"><i data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+            </div>
+
+            <!-- Isi Modal -->
+            <div class="flex-1 overflow-y-auto custom-scroll p-6 bg-white space-y-3" id="config-capabilities-container">
+                <!-- Kapabilitas akan di-generate di sini via JS -->
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-4 border-t bg-gray-50 flex justify-end gap-3 shrink-0">
+                <button onclick="closeConfigModal()" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-100 transition-colors">Tutup</button>
+                <button onclick="saveConfigModul()" class="px-6 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark transition-colors flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i> Simpan Kapabilitas
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Konfirmasi -->
+    <div id="confirmation-modal" class="modal-overlay hidden fixed inset-0 bg-satu-dark/80 backdrop-blur-sm flex items-center justify-center z-[60] p-4">
+        <div class="modal-content bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden p-6 text-center" onclick="event.stopPropagation()">
+            <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-satu-primary">
+                <i data-lucide="save" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-display font-bold text-gray-900 mb-2">Simpan Perubahan?</h3>
+            <p class="text-sm text-gray-500 mb-6">Paket ini akan langsung tersedia bagi pendaftar faskes baru jika statusnya diaktifkan.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="closeModal('confirmation-modal')" class="w-full px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl text-sm font-bold hover:bg-gray-50 transition-colors">Batal</button>
+                <button onclick="executeSavePackage()" class="w-full px-5 py-2.5 bg-satu-primary text-white rounded-xl text-sm font-bold shadow-md hover:bg-satu-dark transition-colors">Ya, Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFIKASI TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 transform transition-all duration-300 translate-y-24 opacity-0 z-[70] flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl bg-satu-dark text-white border-l-4 border-satu-success max-w-sm">
+        <i data-lucide="check-circle" class="text-satu-success w-5 h-5 shrink-0" id="toast-icon"></i>
+        <div id="toast-text" class="text-sm font-bold">Operasi Berhasil</div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // --- DATA STATE PAKET ---
+        // Mocking database
+        let packagesData = [
+            {
+                id: 1,
+                name: "Starter Clinic",
+                desc: "Cocok untuk klinik pratama & praktik mandiri.",
+                status: "active",
+                price: 500000,
+                model: "total",
+                isPopular: false,
+                duration: "Bulan",
+                sla: "Standar",
+                limits: { users: 5, branches: 0, api: 1000 },
+                modulesState: {} // Akan diisi saat render
+            },
+            {
+                id: 2,
+                name: "Pro Hospital",
+                desc: "Pilihan terbaik untuk Rumah Sakit Khusus.",
+                status: "active",
+                price: 2500000,
+                model: "total",
+                isPopular: true,
+                duration: "Bulan",
+                sla: "Prioritas",
+                limits: { users: 25, branches: 3, api: 50000 },
+                modulesState: {}
+            },
+            {
+                id: 3,
+                name: "Legacy V1",
+                desc: "Paket lama, jangan dijual lagi ke klien baru.",
+                status: "legacy",
+                price: 150000,
+                model: "total",
+                isPopular: false,
+                duration: "Bulan",
+                sla: "Standar",
+                limits: { users: 3, branches: 0, api: 500 },
+                modulesState: {}
+            }
+        ];
+
+        // Template Master Data Modul & Kapabilitas (Dengan Atribut isActive)
+        const masterModulesData = [
+            { 
+                id: 'mod_pendaftaran',
+                icon: 'monitor-play', 
+                name: 'Manajemen Pendaftaran & Antrean', 
+                desc: 'Kelola alur antrean pasien & display TV.', 
+                mandatory: true,
+                isActive: true, 
+                capabilities: [
+                    { id: 'cap_pend_1', name: 'Pendaftaran Pasien Baru & Lama', checked: true, price: 0 },
+                    { id: 'cap_pend_2', name: 'Antrean Pemeriksaan (Panggil & Lewati)', checked: true, price: 0 },
+                    { id: 'cap_pend_3', name: 'Display TV Antrean', checked: true, price: 0 }
+                ] 
+            },
+            { 
+                id: 'mod_emr',
+                icon: 'file-text', 
+                name: 'Rekam Medis Elektronik (EMR)', 
+                desc: 'Pencatatan medis, SOAP, & riwayat pasien.',
+                mandatory: true, 
+                isActive: true,
+                capabilities: [
+                    { id: 'cap_emr_1', name: 'Asesmen Awal Perawat', checked: true, price: 0 },
+                    { id: 'cap_emr_2', name: 'Pemeriksaan Visus Dasar', checked: true, price: 0 },
+                    { id: 'cap_emr_3', name: 'Pemeriksaan Dokter (Slit Lamp, Fundus)', checked: true, price: 0 },
+                    { id: 'cap_emr_4', name: 'Upload Hasil Penunjang Medis', checked: true, price: 0 }
+                ] 
+            },
+            { 
+                id: 'mod_billing',
+                icon: 'receipt', 
+                name: 'Kasir & Pembayaran', 
+                desc: 'Manajemen tagihan dan transaksi keuangan.', 
+                mandatory: false,
+                isActive: false,
+                capabilities: [
+                    { id: 'cap_bil_1', name: 'Pembuatan Tagihan Otomatis', checked: false, price: 0 },
+                    { id: 'cap_bil_2', name: 'Integrasi Pembayaran QRIS/Transfer', checked: false, price: 0 },
+                    { id: 'cap_bil_3', name: 'Cetak & Unduh Kuitansi PDF', checked: false, price: 0 }
+                ] 
+            },
+            { 
+                id: 'mod_farmasi',
+                icon: 'pill', 
+                name: 'Inventori & Farmasi', 
+                desc: 'Pengelolaan stok obat dan alat kesehatan.', 
+                mandatory: false,
+                isActive: false,
+                capabilities: [
+                    { id: 'cap_far_1', name: 'Manajemen Master & Stok Obat', checked: false, price: 0 },
+                    { id: 'cap_far_2', name: 'Resep Elektronik (e-Prescription)', checked: false, price: 0 },
+                    { id: 'cap_far_3', name: 'Notifikasi Obat Kedaluwarsa', checked: false, price: 0 }
+                ] 
+            },
+            { 
+                id: 'mod_bridging',
+                icon: 'network', 
+                name: 'Integrasi & Bridging', 
+                desc: 'Konektivitas dengan sistem eksternal.', 
+                mandatory: false,
+                isActive: false,
+                capabilities: [
+                    { id: 'cap_brg_1', name: 'Integrasi Kemenkes SATUSEHAT', checked: false, price: 0 },
+                    { id: 'cap_brg_2', name: 'Bridging BPJS V-Claim (SEP)', checked: false, price: 0 },
+                    { id: 'cap_brg_3', name: 'Integrasi Alat Medis (DICOM)', checked: false, price: 0 }
+                ] 
+            }
+        ];
+
+        // Deep copy of master modules untuk form yang sedang diedit
+        let currentModulesData = JSON.parse(JSON.stringify(masterModulesData));
+        let currentActiveModuleIndex = null; 
+        let activePackageId = null;
+
+        // --- CORE UTILS ---
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.classList.add('overflow-hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.body.classList.remove('overflow-hidden'); }
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-text').innerText = msg;
+            
+            t.classList.remove('border-satu-success', 'border-satu-error', 'border-satu-warning');
+            
+            if(type === 'success') { 
+                icon.setAttribute('data-lucide', 'check-circle');
+                t.classList.add('border-satu-success'); 
+                icon.classList.replace('text-satu-error', 'text-satu-success'); 
+                icon.classList.replace('text-satu-warning', 'text-satu-success'); 
+            } else if(type === 'info') { 
+                icon.setAttribute('data-lucide', 'info');
+                t.classList.add('border-satu-warning'); 
+                icon.classList.replace('text-satu-success', 'text-satu-warning'); 
+                icon.classList.replace('text-satu-error', 'text-satu-warning'); 
+            } else { 
+                icon.setAttribute('data-lucide', 'x-circle');
+                t.classList.add('border-satu-error'); 
+                icon.classList.replace('text-satu-success', 'text-satu-error'); 
+                icon.classList.replace('text-satu-warning', 'text-satu-error'); 
+            }
+            
+            lucide.createIcons();
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // --- MASTER-DETAIL VIEW LOGIC ---
+        
+        function renderSidebarList(searchTerm = '') {
+            const container = document.getElementById('package-list-container');
+            container.innerHTML = '';
+
+            const filtered = packagesData.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+            if(filtered.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 text-center mt-4">Tidak ada paket ditemukan.</p>`;
+                return;
+            }
+
+            filtered.forEach(pkg => {
+                const isActive = activePackageId === pkg.id;
+                
+                let statusBadge = '';
+                if(pkg.status === 'active') statusBadge = `<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded font-bold">Aktif</span>`;
+                else if (pkg.status === 'draft') statusBadge = `<span class="text-[10px] bg-orange-100 text-orange-700 px-2 py-0.5 rounded font-bold">Draft</span>`;
+                else statusBadge = `<span class="text-[10px] bg-gray-200 text-gray-600 px-2 py-0.5 rounded font-bold">Legacy</span>`;
+
+                const html = `
+                    <div class="pkg-card p-4 border border-gray-200 rounded-xl cursor-pointer hover:border-satu-primary transition-all ${isActive ? 'active' : ''}" onclick="selectPackage(${pkg.id})">
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-sm text-gray-800 pkg-title truncate pr-2">${pkg.name} ${pkg.isPopular ? '⭐' : ''}</h3>
+                            ${statusBadge}
+                        </div>
+                        <p class="text-xs text-gray-500 font-bold">Rp ${pkg.price.toLocaleString('id-ID')} <span class="font-normal text-gray-400">/ ${pkg.duration}</span></p>
+                    </div>
+                `;
+                container.innerHTML += html;
+            });
+        }
+
+        window.filterPackages = function() {
+            const term = document.getElementById('search-pkg').value;
+            renderSidebarList(term);
+        }
+
+        window.createNewPackage = function() {
+            activePackageId = null;
+            renderSidebarList(); // Hapus highlight aktif
+            
+            document.getElementById('header-subtitle').innerText = "Membuat Paket Baru";
+            document.getElementById('header-title').innerText = "Paket Belum Dinamai";
+            document.getElementById('btn-delete-pkg').classList.add('hidden');
+
+            const indicator = document.getElementById('mode-indicator');
+            indicator.className = "mb-2 p-4 rounded-xl border border-blue-200 bg-blue-50 text-blue-800 flex items-center gap-3";
+            indicator.innerHTML = `<i data-lucide="sparkles" class="w-5 h-5 text-blue-600 shrink-0"></i> <div><p class="font-bold text-sm">Mode Pembuatan Paket Baru</p><p class="text-xs mt-0.5">Silakan isi formulir di bawah ini untuk merancang paket layanan baru.</p></div>`;
+            indicator.classList.remove('hidden');
+            document.getElementById('btn-save-text').innerText = "Buat Paket Baru";
+            lucide.createIcons();
+
+            // Reset Form
+            document.getElementById('package-form').reset();
+            document.getElementById('model_total').checked = true;
+            document.getElementById('package_status').value = 'draft';
+            document.getElementById('package_trial_toggle').checked = false;
+            document.getElementById('trial_days_wrapper').classList.add('hidden');
+            
+            // Reset Modules to Master Default
+            currentModulesData = JSON.parse(JSON.stringify(masterModulesData));
+            
+            // Re-render Form
+            renderActiveModulesGrid();
+            handlePricingModelChange();
+            toggleDiscountInput();
+            window.updatePreview();
+        }
+
+        window.selectPackage = function(id) {
+            activePackageId = id;
+            const pkg = packagesData.find(p => p.id === id);
+            if(!pkg) return;
+
+            renderSidebarList(document.getElementById('search-pkg').value); // Update highlight
+            
+            document.getElementById('header-subtitle').innerText = "Mengedit Paket";
+            document.getElementById('header-title').innerText = pkg.name;
+            document.getElementById('btn-delete-pkg').classList.remove('hidden');
+
+            const indicator = document.getElementById('mode-indicator');
+            indicator.className = "mb-2 p-4 rounded-xl border border-orange-200 bg-orange-50 text-orange-800 flex items-center gap-3";
+            indicator.innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-orange-600 shrink-0"></i> <div><p class="font-bold text-sm">Mode Edit Paket</p><p class="text-xs mt-0.5">Anda sedang mengubah konfigurasi paket yang sudah ada.</p></div>`;
+            indicator.classList.remove('hidden');
+            document.getElementById('btn-save-text').innerText = "Simpan Perubahan";
+            lucide.createIcons();
+
+            // Populate Form
+            document.getElementById('pkg-id').value = pkg.id;
+            document.getElementById('package_name').value = pkg.name;
+            document.getElementById('package_desc').value = pkg.desc;
+            document.getElementById('package_duration').value = pkg.duration;
+            document.getElementById('package_sla').value = pkg.sla;
+            document.getElementById('package_status').value = pkg.status;
+            
+            if(pkg.model === 'total') {
+                document.getElementById('model_total').checked = true;
+            } else {
+                document.getElementById('model_per_module').checked = true;
+            }
+            document.getElementById('package_price').value = pkg.price;
+            document.getElementById('package_setup_fee').value = pkg.setup_fee || 0; // if it exists
+            
+            document.getElementById('limit_user').value = pkg.limits.users;
+            document.getElementById('limit_api').value = pkg.limits.api;
+            document.getElementById('limit_branch').value = pkg.limits.branches;
+
+            // Load saved module state if exists, otherwise load master default
+            if(pkg.modulesState && Object.keys(pkg.modulesState).length > 0) {
+                currentModulesData = JSON.parse(JSON.stringify(pkg.modulesState));
+            } else {
+                currentModulesData = JSON.parse(JSON.stringify(masterModulesData));
+            }
+
+            renderActiveModulesGrid();
+            handlePricingModelChange();
+            toggleDiscountInput();
+            window.updatePreview();
+        }
+
+        window.toggleEntireModule = function(toggleEl) {
+            const index = toggleEl.getAttribute('data-module-index');
+            const isChecked = toggleEl.checked;
+            
+            if(!currentModulesData[index].mandatory) {
+                currentModulesData[index].capabilities.forEach(cap => {
+                    cap.checked = isChecked;
+                });
+            }
+            
+            renderModulesGrid(); 
+            window.updatePreview(); 
+        };
+
+        // --- RENDER MODUL AKTIF DI GRID UTAMA ---
+        function renderActiveModulesGrid() {
+            const container = document.getElementById('active-module-container');
+            // Ambil modul yang berstatus aktif (isActive = true)
+            // Kita simpan originalIndex agar fungsi konfigurasi modal tepat sasaran
+            const activeModules = currentModulesData.map((m, i) => ({...m, originalIndex: i})).filter(m => m.isActive);
+
+            if(activeModules.length === 0) {
+                container.innerHTML = `<div class="col-span-1 md:col-span-2 text-center py-10 bg-gray-50 rounded-xl border border-dashed border-gray-300"><p class="text-sm text-gray-500">Belum ada modul yang dipilih. Klik tombol <b>Pilih Modul</b> di atas.</p></div>`;
+                return;
+            }
+
+            container.innerHTML = activeModules.map(module => {
+                const activeCapsCount = module.capabilities.filter(c => c.checked).length;
+                const lockBadge = module.mandatory 
+                    ? `<span class="bg-red-50 text-red-600 text-[10px] font-bold px-2 py-1 rounded border border-red-200 uppercase tracking-widest"><i data-lucide="lock" class="w-3 h-3 inline mr-1 mb-0.5"></i>Wajib</span>` 
+                    : '';
+
+                return `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-satu-primary/50 bg-blue-50/10 flex flex-col hover:shadow-md transition-all relative group">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-lg bg-satu-primary text-white flex items-center justify-center transition-colors shrink-0">
+                                    <i data-lucide="${module.icon}" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800 text-sm leading-tight">${module.name}</h4>
+                                </div>
+                            </div>
+                            ${lockBadge}
+                        </div>
+                        <p class="text-[11px] text-gray-500 mb-4 flex-1">${module.desc}</p>
+                        <div class="border-t border-gray-100 pt-3 flex justify-between items-center">
+                            <span class="text-[10px] text-gray-500 font-bold bg-white border border-gray-200 px-2 py-0.5 rounded shadow-sm">${activeCapsCount}/${module.capabilities.length} Kapabilitas</span>
+                            <button type="button" onclick="openConfigModal(${module.originalIndex})" class="text-[11px] font-bold text-satu-primary hover:text-satu-dark flex items-center gap-1 transition-colors">
+                                <i data-lucide="settings-2" class="w-3 h-3"></i> Konfigurasi
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            lucide.createIcons();
+        }
+
+        // --- LOGIKA MODAL PEMILIHAN MODUL (POP UP - GRID & SEARCH) ---
+        window.openModuleSelectionModal = function(searchTerm = '') {
+            const container = document.getElementById('module-selection-list');
+            container.innerHTML = '';
+            
+            let selectedCount = 0;
+
+            currentModulesData.forEach((mod, i) => {
+                if(mod.name.toLowerCase().includes(searchTerm.toLowerCase()) || mod.desc.toLowerCase().includes(searchTerm.toLowerCase())) {
+                    
+                    const isChecked = mod.mandatory ? true : mod.isActive;
+                    const disabledHTML = mod.mandatory ? 'disabled checked' : (isChecked ? 'checked' : '');
+                    const lockIcon = mod.mandatory ? `<span class="bg-red-50 text-red-600 px-2 py-0.5 rounded text-[10px] uppercase font-bold border border-red-100 flex items-center ml-auto"><i data-lucide="lock" class="w-3 h-3 mr-1"></i> Wajib</span>` : '';
+                    
+                    if(isChecked) selectedCount++;
+
+                    const html = `
+                        <label class="relative flex flex-col p-4 bg-white border ${isChecked ? 'border-satu-primary ring-1 ring-satu-primary/50' : 'border-gray-200'} rounded-2xl cursor-pointer hover:border-satu-primary hover:shadow-md transition-all h-full group">
+                            <div class="flex justify-between items-start mb-3">
+                                <div class="w-12 h-12 rounded-xl ${isChecked ? 'bg-satu-primary text-white' : 'bg-blue-50 text-satu-primary group-hover:bg-satu-primary group-hover:text-white'} flex items-center justify-center transition-colors">
+                                    <i data-lucide="${mod.icon}" class="w-6 h-6"></i>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    ${lockIcon}
+                                    <input type="checkbox" id="mod_select_${i}" data-index="${i}" class="satu-checkbox w-5 h-5 text-satu-primary rounded focus:ring-satu-primary border-gray-300 transition-all modal-module-checkbox" ${disabledHTML} onchange="updateModalCardStyle(this)">
+                                </div>
+                            </div>
+                            <h4 class="text-sm font-bold text-gray-800 leading-tight mb-1">${mod.name}</h4>
+                            <p class="text-xs text-gray-500 flex-1">${mod.desc}</p>
+                            <div class="mt-3 pt-3 border-t border-gray-100 text-[10px] text-gray-400 font-bold">
+                                ${mod.capabilities.length} Kapabilitas Tersedia
+                            </div>
+                        </label>
+                    `;
+                    container.innerHTML += html;
+                }
+            });
+            
+            document.getElementById('modal-selected-count').innerText = `${selectedCount} Modul Dipilih`;
+            openModal('module-selection-modal');
+            lucide.createIcons();
+        }
+
+        window.filterModalModules = function() {
+            const term = document.getElementById('search-modal-mod').value;
+            openModuleSelectionModal(term);
+        }
+
+        window.updateModalCardStyle = function(checkbox) {
+            const label = checkbox.closest('label');
+            const iconDiv = label.querySelector('.w-12');
+            
+            if(checkbox.checked) {
+                label.classList.add('border-satu-primary', 'ring-1', 'ring-satu-primary/50');
+                label.classList.remove('border-gray-200');
+                iconDiv.classList.add('bg-satu-primary', 'text-white');
+                iconDiv.classList.remove('bg-blue-50', 'text-satu-primary', 'group-hover:bg-satu-primary', 'group-hover:text-white');
+            } else {
+                label.classList.remove('border-satu-primary', 'ring-1', 'ring-satu-primary/50');
+                label.classList.add('border-gray-200');
+                iconDiv.classList.remove('bg-satu-primary', 'text-white');
+                iconDiv.classList.add('bg-blue-50', 'text-satu-primary', 'group-hover:bg-satu-primary', 'group-hover:text-white');
+            }
+
+            // Update Count dynamically
+            let count = 0;
+            document.querySelectorAll('.modal-module-checkbox:checked').forEach(() => count++);
+            document.getElementById('modal-selected-count').innerText = `${count} Modul Dipilih`;
+        }
+
+        window.closeModuleSelectionModal = function() {
+            closeModal('module-selection-modal');
+            document.getElementById('search-modal-mod').value = ''; // reset search
+        }
+
+        window.saveModuleSelection = function() {
+            // Read state from current rendered checkboxes in modal
+            const checkboxes = document.querySelectorAll('.modal-module-checkbox');
+            checkboxes.forEach(chk => {
+                const i = chk.getAttribute('data-index');
+                const mod = currentModulesData[i];
+                
+                if(mod.mandatory) return; // Modul wajib tidak bisa diubah statusnya
+                
+                const wasActive = mod.isActive;
+                mod.isActive = chk.checked;
+                
+                // Jika modul baru saja dinyalakan, centang semua kapabilitas secara default
+                if(!wasActive && mod.isActive) {
+                    mod.capabilities.forEach(c => c.checked = true);
+                }
+                // Jika dimatikan, hapus centang semua
+                if(wasActive && !mod.isActive) {
+                    mod.capabilities.forEach(c => c.checked = false);
+                }
+            });
+            
+            closeModuleSelectionModal();
+            renderActiveModulesGrid();
+            window.updatePreview();
+        }
+
+        // --- KONFIGURASI MODAL KAPABILITAS ---
+        window.openConfigModal = function(moduleIndex) {
+            currentActiveModuleIndex = moduleIndex;
+            const module = currentModulesData[moduleIndex];
+            const isPricingModule = document.getElementById('model_per_module').checked;
+            
+            document.getElementById('configModulName').innerText = module.name;
+            const container = document.getElementById('config-capabilities-container');
+            
+            container.innerHTML = module.capabilities.map((cap, capIndex) => {
+                const disabledHTML = module.mandatory ? `disabled="disabled"` : ``;
+                
+                return `
+                <div class="flex items-center justify-between p-3 border ${cap.checked ? 'border-satu-primary/30 bg-blue-50/30' : 'border-gray-200'} rounded-xl transition-colors">
+                    <label class="flex items-center gap-3 cursor-pointer flex-grow">
+                        <input type="checkbox" id="modal_cap_${capIndex}" class="satu-checkbox w-4 h-4 text-satu-primary rounded focus:ring-satu-primary border-gray-300 transition-all" ${cap.checked ? 'checked' : ''} ${disabledHTML}>
+                        <div>
+                            <h4 class="text-sm font-bold text-gray-800">${cap.name}</h4>
+                        </div>
+                    </label>
+                    <div class="relative ${isPricingModule ? 'block' : 'hidden'} ml-4">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400 text-xs font-bold">Rp</span>
+                        <input type="number" id="modal_price_${capIndex}" placeholder="0" value="${cap.price || ''}" class="w-28 p-2 pl-8 text-xs border border-gray-200 rounded-lg outline-none focus:border-satu-primary transition-colors text-right font-bold text-gray-700">
+                    </div>
+                </div>
+            `}).join('');
+
+            openModal('config-modul-modal');
+        };
+
+        window.closeConfigModal = function() {
+            closeModal('config-modul-modal');
+            currentActiveModuleIndex = null;
+        };
+
+        window.saveConfigModul = function() {
+            if(currentActiveModuleIndex !== null) {
+                const module = currentModulesData[currentActiveModuleIndex];
+                
+                module.capabilities.forEach((cap, capIndex) => {
+                    const chk = document.getElementById(`modal_cap_${capIndex}`);
+                    const priceInput = document.getElementById(`modal_price_${capIndex}`);
+                    
+                    cap.checked = module.mandatory ? true : chk.checked;
+                    
+                    if(priceInput) {
+                        cap.price = parseFloat(priceInput.value) || 0;
+                    }
+                });
+                
+                renderActiveModulesGrid(); 
+                window.updatePreview(); 
+                showToast(`Konfigurasi ${module.name} disimpan`, 'success');
+                closeConfigModal();
+            }
+        };
+
+        // --- PRICING LOGIC ---
+        function handlePricingModelChange() {
+            const isTotal = document.getElementById('model_total').checked;
+            const totalPriceSection = document.getElementById('total-price-section');
+            
+            if (isTotal) {
+                totalPriceSection.classList.remove('hidden');
+            } else {
+                totalPriceSection.classList.add('hidden');
+            }
+        }
+
+        function toggleDiscountInput() {
+            const discType = document.getElementById('discount_type').value;
+            const discInput = document.getElementById('package_discount');
+            if(discType === 'none') {
+                discInput.disabled = true;
+                discInput.value = '';
+            } else {
+                discInput.disabled = false;
+            }
+        }
+
+        // LIVE PREVIEW DI PANEL KANAN
+        window.updatePreview = function() {
+            const nameInput = document.getElementById('package_name').value;
+            document.getElementById('preview-name').textContent = nameInput || 'Nama Paket';
+            
+            // Only sync header title if not empty to prevent layout jump
+            if(nameInput) {
+                document.getElementById('header-title').textContent = nameInput;
+            }
+            
+            const slaVal = document.getElementById('package_sla').value;
+            document.getElementById('preview-sla').textContent = slaVal;
+
+            const statVal = document.getElementById('package_status').value;
+            const headerPreview = document.getElementById('preview-header');
+            const badgePreview = document.getElementById('preview-badge-status');
+            
+            if(statVal === 'legacy') {
+                headerPreview.className = "bg-gray-600 text-white text-center py-4 relative";
+                badgePreview.className = "text-[10px] font-bold uppercase tracking-widest text-gray-300 mb-1";
+                badgePreview.textContent = "Legacy (Arsip)";
+            } else if (statVal === 'draft') {
+                headerPreview.className = "bg-orange-500 text-white text-center py-4 relative";
+                badgePreview.className = "text-[10px] font-bold uppercase tracking-widest text-orange-100 mb-1";
+                badgePreview.textContent = "Mode Draft";
+            } else {
+                headerPreview.className = "bg-satu-primary text-white text-center py-4 relative";
+                badgePreview.className = "text-[10px] font-bold uppercase tracking-widest text-satu-gold mb-1";
+                badgePreview.textContent = "Paket Aktif";
+            }
+
+            let rawPrice = 0;
+            const isTotal = document.getElementById('model_total').checked;
+            
+            if (isTotal) {
+                rawPrice = parseFloat(document.getElementById('package_price').value) || 0;
+            } else {
+                currentModulesData.forEach(mod => {
+                    if(mod.isActive) {
+                        mod.capabilities.forEach(cap => {
+                            if(cap.checked) rawPrice += cap.price;
+                        });
+                    }
+                });
+            }
+
+            const discType = document.getElementById('discount_type').value;
+            const discVal = parseFloat(document.getElementById('package_discount').value) || 0;
+            let finalPrice = rawPrice;
+            const originalPriceEl = document.getElementById('original-price');
+            
+            if (discType !== 'none' && discVal > 0 && rawPrice > 0) {
+                if (discType === 'percent') finalPrice = rawPrice - (rawPrice * (discVal / 100));
+                else if (discType === 'flat') finalPrice = rawPrice - discVal;
+                
+                originalPriceEl.textContent = `Rp ${rawPrice.toLocaleString('id-ID')}`;
+                originalPriceEl.classList.remove('hidden');
+            } else {
+                originalPriceEl.classList.add('hidden');
+            }
+
+            finalPrice = Math.max(0, finalPrice);
+            document.getElementById('preview-price').textContent = `Rp ${finalPrice.toLocaleString('id-ID')}`;
+
+            const duration = document.getElementById('package_duration').value;
+            document.getElementById('preview-duration').textContent = `/ ${duration}`;
+
+            // Info Komersial Tambahan (Setup & Trial)
+            let commHtml = '';
+            const setupFee = parseFloat(document.getElementById('package_setup_fee').value) || 0;
+            if (setupFee > 0) {
+                commHtml += `<span class="inline-block bg-blue-50 text-satu-primary border border-blue-200 text-[10px] font-bold px-2 py-1 rounded-full">+ Biaya Setup: Rp ${setupFee.toLocaleString('id-ID')}</span>`;
+            }
+            
+            const isTrial = document.getElementById('package_trial_toggle').checked;
+            if (isTrial) {
+                const days = document.getElementById('package_trial_days').value || 0;
+                commHtml += `<span class="inline-block bg-green-50 text-green-700 border border-green-200 text-[10px] font-bold px-2 py-1 rounded-full"><i data-lucide="gift" class="w-3 h-3 inline mb-0.5 mr-1"></i>Free Trial ${days} Hari</span>`;
+            }
+            document.getElementById('preview-commercial-info').innerHTML = commHtml;
+
+            // Daftar Modul untuk Pratinjau
+            let previewHtml = '';
+            let hasActiveCaps = false;
+
+            currentModulesData.forEach(mod => {
+                if(mod.isActive) {
+                    const activeCaps = mod.capabilities.filter(c => c.checked);
+                    if (activeCaps.length > 0 || mod.mandatory) {
+                        hasActiveCaps = true;
+                        const lockIcon = mod.mandatory ? `<i data-lucide="lock" class="w-3 h-3 text-red-500 ml-1" title="Modul Wajib"></i>` : '';
+                        
+                        previewHtml += `
+                            <div class="text-left bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
+                                <p class="font-bold text-sm text-satu-dark flex items-center mb-1">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-satu-success mr-2"></i> ${mod.name} ${lockIcon}
+                                </p>
+                                <ul class="list-none space-y-1 pl-6">
+                                    ${activeCaps.map(cap => `<li class="text-xs text-gray-500 relative before:content-['•'] before:absolute before:-left-3 before:text-gray-300 leading-tight">${cap.name}</li>`).join('')}
+                                </ul>
+                            </div>
+                        `;
+                    }
+                }
+            });
+
+            const previewModules = document.getElementById('preview-modules');
+            if (!hasActiveCaps) {
+                previewModules.innerHTML = '<p class="text-sm text-gray-400 text-center italic mt-4">Belum ada modul yang diaktifkan.</p>';
+            } else {
+                previewModules.innerHTML = previewHtml;
+            }
+            lucide.createIcons();
+        };
+
+        // --- SIMPAN & HAPUS LOGIC ---
+        window.saveCurrentPackage = function() {
+            const name = document.getElementById('package_name').value;
+            if(!name) {
+                showToast("Silakan isi Nama Paket!", "error");
+                return;
+            }
+            
+            // Simulasikan Simpan ke Database
+            const newPkg = {
+                id: activePackageId || Date.now(),
+                name: name,
+                desc: document.getElementById('package_desc').value,
+                status: document.getElementById('package_status').value,
+                price: parseFloat(document.getElementById('package_price').value) || 0,
+                model: document.getElementById('model_total').checked ? 'total' : 'per_module',
+                isPopular: false,
+                duration: document.getElementById('package_duration').value,
+                sla: document.getElementById('package_sla').value,
+                limits: { 
+                    users: document.getElementById('limit_user').value || 0, 
+                    branches: document.getElementById('limit_branch').value || 0, 
+                    api: document.getElementById('limit_api').value || 0 
+                },
+                modulesState: JSON.parse(JSON.stringify(currentModulesData))
+            };
+
+            if(activePackageId) {
+                const idx = packagesData.findIndex(p => p.id === activePackageId);
+                packagesData[idx] = newPkg;
+                showToast("Paket berhasil diperbarui", "success");
+            } else {
+                packagesData.unshift(newPkg);
+                activePackageId = newPkg.id;
+                showToast("Paket baru berhasil dibuat", "success");
+            }
+
+            renderSidebarList(document.getElementById('search-pkg').value);
+        }
+
+        window.deleteCurrentPackage = function() {
+            if(!activePackageId) return;
+            
+            // Soft delete
+            packagesData = packagesData.filter(p => p.id !== activePackageId);
+            showToast("Paket telah dihapus", "info");
+            createNewPackage();
+            renderSidebarList();
+        }
+
+        // Inisialisasi awal saat load
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Event Listeners Dasar
+            document.querySelectorAll('input[name="pricing_model"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    handlePricingModelChange();
+                    window.updatePreview();
+                });
+            });
+
+            document.getElementById('discount_type').addEventListener('change', () => {
+                toggleDiscountInput();
+                window.updatePreview();
+            });
+            
+            document.getElementById('package_discount').addEventListener('input', window.updatePreview);
+            document.getElementById('package_price').addEventListener('input', window.updatePreview);
+            
+            // Render Daftar Sidebar
+            renderSidebarList();
+            
+            // Pilih paket pertama secara otomatis jika ada
+            if(packagesData.length > 0) {
+                selectPackage(packagesData[0].id); 
+            } else {
+                createNewPackage();
+            }
+        });
+    </script>
+</body>
+</html>
